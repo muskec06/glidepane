@@ -152,6 +152,9 @@ if open { rect { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
   built), with CSS `ease-out`; `slide` starts (enter) or ends (leave) at
   the offset, `scale` around the element's centre.
 - Time is the engine clock: headless tests step it exactly (Phase 0).
+- Screens of the same files change with the app's `ui.show("Settings",
+  Transition::Slide(300.0))` (also `Fade`, `SlideBack`, `None`); keyframes,
+  sequences and staggers are Rust API (`Animator`) in v0.
 
 ## 8. The reference dashboard in v0
 

@@ -62,3 +62,17 @@ pub fn effects() -> Ui {
     ui.frame(0.0);
     ui
 }
+
+/// examples/ui/pages.gp: Home, then `show("Settings", transition)` at 0 ms,
+/// ticked to `t` ms.
+pub fn pages_at(transition: glidepane::ui::Transition, t: f64) -> Ui {
+    let mut ui = Ui::load(&root().join("examples/ui/pages.gp"), None, glidepane::demo::shared_fonts().unwrap())
+        .unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>()));
+    ui.frame(0.0);
+    assert!(ui.show("Settings", transition));
+    ui.frame(0.0);
+    if t > 0.0 {
+        ui.frame(t);
+    }
+    ui
+}

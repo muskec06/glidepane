@@ -414,7 +414,8 @@ impl Scene {
         let y0 = r.y0.max(0.0) as u32;
         let x1 = (r.x1.max(0.0) as u32).min(self.width);
         let y1 = (r.y1.max(0.0) as u32).min(self.height);
-        (x1 > x0 && y1 > y0).then_some(IRect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+        // lazily: off-screen rects have x0 > x1
+        (x1 > x0 && y1 > y0).then(|| IRect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
     }
 
     /// Visits visible nodes in painting order: `f(id, node, transform_of_parent)`.
@@ -519,5 +520,30 @@ mod tests {
         assert_eq!(s.update(&st), 0);
         assert_eq!(s.take_damage(4).len(), 1);
         assert!(s.node(Scene::ROOT).children.is_empty());
+    }
+
+    #[test]
+    fn damage_of_a_node_moved_off_screen() {
+        let mut st = Store::new();
+        let x = st.signal(10.0f64);
+        let mut s = Scene::new(100, 100, Color::rgb(0, 0, 0));
+        let n = s.add(
+            Scene::ROOT,
+            NodeKind::Rect { rect: RoundedRect::new(0.0, 0.0, 0.0, 0.0, 0.0), fill: None, border: None },
+        );
+        s.bind(n, move |t, n| {
+            let x = *t.get(x);
+            n.kind = NodeKind::Rect {
+                rect: RoundedRect::new(x, 10.0, x + 20.0, 30.0, 0.0),
+                fill: Some(Color::rgb(255, 255, 255).into()),
+                border: None,
+            };
+        });
+        s.update(&st);
+        s.take_damage(4);
+        st.set(x, 500.0);
+        s.update(&st);
+        let d = s.take_damage(4);
+        assert_eq!(d.len(), 1, "only the old place: {d:?}");
     }
 }

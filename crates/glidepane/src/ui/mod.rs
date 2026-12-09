@@ -214,10 +214,33 @@ type Handler = (String, Vec<Stmt>, Rc<Scope>);
 
 /// An element with pointer handlers.
 struct Target {
+    screen: usize,
     frame: Signal<Value>,
     vis: Conds,
     env: Rc<Env>,
     handlers: Vec<Handler>,
+}
+
+/// How `Ui::show` moves from one screen to the next.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Transition {
+    None,
+    /// Cross-fade over the given ms.
+    Fade(f64),
+    /// The new screen slides in from the right, the old one out to the left.
+    Slide(f64),
+    /// Back: the new screen slides in from the left.
+    SlideBack(f64),
+}
+
+/// A built screen: its declarations, layout root and scene group.
+struct ScreenState {
+    name: String,
+    env: Rc<Env>,
+    root: usize,
+    /// Horizontal position in screen widths (0 = in place) and opacity.
+    pos: Signal<f64>,
+    alpha: Signal<f64>,
 }
 
 pub struct Ui {
@@ -226,8 +249,13 @@ pub struct Ui {
     layout: Layout,
     fonts: SharedFonts,
     animator: Animator,
-    screen: Rc<Env>,
-    root: usize,
+    files: Rc<Vec<File>>,
+    tokens: Rc<HashMap<String, Value>>,
+    screens: Vec<ScreenState>,
+    /// The screen that takes input.
+    current: usize,
+    /// While building: the screen being built.
+    building: usize,
     props: Vec<PropBind>,
     presences: Vec<Presence>,
     lbinds: Vec<LBind>,
@@ -260,34 +288,34 @@ impl Ui {
             Some(s) => s.to_string(),
             None => program.screens.first().map(|s| s.0.clone()).unwrap_or_default(),
         };
-        Ok(Ui::build(&program.files, &name, fonts))
+        let mut ui = Ui::new(program.files, fonts);
+        ui.add_screen(&name);
+        Ok(ui)
     }
 
-    fn build(files: &[File], screen: &str, fonts: SharedFonts) -> Ui {
-        let mut st = Store::new();
+    fn new(files: Vec<File>, fonts: SharedFonts) -> Ui {
+        let mut store = Store::new();
         // Tokens of the first theme.
         let mut tokens = HashMap::new();
         if let Some(theme) = files.iter().flat_map(|f| f.themes.iter()).next() {
-            let empty = empty_scope(&mut st, Rc::new(HashMap::new()));
+            let empty = empty_scope(&mut store, Rc::new(HashMap::new()));
             for t in &theme.tokens {
                 if let Some(e) = t.values.first() {
-                    tokens.insert(t.name.text.clone(), eval(e, &empty, &st));
+                    tokens.insert(t.name.text.clone(), eval(e, &empty, &store));
                 }
             }
         }
-        let b = Builder {
-            components: files.iter().flat_map(|f| f.components.iter()).map(|c| (c.name.text.as_str(), c)).collect(),
-            tokens: Rc::new(tokens),
-        };
-        let sc = files.iter().flat_map(|f| f.screens.iter()).find(|s| s.name.text == screen);
-        let mut ui = Ui {
+        Ui {
             scene: Scene::new(1, 1, Color::rgb(0, 0, 0)),
-            store: st,
+            store,
             layout: Layout::new(),
             fonts,
             animator: Animator::new(),
-            screen: Rc::new(empty_env(&mut Store::new(), b.tokens.clone())),
-            root: 0,
+            files: Rc::new(files),
+            tokens: Rc::new(tokens),
+            screens: vec![],
+            current: 0,
+            building: 0,
             props: vec![],
             presences: vec![],
             lbinds: vec![],
@@ -300,24 +328,109 @@ impl Ui {
             callbacks: HashMap::new(),
             laid_out: false,
             now: 0.0,
+        }
+    }
+
+    /// Builds screen `name` into its own scene group; the first one sets the
+    /// scene size. Returns its index (None: no such screen).
+    fn add_screen(&mut self, name: &str) -> Option<usize> {
+        if let Some(i) = self.screens.iter().position(|s| s.name == name) {
+            return Some(i);
+        }
+        let files = self.files.clone();
+        let b = Builder {
+            components: files.iter().flat_map(|f| f.components.iter()).map(|c| (c.name.text.as_str(), c)).collect(),
+            tokens: self.tokens.clone(),
         };
-        let Some(sc) = sc else { return ui };
-        let frame = ui.store.signal(Value::Frame([0.0; 4]));
-        let env = Rc::new(ui.env(&sc.body, HashMap::new(), HashMap::new(), &b));
-        ui.screen = env.clone();
-        let scope = Rc::new(Scope { env, locals: vec![], frame, parent_frame: frame });
-        ui.decl_props(&sc.body, &scope);
+        let sc = files.iter().flat_map(|f| f.screens.iter()).find(|s| s.name.text == name)?;
+        let first = self.screens.is_empty();
+        let index = self.screens.len();
+        self.building = index;
+        let frame = self.store.signal(Value::Frame([0.0; 4]));
+        let env = Rc::new(self.env(&sc.body, HashMap::new(), HashMap::new(), &b));
+        let scope = Rc::new(Scope { env: env.clone(), locals: vec![], frame, parent_frame: frame });
+        self.decl_props(&sc.body, &scope);
         let props = Props::new(own_props(&sc.body, &scope));
-        let size = props.values("size", &ui.store).unwrap_or_default();
-        let (w, h) = (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num));
-        let bg =
-            props.one("fill", &ui.store).and_then(|v| v.color()).or_else(|| b.tokens.get("bg").and_then(Value::color));
-        ui.scene = Scene::new(w as u32, h as u32, bg.unwrap_or(Color::rgb(0, 0, 0)));
-        ui.root = ui.layout.add(None, LKind::Box, Style::px(w as f32, h as f32));
-        ui.store.set(frame, Value::Frame([0.0, 0.0, w, h]));
-        ui.children(&sc.body, &scope, ui.root, frame, &Vis::default(), &b);
-        ui.layout_pass();
-        ui
+        let bg = props
+            .one("fill", &self.store)
+            .and_then(|v| v.color())
+            .or_else(|| b.tokens.get("bg").and_then(Value::color))
+            .unwrap_or(Color::rgb(0, 0, 0));
+        if first {
+            let size = props.values("size", &self.store).unwrap_or_default();
+            let (w, h) = (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num));
+            self.scene = Scene::new(w as u32, h as u32, bg);
+        }
+        let (w, h) = (self.scene.width as f64, self.scene.height as f64);
+        let root = self.layout.add(None, LKind::Box, Style::px(w as f32, h as f32));
+        self.store.set(frame, Value::Frame([0.0, 0.0, w, h]));
+        let (pos, alpha) = (self.store.signal(0.0f64), self.store.signal(if first { 1.0f64 } else { 0.0 }));
+        let group = self.scene.group(Scene::ROOT, Affine::IDENTITY);
+        self.scene.bind(group, move |t, n| {
+            let (p, a) = (*t.get(pos), *t.get(alpha));
+            n.kind = SKind::Group {
+                transform: Affine::translate((p * w, 0.0)),
+                clip: None,
+                opacity: a.clamp(0.0, 1.0) as f32,
+                blur: 0.0,
+            };
+            n.visible = a > 0.0 && p.abs() < 1.0;
+        });
+        // The screen's own background, so a sliding screen covers the other.
+        self.scene.add(
+            group,
+            SKind::Rect { rect: RoundedRect::new(0.0, 0.0, w, h, 0.0), fill: Some(bg.into()), border: None },
+        );
+        self.screens.push(ScreenState { name: name.to_string(), env, root, pos, alpha });
+        self.sparent = group;
+        self.children(&sc.body, &scope, root, frame, &Vis::default(), &b);
+        self.sparent = Scene::ROOT;
+        self.laid_out = false;
+        self.layout_pass();
+        Some(index)
+    }
+
+    /// Shows screen `name` (built on first use) with `transition`; input goes
+    /// to it at once. Returns false if the files have no such screen.
+    pub fn show(&mut self, name: &str, transition: Transition) -> bool {
+        let Some(next) = self.add_screen(name) else { return false };
+        let prev = self.current;
+        if next == prev {
+            return true;
+        }
+        self.current = next;
+        self.hover = None;
+        self.press = None;
+        let (old, new) =
+            ((self.screens[prev].pos, self.screens[prev].alpha), (self.screens[next].pos, self.screens[next].alpha));
+        let now = self.now;
+        let ease = AnimEasing::EaseInOut;
+        let st = &mut self.store;
+        match transition {
+            Transition::None => {
+                st.set(old.1, 0.0);
+                st.set(new.0, 0.0);
+                st.set(new.1, 1.0);
+            }
+            Transition::Fade(d) => {
+                st.set(new.0, 0.0);
+                self.animator.tween(st, new.1, 1.0, d, ease, now);
+                self.animator.tween(st, old.1, 0.0, d, ease, now);
+            }
+            Transition::Slide(d) | Transition::SlideBack(d) => {
+                let dir = if matches!(transition, Transition::Slide(_)) { 1.0 } else { -1.0 };
+                st.set(new.0, dir);
+                st.set(new.1, 1.0);
+                self.animator.tween(st, new.0, 0.0, d, ease, now);
+                self.animator.tween(st, old.0, -dir, d, ease, now);
+            }
+        }
+        true
+    }
+
+    /// The name of the screen that takes input.
+    pub fn current_screen(&self) -> &str {
+        self.screens.get(self.current).map_or("", |s| s.name.as_str())
     }
 
     /// The env of a screen or component body: its declarations.
@@ -507,7 +620,13 @@ impl Ui {
         self.group(el, &props, frame, &mut vis);
         self.paint(el, &props, arg, frame, &vis.draw);
         if !handlers.is_empty() {
-            self.targets.push(Target { frame, vis: vis.hit.clone(), env: bodies[0].1.env.clone(), handlers });
+            self.targets.push(Target {
+                screen: self.building,
+                frame,
+                vis: vis.hit.clone(),
+                env: bodies[0].1.env.clone(),
+                handlers,
+            });
         }
         for (block, sc) in bodies {
             self.children(block, &sc, node, frame, &vis, b);
@@ -812,7 +931,9 @@ impl Ui {
         {
             let mut fonts = self.fonts.borrow_mut();
             let mut m = crate::measure_with(&mut fonts);
-            self.layout.compute(self.root, w, h, &mut m);
+            for sc in &self.screens {
+                self.layout.compute(sc.root, w, h, &mut m);
+            }
         }
         let mut changed = false;
         for l in &self.lbinds {
@@ -859,19 +980,23 @@ impl Ui {
 
     /// Sets an `in` (or `out`) value of the screen. Unknown names are ignored
     /// and return false.
+    /// Every built screen that declares `name` gets the value.
     pub fn set(&mut self, name: &str, v: impl Into<Value>) -> bool {
-        match self.screen.decls.get(name) {
-            Some(s) => {
-                self.store.set(*s, v.into());
-                true
+        let v = v.into();
+        let mut found = false;
+        for sc in &self.screens {
+            if let Some(s) = sc.env.decls.get(name) {
+                self.store.set(*s, v.clone());
+                found = true;
             }
-            None => false,
         }
+        found
     }
 
-    /// Reads a declared value of the screen.
+    /// Reads a declared value of the current screen (or another built one).
     pub fn get(&self, name: &str) -> Option<Value> {
-        self.screen.decls.get(name).map(|s| self.store.get(*s).clone())
+        let order = std::iter::once(self.current).chain(0..self.screens.len());
+        order.filter_map(|i| self.screens.get(i)?.env.decls.get(name)).next().map(|s| self.store.get(*s).clone())
     }
 
     /// Calls `f` when the screen emits `event`.
@@ -888,7 +1013,9 @@ impl Ui {
     fn hit(&self, x: f64, y: f64) -> Option<usize> {
         (0..self.targets.len()).rev().find(|&i| {
             let t = &self.targets[i];
-            frame_of(self.store.get(t.frame)).contains(Point::new(x, y)) && visible(&t.vis, &self.store)
+            t.screen == self.current
+                && frame_of(self.store.get(t.frame)).contains(Point::new(x, y))
+                && visible(&t.vis, &self.store)
         })
     }
 

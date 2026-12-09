@@ -67,3 +67,15 @@ fn gpu_motion_core_and_effects_match_cpu_snapshots() {
     }
     assert_snapshot("effects", &draw(common::effects().scene()), Tolerance::CROSS_RENDERER);
 }
+
+/// phase-1/06c: page transitions on the GPU.
+#[test]
+fn gpu_page_transitions_match_cpu_snapshots() {
+    use glidepane::ui::Transition;
+    for t in [0u32, 100, 200] {
+        let ui = common::pages_at(Transition::Slide(200.0), t as f64);
+        assert_snapshot(&format!("pages_slide_t{t:03}"), &draw(ui.scene()), Tolerance::CROSS_RENDERER);
+    }
+    let ui = common::pages_at(Transition::Fade(200.0), 100.0);
+    assert_snapshot("pages_fade_t100", &draw(ui.scene()), Tolerance::CROSS_RENDERER);
+}
