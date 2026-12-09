@@ -20,7 +20,7 @@ glidepane-render.workspace = true
 glidepane-core.workspace = true
 parley = { version = "=0.14.0", default-features = false, features = ["std"] }
 kurbo = "0.13"
-vello_cpu = { version = "=0.5.0", optional = true }
+vello_cpu = { version = "=0.5.0", features = ["multithreading"], optional = true }
 vello_gpu = { version = "=0.5.0", optional = true }
 wgpu = { version = "=30.0.2", optional = true }
 pollster = { version = "0.4", optional = true }
