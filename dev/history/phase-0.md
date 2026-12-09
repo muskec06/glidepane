@@ -77,3 +77,11 @@
 - Measured: dashboard in v0 89 lines (theme 5 + screen 84) vs dashboard.slint 212 = 0.42x (results/2026-12-09-language-v0-lines.json; design, not parsed)
 - Decision: D-018 (v0 syntax choices)
 - Decision: user approved the syntax and `.gp` (D-019); §13 added: agent loop, JSON errors and schema in 02
+
+### 02-parser — done (d7d3943)
+- What exists: crates/glidepane-lang: lexer.rs, parser.rs (`parse_file`, `parse_items`), ast.rs, check.rs (names, properties, scopes, events, rules; did-you-mean), loader.rs (`Loader::for_file/new`, `load` → `Program{files, screens: (name, file, Node), tokens, elements}`, limits, allowed folders), schema.rs (`schema_json`), error.rs (`Error` Display with caret + hint, `to_json`, `errors_json`); `check_source(name, text)`; examples/gp_check (--schema, --bench); examples/ui/{theme,dashboard}.gp (= doc §8, tested)
+- Next step uses: `Program::screen("Dashboard") -> &Node` (NodeKind Element/Instance/Repeat/If, props as `Vec<Property>` of AST exprs); `schema::LAYOUTS`
+- Run: `cargo run --release -p glidepane-lang --example gp_check -- examples/ui/dashboard.gp`
+- Measured (CI, 2000 runs): dashboard load (read+parse+check+expand, 2 files, 3.9 KB, 54 elements) 0.22 ms x86_64 / 0.24 ms arm64 median (results/2026-12-09-gp-load.json)
+- Decision: D-020 (parser and loader design)
+- Open: property value types are checked in 04 (evaluator), not at load; declarations of all used files share one namespace

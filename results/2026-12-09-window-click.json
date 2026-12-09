@@ -1,0 +1,147 @@
+{
+ "step": "phase-1/04b",
+ "commit": "1b5f29b",
+ "source": "CI render.yml, scripts/window_click_test.py under Xvfb, dashboard --gp examples/ui/dashboard.gp (CPU)",
+ "x86_64": {
+  "passed": true,
+  "checks": [
+   {
+    "click": "stop",
+    "expect": [
+     {
+      "event": "stop"
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.4
+   },
+   {
+    "click": "toggle",
+    "expect": [
+     {
+      "event": "toggle"
+     },
+     {
+      "running": false
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.7
+   },
+   {
+    "click": "toggle",
+    "expect": [
+     {
+      "event": "toggle"
+     },
+     {
+      "running": true
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.5
+   },
+   {
+    "click": "recipe",
+    "expect": [
+     {
+      "event": "recipe"
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.5
+   },
+   {
+    "press_outside_release_on_button": "no event",
+    "passed": true,
+    "lines": []
+   },
+   {
+    "click": "alarms",
+    "expect": [
+     {
+      "event": "alarms"
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.7
+   }
+  ],
+  "click_to_event_ms": {
+   "median": 2.5,
+   "max": 2.7
+  },
+  "note": "latency includes starting the xdotool process"
+ },
+ "arm64": {
+  "passed": true,
+  "checks": [
+   {
+    "click": "stop",
+    "expect": [
+     {
+      "event": "stop"
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.1
+   },
+   {
+    "click": "toggle",
+    "expect": [
+     {
+      "event": "toggle"
+     },
+     {
+      "running": false
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.1
+   },
+   {
+    "click": "toggle",
+    "expect": [
+     {
+      "event": "toggle"
+     },
+     {
+      "running": true
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.0
+   },
+   {
+    "click": "recipe",
+    "expect": [
+     {
+      "event": "recipe"
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.0
+   },
+   {
+    "press_outside_release_on_button": "no event",
+    "passed": true,
+    "lines": []
+   },
+   {
+    "click": "alarms",
+    "expect": [
+     {
+      "event": "alarms"
+     }
+    ],
+    "passed": true,
+    "latency_ms": 2.1
+   }
+  ],
+  "click_to_event_ms": {
+   "median": 2.1,
+   "max": 2.1
+  },
+  "note": "latency includes starting the xdotool process"
+ }
+}
