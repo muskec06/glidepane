@@ -36,3 +36,19 @@ fn gpu_reference_dashboard_matches_cpu_snapshot() {
 fn gpu_static_scene_matches_cpu_snapshot() {
     assert_snapshot("scene_static", &draw(&demo::kitchen_sink()), Tolerance::CROSS_RENDERER);
 }
+
+/// phase-1/06a: examples/ui/motion.gp at fixed times, against the CPU snapshots.
+#[test]
+fn gpu_motion_primitives_match_cpu_snapshots() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui/motion.gp");
+    for t in [0.0, 100.0, 250.0, 1000.0] {
+        let mut ui = glidepane::ui::Ui::load(&path, None, demo::shared_fonts().unwrap()).expect("motion.gp");
+        ui.frame(0.0);
+        ui.set("on", true);
+        ui.frame(0.0);
+        if t > 0.0 {
+            ui.frame(t);
+        }
+        assert_snapshot(&format!("motion_t{:04}", t as u32), &draw(ui.scene()), Tolerance::CROSS_RENDERER);
+    }
+}

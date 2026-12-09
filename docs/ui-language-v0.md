@@ -146,6 +146,9 @@ if open { rect { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
   cubic(a, b, c, d)`), or a spring (keeps velocity when the target moves).
 - `enter` / `leave` on children of `if` and `repeat`: `fade`, `slide dx dy`,
   `scale s`, each with a duration; several run together.
+  They play when the element's conditions change (not when the screen is
+  built), with CSS `ease-out`; `slide` starts (enter) or ends (leave) at
+  the offset, `scale` around the element's centre.
 - Time is the engine clock: headless tests step it exactly (Phase 0).
 
 ## 8. The reference dashboard in v0

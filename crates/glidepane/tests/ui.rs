@@ -153,3 +153,72 @@ fn gp_dashboard_renders() {
     assert!(d.within(Tolerance::CROSS_RENDERER), "gp vs rust: {d:?}");
     assert_snapshot("reference_dashboard", &pm, Tolerance::CROSS_RENDERER);
 }
+
+/// examples/ui/motion.gp at `t` ms after `on` turned true at 0 (exact clock).
+fn motion_at(t: f64) -> Ui {
+    let mut ui = Ui::load(&root().join("examples/ui/motion.gp"), None, demo::shared_fonts().unwrap())
+        .unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>()));
+    ui.frame(0.0);
+    ui.set("on", true);
+    ui.frame(0.0);
+    if t > 0.0 {
+        ui.frame(t);
+    }
+    ui
+}
+
+fn near(a: [u8; 4], b: [u8; 3], tol: u8) -> bool {
+    a.iter().zip(b.iter()).all(|(x, y)| x.abs_diff(*y) <= tol)
+}
+
+/// phase-1/06a: each primitive of motion.gp checked by number and by snapshot.
+#[test]
+fn motion_primitives_at_fixed_times() {
+    // t = 0: nothing moved yet.
+    let pm = draw(&motion_at(0.0));
+    assert!(near(pm.pixel(40, 40), [255, 0, 0], 0), "colour starts red");
+    assert!(near(pm.pixel(100, 30), [0, 255, 0], 0), "spring starts at x 80");
+    assert!(near(pm.pixel(40, 130), [0, 0, 0], 0), "enter starts hidden");
+    assert!(near(pm.pixel(130, 130), [255, 255, 0], 0), "leave starts shown");
+    // Group: opacity 0.5, a white band rotated 45° about (240, 140), clipped.
+    assert!(near(pm.pixel(261, 119), [128, 128, 128], 3), "group {:?}", pm.pixel(261, 119));
+    assert!(near(pm.pixel(219, 161), [0, 0, 0], 0), "outside the band");
+    assert_snapshot("motion_t0000", &pm, ARCH);
+
+    // t = 100: half way in time; enter/leave effects use CSS ease-out (0.686 at 0.5).
+    let pm = draw(&motion_at(100.0));
+    assert!(near(pm.pixel(40, 40), [255, 128, 128], 1), "linear colour tween {:?}", pm.pixel(40, 40));
+    assert!(near(pm.pixel(40, 165), [0, 0, 175], 2), "enter: 0.686 opacity, 12.5 px low {:?}", pm.pixel(40, 165));
+    assert!(near(pm.pixel(40, 105), [0, 0, 0], 0), "enter: top 10 px still empty");
+    assert!(near(pm.pixel(130, 130), [80, 80, 0], 2), "leave: 0.314 opacity {:?}", pm.pixel(130, 130));
+    assert!(near(pm.pixel(108, 108), [0, 0, 0], 0), "leave: scaled to 0.657 about the centre");
+    assert_snapshot("motion_t0100", &pm, ARCH);
+
+    // t = 250: tweens done, leave gone, spring still moving.
+    let pm = draw(&motion_at(250.0));
+    assert!(near(pm.pixel(40, 40), [255, 255, 255], 0));
+    assert!(near(pm.pixel(40, 130), [0, 0, 255], 0));
+    assert!(near(pm.pixel(130, 130), [0, 0, 0], 0));
+    assert_snapshot("motion_t0250", &pm, ARCH);
+
+    // t = 1000: the spring has settled at x 300.
+    let ui = motion_at(1000.0);
+    let pm = draw(&ui);
+    assert!(near(pm.pixel(320, 30), [0, 255, 0], 0));
+    assert!(near(pm.pixel(100, 30), [0, 0, 0], 0));
+    assert_snapshot("motion_t1000", &pm, ARCH);
+}
+
+/// Turning `on` back mid-way reverses from where the motion is.
+#[test]
+fn motion_reverses_from_current_value() {
+    let mut ui = motion_at(100.0);
+    ui.set("on", false);
+    ui.frame(100.0);
+    ui.frame(200.0);
+    let pm = draw(&ui);
+    // fill: from (255,128,128) back to red over 200 ms, half way at t 200.
+    assert!(near(pm.pixel(40, 40), [255, 64, 64], 1), "{:?}", pm.pixel(40, 40));
+    // The leave rect enters again without effects: shown at once.
+    assert!(near(pm.pixel(130, 130), [255, 255, 0], 0), "{:?}", pm.pixel(130, 130));
+}

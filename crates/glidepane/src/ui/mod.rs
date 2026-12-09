@@ -6,8 +6,13 @@
 //!   coordinates); rect, text and path also get a flat scene node whose
 //!   binding reads the frame and the element's properties.
 //! - `in` and `out` are signals the app reads and writes with `set` / `get`;
-//!   `prop` is a binding, animated with `animate` (numbers only, for now).
-//! - `repeat` is expanded when the screen is built; `if` binds visibility.
+//!   `prop` is a binding. `animate` (a `prop` or an element property) runs
+//!   every number inside the value (colours, points, lists) through the
+//!   Animator: tween or spring per component.
+//! - `repeat` is expanded when the screen is built; `if` binds visibility;
+//!   `enter` / `leave` on an element play when its visibility changes.
+//! - An element with `enter`/`leave`, or a group with `opacity`, `clip`,
+//!   `rotate` or `scale`, gets a scene group that holds its drawing.
 //! - Pointer input (`pointer`) runs `on click/press/release/hover/leave`
 //!   handlers of the topmost element under the pointer.
 
@@ -19,7 +24,7 @@ use crate::core::Color;
 use crate::core::anim::{Animator, Easing as AnimEasing, Spring};
 use crate::core::kurbo::{Affine, Point, Rect, RoundedRect};
 use crate::core::reactive::{Signal, Store, Tracker, stale};
-use crate::core::scene::{Align, IRect, NodeKind as SKind, Paint, Scene, StrokeStyle};
+use crate::core::scene::{Align, IRect, NodeId, NodeKind as SKind, Paint, Scene, StrokeStyle};
 use crate::demo::SharedFonts;
 use crate::layout::{Al, Dim, Kind as LKind, Layout, Style, TextStyle};
 use glidepane_lang::ast::{Block, Child, Component, DeclKind, Easing, Expr, File, Item, Property, Stmt, Timing, Type};
@@ -38,20 +43,41 @@ struct PropBind {
     expr: Expr,
     scope: Rc<Scope>,
     deps: Deps,
-    /// Animated numbers go through this signal.
-    anim: Option<(Signal<f64>, Timing, Rc<Scope>)>,
+    anim: Option<Anim>,
     first: bool,
 }
 
-/// Properties of one element with the scope each was written in.
+/// An animated value: every number in it has its own signal in the Animator.
+struct Anim {
+    timing: Timing,
+    scope: Rc<Scope>,
+    aux: Vec<Signal<f64>>,
+    /// The last target; its non-numeric parts are kept as they are.
+    template: Value,
+}
+
+/// Properties of one element with the scope each was written in; animated
+/// ones are read from their signal (a list of the property's values).
 #[derive(Clone)]
-struct Props(Vec<(Property, Rc<Scope>)>);
+struct Props {
+    list: Vec<(Property, Rc<Scope>)>,
+    anim: Vec<(String, Signal<Value>)>,
+}
 
 impl Props {
+    fn new(list: Vec<(Property, Rc<Scope>)>) -> Self {
+        Props { list, anim: vec![] }
+    }
     fn get(&self, name: &str) -> Option<&(Property, Rc<Scope>)> {
-        self.0.iter().rev().find(|(p, _)| p.name.text == name)
+        self.list.iter().rev().find(|(p, _)| p.name.text == name)
     }
     fn values(&self, name: &str, r: &dyn Read) -> Option<Vec<Value>> {
+        if let Some((_, s)) = self.anim.iter().find(|(n, _)| n == name) {
+            return match r.read(*s) {
+                Value::List(l) => Some(l.as_ref().clone()),
+                _ => None,
+            };
+        }
         self.get(name).map(|(p, sc)| p.values.iter().map(|e| eval(e, sc, r)).collect())
     }
     fn one(&self, name: &str, r: &dyn Read) -> Option<Value> {
@@ -81,11 +107,107 @@ struct LBind {
     deps: Deps,
 }
 
-/// Conditions that must all hold for an element to show (`if`, `visible`).
-type Vis = Rc<Vec<(Expr, Rc<Scope>)>>;
+type Conds = Rc<Vec<(Expr, Rc<Scope>)>>;
 
-fn visible(vis: &Vis, r: &dyn Read) -> bool {
+/// Conditions that must all hold for an element to show (`if`, `visible`):
+/// `draw` for its scene nodes, `hit` for pointer input. Below an element with
+/// `enter`/`leave` its group shows and hides the drawing, so `draw` restarts.
+#[derive(Clone, Default)]
+struct Vis {
+    draw: Conds,
+    hit: Conds,
+}
+
+impl Vis {
+    fn with(&self, e: Expr, sc: Rc<Scope>) -> Vis {
+        let push = |c: &Conds| {
+            let mut v = c.as_ref().clone();
+            v.push((e.clone(), sc.clone()));
+            Rc::new(v)
+        };
+        Vis { draw: push(&self.draw), hit: push(&self.hit) }
+    }
+}
+
+fn visible(vis: &Conds, r: &dyn Read) -> bool {
     vis.iter().all(|(e, sc)| eval(e, sc, r).truthy())
+}
+
+/// One `enter` / `leave` effect with its duration (ms).
+#[derive(Clone, Debug, PartialEq)]
+enum Effect {
+    Fade(f64),
+    Slide(f64, f64, f64),
+    Scale(f64, f64),
+}
+
+impl Effect {
+    fn duration(&self) -> f64 {
+        match self {
+            Effect::Fade(d) | Effect::Slide(_, _, d) | Effect::Scale(_, d) => *d,
+        }
+    }
+}
+
+/// `fade 200ms, slide 0 20 200ms` → effects (commas are not needed).
+fn effects(values: &[Value]) -> Vec<Effect> {
+    let mut out = vec![];
+    let mut i = 0;
+    while i < values.len() {
+        let Some(w) = values[i].word() else {
+            i += 1;
+            continue;
+        };
+        let mut n = vec![];
+        i += 1;
+        while i < values.len() && values[i].word().is_none() {
+            n.push(values[i].num());
+            i += 1;
+        }
+        let at = |k: usize| n.get(k).copied().unwrap_or(0.0);
+        match (w, n.len()) {
+            ("fade", 1..) => out.push(Effect::Fade(at(0))),
+            ("slide", 3..) => out.push(Effect::Slide(at(0), at(1), at(2))),
+            ("scale", 2..) => out.push(Effect::Scale(at(0), at(1))),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Shows and hides an element with its `enter` / `leave` effects.
+struct Presence {
+    /// 0 hidden .. 1 shown, linear in time.
+    p: Signal<f64>,
+    /// The current target (the conditions hold).
+    shown: Signal<Value>,
+    conds: Conds,
+    deps: Deps,
+    first: bool,
+    enter: Rc<Vec<Effect>>,
+    leave: Rc<Vec<Effect>>,
+}
+
+/// Opacity, offset and scale of a presence at `p`.
+fn presence_state(p: f64, shown: bool, enter: &[Effect], leave: &[Effect]) -> (f64, (f64, f64), f64) {
+    let (effects, total) = if shown { (enter, p) } else { (leave, 1.0 - p) };
+    let span = effects.iter().map(Effect::duration).fold(0.0, f64::max);
+    let (mut opacity, mut offset, mut scale) = (1.0, (0.0, 0.0), 1.0);
+    for e in effects {
+        let d = e.duration().max(1e-9);
+        let x = AnimEasing::EaseOut.apply((total * span / d).clamp(0.0, 1.0));
+        // a: how much of the element shows (1 = fully).
+        let a = if shown { x } else { 1.0 - x };
+        match e {
+            Effect::Fade(_) => opacity *= a,
+            Effect::Slide(dx, dy, _) => offset = (offset.0 + dx * (1.0 - a), offset.1 + dy * (1.0 - a)),
+            Effect::Scale(s, _) => scale *= s + (1.0 - s) * a,
+        }
+    }
+    if effects.is_empty() && !shown {
+        opacity = 0.0;
+    }
+    (opacity, offset, scale)
 }
 
 type Handler = (String, Vec<Stmt>, Rc<Scope>);
@@ -93,7 +215,7 @@ type Handler = (String, Vec<Stmt>, Rc<Scope>);
 /// An element with pointer handlers.
 struct Target {
     frame: Signal<Value>,
-    vis: Vis,
+    vis: Conds,
     env: Rc<Env>,
     handlers: Vec<Handler>,
 }
@@ -107,7 +229,10 @@ pub struct Ui {
     screen: Rc<Env>,
     root: usize,
     props: Vec<PropBind>,
+    presences: Vec<Presence>,
     lbinds: Vec<LBind>,
+    /// While building: the scene node new drawing goes under.
+    sparent: NodeId,
     targets: Vec<Target>,
     hover: Option<usize>,
     press: Option<usize>,
@@ -164,7 +289,9 @@ impl Ui {
             screen: Rc::new(empty_env(&mut Store::new(), b.tokens.clone())),
             root: 0,
             props: vec![],
+            presences: vec![],
             lbinds: vec![],
+            sparent: Scene::ROOT,
             targets: vec![],
             hover: None,
             press: None,
@@ -180,7 +307,7 @@ impl Ui {
         ui.screen = env.clone();
         let scope = Rc::new(Scope { env, locals: vec![], frame, parent_frame: frame });
         ui.decl_props(&sc.body, &scope);
-        let props = Props(own_props(&sc.body, &scope));
+        let props = Props::new(own_props(&sc.body, &scope));
         let size = props.values("size", &ui.store).unwrap_or_default();
         let (w, h) = (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num));
         let bg =
@@ -188,8 +315,7 @@ impl Ui {
         ui.scene = Scene::new(w as u32, h as u32, bg.unwrap_or(Color::rgb(0, 0, 0)));
         ui.root = ui.layout.add(None, LKind::Box, Style::px(w as f32, h as f32));
         ui.store.set(frame, Value::Frame([0.0, 0.0, w, h]));
-        let vis: Vis = Rc::new(vec![]);
-        ui.children(&sc.body, &scope, ui.root, frame, &vis, &b);
+        ui.children(&sc.body, &scope, ui.root, frame, &Vis::default(), &b);
         ui.layout_pass();
         ui
     }
@@ -233,7 +359,7 @@ impl Ui {
             if let Item::Decl { kind: DeclKind::Prop, name, default: Some(e), .. } = item {
                 let anim = body.items.iter().find_map(|i| match i {
                     Item::Animate { prop, timing } if prop.text == name.text => {
-                        Some((self.store.signal(0.0f64), timing.clone(), scope.clone()))
+                        Some(Anim { timing: timing.clone(), scope: scope.clone(), aux: vec![], template: Value::None })
                     }
                     _ => None,
                 });
@@ -264,7 +390,7 @@ impl Ui {
                 Child::Element { name, arg, block } => {
                     let sc = Rc::new(scope.child(self.store.signal(Value::Frame([0.0; 4])), pframe));
                     let el = element_kind(&name.text);
-                    let props = Props(own_props(block, &sc));
+                    let props = Props::new(own_props(block, &sc));
                     let handlers = own_handlers(block, &sc);
                     let arg = arg.clone().map(|a| (a, sc.clone()));
                     self.element(el, props, arg, handlers, vec![(block, sc)], lparent, vis, b);
@@ -288,9 +414,7 @@ impl Ui {
                     }
                 }
                 Child::If { cond, block, .. } => {
-                    let mut v = vis.as_ref().clone();
-                    v.push((cond.clone(), scope.clone()));
-                    self.children(block, scope, lparent, pframe, &Rc::new(v), b);
+                    self.children(block, scope, lparent, pframe, &vis.with(cond.clone(), scope.clone()), b);
                 }
             }
         }
@@ -345,7 +469,7 @@ impl Ui {
         let mut handlers = own_handlers(&c.body, &sc);
         handlers.extend(own_handlers(block, &caller_sc));
         let el = element_kind(&c.base.text);
-        self.element(el, Props(props), None, handlers, vec![(&c.body, sc), (block, caller_sc)], lparent, vis, b);
+        self.element(el, Props::new(props), None, handlers, vec![(&c.body, sc), (block, caller_sc)], lparent, vis, b);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -361,6 +485,8 @@ impl Ui {
         b: &Builder,
     ) {
         let frame = bodies[0].1.frame;
+        let mut props = props;
+        self.animated_props(&mut props, &bodies);
         let kind = match el {
             El::Row => LKind::Row,
             El::Column => LKind::Column,
@@ -373,31 +499,152 @@ impl Ui {
         };
         let node = self.layout.add(Some(lparent), kind, Style::default());
         self.lbinds.push(LBind { node, el, props: props.clone(), arg: arg.clone(), frame, deps: vec![] });
-        let vis: Vis = match props.get("visible") {
-            Some((p, sc)) if !p.values.is_empty() => {
-                let mut v = vis.as_ref().clone();
-                v.push((p.values[0].clone(), sc.clone()));
-                Rc::new(v)
-            }
+        let mut vis = match props.get("visible") {
+            Some((p, sc)) if !p.values.is_empty() => vis.with(p.values[0].clone(), sc.clone()),
             _ => vis.clone(),
         };
-        self.paint(el, &props, arg, frame, &vis);
+        let saved = self.sparent;
+        self.group(el, &props, frame, &mut vis);
+        self.paint(el, &props, arg, frame, &vis.draw);
         if !handlers.is_empty() {
-            self.targets.push(Target { frame, vis: vis.clone(), env: bodies[0].1.env.clone(), handlers });
+            self.targets.push(Target { frame, vis: vis.hit.clone(), env: bodies[0].1.env.clone(), handlers });
         }
         for (block, sc) in bodies {
             self.children(block, &sc, node, frame, &vis, b);
         }
+        self.sparent = saved;
+    }
+
+    /// Element properties named by `animate` in the element's bodies are read
+    /// through an animated binding.
+    fn animated_props(&mut self, props: &mut Props, bodies: &[(&Block, Rc<Scope>)]) {
+        for (block, sc) in bodies {
+            for item in &block.items {
+                let Item::Animate { prop, timing } = item else { continue };
+                if sc.env.decls.contains_key(&prop.text) || props.anim.iter().any(|(n, _)| *n == prop.text) {
+                    continue;
+                }
+                let Some((p, psc)) = props.get(&prop.text).cloned() else { continue };
+                let signal = self.store.signal(Value::None);
+                self.props.push(PropBind {
+                    signal,
+                    expr: Expr { kind: glidepane_lang::ast::ExprKind::List(p.values.clone()), span: p.name.span },
+                    scope: psc,
+                    deps: vec![],
+                    anim: Some(Anim { timing: timing.clone(), scope: sc.clone(), aux: vec![], template: Value::None }),
+                    first: true,
+                });
+                props.anim.push((prop.text.clone(), signal));
+            }
+        }
+    }
+
+    /// A scene group for `enter`/`leave` or group effects; new drawing of the
+    /// element goes under it.
+    fn group(&mut self, el: El, props: &Props, frame: Signal<Value>, vis: &mut Vis) {
+        let words = |n: &str| props.values(n, &self.store).map(|v| effects(&v)).unwrap_or_default();
+        let (enter, leave) = (Rc::new(words("enter")), Rc::new(words("leave")));
+        let presence = !enter.is_empty() || !leave.is_empty();
+        let effect = el == El::Group && ["opacity", "clip", "rotate", "scale"].iter().any(|n| props.get(n).is_some());
+        if !presence && !effect {
+            return;
+        }
+        let ps = presence.then(|| {
+            let pr = Presence {
+                p: self.store.signal(0.0f64),
+                shown: self.store.signal(Value::Bool(false)),
+                conds: vis.draw.clone(),
+                deps: vec![],
+                first: true,
+                enter: enter.clone(),
+                leave: leave.clone(),
+            };
+            let s = (pr.p, pr.shown);
+            self.presences.push(pr);
+            s
+        });
+        if presence {
+            vis.draw = Rc::default();
+        }
+        let gprops = props.clone();
+        let id = self.scene.group(self.sparent, Affine::IDENTITY);
+        self.scene.bind(id, move |t, n| {
+            let r: &dyn Read = t;
+            let f = frame_of(&r.read(frame));
+            let c = f.center();
+            let mut opacity = 1.0;
+            let mut transform = Affine::IDENTITY;
+            let mut clip = None;
+            if effect {
+                opacity = gprops.one("opacity", r).map_or(1.0, |v| v.num().clamp(0.0, 1.0));
+                let o = gprops
+                    .values("origin", r)
+                    .filter(|v| v.len() >= 2)
+                    .map_or(c, |v| Point::new(f.x0 + v[0].num(), f.y0 + v[1].num()));
+                let rot = gprops.one("rotate", r).map_or(0.0, |v| v.num());
+                let sc = gprops.one("scale", r).map_or(1.0, |v| v.num());
+                transform = Affine::translate(o.to_vec2())
+                    * Affine::rotate(rot.to_radians())
+                    * Affine::scale(sc)
+                    * Affine::translate(-o.to_vec2());
+                if gprops.one("clip", r).is_some_and(|v| v.truthy()) {
+                    clip = Some(RoundedRect::from_rect(f, 0.0));
+                }
+            }
+            let mut shown = true;
+            if let Some((p, s)) = ps {
+                let (p, target) = (*t.get(p), r.read(s).truthy());
+                let (o, (dx, dy), k) = presence_state(p, target, &enter, &leave);
+                opacity *= o;
+                transform = Affine::translate((dx, dy))
+                    * Affine::translate(c.to_vec2())
+                    * Affine::scale(k)
+                    * Affine::translate(-c.to_vec2())
+                    * transform;
+                shown = target || p > 0.0;
+            }
+            n.kind = SKind::Group { transform, clip, opacity: opacity as f32 };
+            n.visible = shown && opacity > 0.0;
+        });
+        self.sparent = id;
+    }
+
+    /// Starts `enter` / `leave` when an element's conditions change.
+    fn presence_pass(&mut self) {
+        for pr in &mut self.presences {
+            if !pr.first && !stale(&self.store, &pr.deps) {
+                continue;
+            }
+            let t = Tracker::new(&self.store);
+            let target = visible(&pr.conds, &t);
+            pr.deps = t.into_deps();
+            if std::mem::replace(&mut pr.first, false) {
+                self.store.set(pr.p, if target { 1.0 } else { 0.0 });
+                self.store.set(pr.shown, Value::Bool(target));
+                continue;
+            }
+            if self.store.get(pr.shown).truthy() == target {
+                continue;
+            }
+            self.store.set(pr.shown, Value::Bool(target));
+            let effects = if target { &pr.enter } else { &pr.leave };
+            let d = effects.iter().map(Effect::duration).fold(0.0, f64::max);
+            let to = if target { 1.0 } else { 0.0 };
+            self.animator.tween(&self.store, pr.p, to, d, AnimEasing::Linear, self.now);
+            if d == 0.0 {
+                self.store.set(pr.p, to);
+            }
+        }
     }
 
     /// Adds the scene node of a rect, text or path.
-    fn paint(&mut self, el: El, props: &Props, arg: Option<(Expr, Rc<Scope>)>, frame: Signal<Value>, vis: &Vis) {
+    fn paint(&mut self, el: El, props: &Props, arg: Option<(Expr, Rc<Scope>)>, frame: Signal<Value>, vis: &Conds) {
         let placeholder = SKind::Rect { rect: RoundedRect::new(0.0, 0.0, 0.0, 0.0, 0.0), fill: None, border: None };
         let props = props.clone();
         let vis = vis.clone();
         match el {
             El::Rect => {
-                let id = self.scene.add(Scene::ROOT, placeholder);
+                let id = self.scene.add(self.sparent, placeholder);
                 self.scene.bind(id, move |t, n| {
                     let r: &dyn Read = t;
                     let f = frame_of(&r.read(frame));
@@ -413,7 +660,7 @@ impl Ui {
                 });
             }
             El::Path => {
-                let id = self.scene.add(Scene::ROOT, placeholder);
+                let id = self.scene.add(self.sparent, placeholder);
                 self.scene.bind(id, move |t, n| {
                     let r: &dyn Read = t;
                     let f = frame_of(&r.read(frame));
@@ -434,7 +681,7 @@ impl Ui {
                 });
             }
             El::Text => {
-                let id = self.scene.add(Scene::ROOT, placeholder);
+                let id = self.scene.add(self.sparent, placeholder);
                 let fonts = self.fonts.clone();
                 self.scene.bind(id, move |t, n| {
                     let r: &dyn Read = t;
@@ -444,7 +691,7 @@ impl Ui {
                         .one("color", r)
                         .and_then(|v| v.color())
                         .or_else(|| {
-                            props.0.first().and_then(|(_, sc)| sc.env.tokens.get("text")).and_then(Value::color)
+                            props.list.first().and_then(|(_, sc)| sc.env.tokens.get("text")).and_then(Value::color)
                         })
                         .unwrap_or(Color::rgb(255, 255, 255));
                     let al = props.values("align", r).unwrap_or_default();
@@ -491,25 +738,27 @@ impl Ui {
             let p = &mut self.props[i];
             p.deps = deps;
             let first = std::mem::replace(&mut p.first, false);
-            match (&p.anim, &v) {
-                (Some((aux, timing, sc)), Value::Num(target)) => {
-                    let (aux, target) = (*aux, *target);
-                    if first {
-                        self.store.set(aux, target);
-                        self.store.set(p.signal, v.clone());
+            let (store, animator, now) = (&mut self.store, &mut self.animator, self.now);
+            let mut snap = true;
+            if let Some(a) = &mut p.anim {
+                let nums = flatten(&v);
+                while a.aux.len() < nums.len() {
+                    a.aux.push(store.signal(0.0f64));
+                }
+                snap = first || !same_shape(&a.template, &v);
+                for (s, n) in a.aux.iter().zip(&nums) {
+                    if snap {
+                        animator.tween(store, *s, *n, 0.0, AnimEasing::Linear, now);
+                        store.set(*s, *n);
                     } else {
-                        let timing = timing.clone();
-                        let sc = sc.clone();
-                        start_anim(&mut self.animator, &self.store, aux, target, &timing, &sc, self.now);
+                        start_anim(animator, store, *s, *n, &a.timing, &a.scope, now);
                     }
                 }
-                _ => {
-                    let s = p.signal;
-                    if *self.store.get(s) != v {
-                        self.store.set(s, v);
-                        changed = true;
-                    }
-                }
+                a.template = v.clone();
+            }
+            if snap && *store.get(p.signal) != v {
+                store.set(p.signal, v);
+                changed = true;
             }
         }
         changed
@@ -560,14 +809,20 @@ impl Ui {
     /// Advances to `now_ms`: animations, bindings, layout. Returns the damage.
     pub fn frame(&mut self, now_ms: f64) -> Vec<IRect> {
         self.now = now_ms;
+        // Animated values change only while the Animator has motions.
+        let moving = self.animator.is_active();
         self.animator.tick(&mut self.store, now_ms);
-        for p in &self.props {
-            if let Some((aux, ..)) = &p.anim {
-                let v = Value::Num(*self.store.get(*aux));
-                self.store.set(p.signal, v);
+        for p in self.props.iter().filter(|_| moving) {
+            if let Some(a) = &p.anim {
+                let mut nums = a.aux.iter().map(|s| *self.store.get(*s));
+                let v = unflatten(&a.template, &mut nums);
+                if *self.store.get(p.signal) != v {
+                    self.store.set(p.signal, v);
+                }
             }
         }
         for _ in 0..4 {
+            self.presence_pass();
             let a = self.prop_pass();
             let b = self.layout_pass();
             if !a && !b {
@@ -913,4 +1168,64 @@ fn style_of(l: &LBind, t: &Tracker) -> (Style, Option<TextStyle>) {
     }
     let text = (l.el == El::Text).then(|| text_style(p, &l.arg, r));
     (s, text)
+}
+
+/// The numbers inside a value, in order (colour channels 0..255).
+fn flatten(v: &Value) -> Vec<f64> {
+    let mut out = vec![];
+    fn walk(v: &Value, out: &mut Vec<f64>) {
+        match v {
+            Value::Num(n) => out.push(*n),
+            Value::Color(c) => out.extend([c.r, c.g, c.b, c.a].map(f64::from)),
+            Value::Point(x, y) => out.extend([*x, *y]),
+            Value::Frame(f) => out.extend(f),
+            Value::Linear(a, cs) => {
+                out.push(*a);
+                for c in cs {
+                    walk(&Value::Color(*c), out);
+                }
+            }
+            Value::List(l) => l.iter().for_each(|x| walk(x, out)),
+            _ => {}
+        }
+    }
+    walk(v, &mut out);
+    out
+}
+
+/// Whether `b` can be reached from `a` by moving numbers only.
+fn same_shape(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Num(_), Value::Num(_))
+        | (Value::Color(_), Value::Color(_))
+        | (Value::Point(..), Value::Point(..))
+        | (Value::Frame(_), Value::Frame(_)) => true,
+        (Value::Linear(_, x), Value::Linear(_, y)) => x.len() == y.len(),
+        (Value::List(x), Value::List(y)) => x.len() == y.len() && x.iter().zip(y.iter()).all(|(a, b)| same_shape(a, b)),
+        _ => a == b,
+    }
+}
+
+/// `template` with its numbers taken from `nums`.
+fn unflatten(template: &Value, nums: &mut impl Iterator<Item = f64>) -> Value {
+    let mut n = |d: f64| nums.next().unwrap_or(d);
+    match template {
+        Value::Num(v) => Value::Num(n(*v)),
+        Value::Color(c) => {
+            let mut ch = |x: u8| n(x as f64).round().clamp(0.0, 255.0) as u8;
+            Value::Color(Color::rgba(ch(c.r), ch(c.g), ch(c.b), ch(c.a)))
+        }
+        Value::Point(x, y) => Value::Point(n(*x), n(*y)),
+        Value::Frame(f) => Value::Frame(f.map(&mut n)),
+        Value::Linear(a, cs) => {
+            let a = n(*a);
+            let cs = cs.iter().map(|c| match unflatten(&Value::Color(*c), nums) {
+                Value::Color(c) => c,
+                _ => *c,
+            });
+            Value::Linear(a, cs.collect())
+        }
+        Value::List(l) => Value::List(Rc::new(l.iter().map(|x| unflatten(x, nums)).collect())),
+        other => other.clone(),
+    }
 }

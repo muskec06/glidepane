@@ -34,9 +34,9 @@ pub struct Token {
     pub span: Span,
 }
 
-const PUNCT: [&str; 25] = [
+const PUNCT: [&str; 26] = [
     "==", "!=", "<=", ">=", "&&", "||", "{", "}", "(", ")", "[", "]", ",", ";", ":", ".", "?", "=", "<", ">", "+", "-",
-    "*", "/", "%",
+    "*", "/", "%", "!",
 ];
 
 /// Lexes `src.text[start..end]` (a whole file, or an interpolation inside a string).

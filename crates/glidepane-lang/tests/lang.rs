@@ -236,3 +236,18 @@ fn loader_stays_inside_allowed_folders() {
     assert_eq!(errs[0].kind, Kind::Limit);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// Every file in examples/ui checks clean (motion.gp uses `!`, phase-1/06a).
+#[test]
+fn every_example_file_checks() {
+    for entry in std::fs::read_dir(root().join("examples/ui")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "gp") {
+            let loader = Loader::for_file(&path).unwrap();
+            if let Err(errs) = loader.load(&path) {
+                panic!("{}", errs.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+            }
+        }
+    }
+    assert!(check_source("t.gp", "screen S { size: 10, 10\n in on: bool\n if !on { rect { } } }").is_ok());
+}
