@@ -6,6 +6,7 @@ pub use glidepane_layout as layout;
 pub use glidepane_render as render;
 
 pub mod demo;
+pub mod ui;
 
 /// Measures layout text with the renderer's fonts (for `layout::Layout::compute`).
 pub fn measure_with(fonts: &mut render::Fonts) -> impl FnMut(&layout::TextStyle, Option<f32>) -> (f32, f32) + '_ {

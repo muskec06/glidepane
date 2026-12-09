@@ -168,6 +168,16 @@ impl Layout {
         }
     }
 
+    /// Replaces a text's style (font size, weight, wrap, lines); measured again at the next `compute`.
+    pub fn set_text_style(&mut self, i: usize, style: TextStyle) {
+        if let Kind::Text(t) = &mut self.nodes[i].kind
+            && *t != style
+        {
+            *t = style;
+            self.tree.mark_dirty(self.ids[i]).expect("dirty");
+        }
+    }
+
     pub fn set_style(&mut self, i: usize, style: Style) {
         if self.nodes[i].style == style {
             return;

@@ -1,0 +1,380 @@
+//! Run-time values of the UI language and the expression evaluator.
+//! Numbers carry no unit: lengths in px, angles in degrees, durations in ms,
+//! `25%` is 0.25.
+
+use crate::core::Color;
+use crate::core::kurbo::{Arc as KArc, BezPath, Point, Shape, Vec2};
+use crate::core::reactive::{Signal, Store, Tracker};
+use glidepane_lang::ast::{Expr, ExprKind, StrPart};
+use glidepane_lang::lexer::Unit;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+#[derive(Clone, Debug, PartialEq, Default)]
+pub enum Value {
+    #[default]
+    None,
+    Num(f64),
+    Bool(bool),
+    Str(String),
+    Color(Color),
+    /// CSS-style angle in degrees (180 = top to bottom) and evenly spaced colours.
+    Linear(f64, Vec<Color>),
+    Point(f64, f64),
+    Path(Rc<BezPath>),
+    List(Rc<Vec<Value>>),
+    /// A keyword such as `fill`, `center`, `round`.
+    Word(String),
+    /// An element's box: x, y, w, h.
+    Frame([f64; 4]),
+}
+
+impl Value {
+    pub fn num(&self) -> f64 {
+        match self {
+            Value::Num(v) => *v,
+            Value::Bool(b) => *b as u8 as f64,
+            Value::Str(s) => s.trim().parse().unwrap_or(0.0),
+            _ => 0.0,
+        }
+    }
+    pub fn truthy(&self) -> bool {
+        match self {
+            Value::Bool(b) => *b,
+            Value::Num(v) => *v != 0.0,
+            Value::Str(s) => !s.is_empty(),
+            Value::None => false,
+            _ => true,
+        }
+    }
+    pub fn color(&self) -> Option<Color> {
+        match self {
+            Value::Color(c) => Some(*c),
+            Value::Linear(_, cs) => cs.first().copied(),
+            Value::Word(w) if w == "transparent" => Some(Color::rgba(0, 0, 0, 0)),
+            _ => None,
+        }
+    }
+    pub fn word(&self) -> Option<&str> {
+        match self {
+            Value::Word(w) => Some(w),
+            _ => None,
+        }
+    }
+    pub fn text(&self) -> String {
+        match self {
+            Value::Str(s) => s.clone(),
+            Value::Num(v) => fmt_num(*v, None),
+            Value::Bool(b) => b.to_string(),
+            Value::Word(w) => w.clone(),
+            Value::None => String::new(),
+            other => format!("{other:?}"),
+        }
+    }
+}
+
+pub fn fmt_num(v: f64, decimals: Option<u8>) -> String {
+    match decimals {
+        Some(d) => format!("{v:.*}", d as usize),
+        None if v.fract() == 0.0 && v.abs() < 1e15 => format!("{}", v as i64),
+        None => format!("{v}"),
+    }
+}
+
+impl From<f64> for Value {
+    fn from(v: f64) -> Self {
+        Value::Num(v)
+    }
+}
+impl From<f32> for Value {
+    fn from(v: f32) -> Self {
+        Value::Num(v as f64)
+    }
+}
+impl From<i64> for Value {
+    fn from(v: i64) -> Self {
+        Value::Num(v as f64)
+    }
+}
+impl From<bool> for Value {
+    fn from(v: bool) -> Self {
+        Value::Bool(v)
+    }
+}
+impl From<&str> for Value {
+    fn from(v: &str) -> Self {
+        Value::Str(v.into())
+    }
+}
+impl From<String> for Value {
+    fn from(v: String) -> Self {
+        Value::Str(v)
+    }
+}
+impl From<Color> for Value {
+    fn from(v: Color) -> Self {
+        Value::Color(v)
+    }
+}
+impl From<Vec<f64>> for Value {
+    fn from(v: Vec<f64>) -> Self {
+        Value::List(Rc::new(v.into_iter().map(Value::Num).collect()))
+    }
+}
+impl From<Vec<f32>> for Value {
+    fn from(v: Vec<f32>) -> Self {
+        Value::List(Rc::new(v.into_iter().map(|x| Value::Num(x as f64)).collect()))
+    }
+}
+impl From<Vec<Value>> for Value {
+    fn from(v: Vec<Value>) -> Self {
+        Value::List(Rc::new(v))
+    }
+}
+
+/// Reads signals: through a Tracker (records dependencies) or the Store.
+pub trait Read {
+    fn read(&self, s: Signal<Value>) -> Value;
+}
+
+impl Read for Tracker<'_> {
+    fn read(&self, s: Signal<Value>) -> Value {
+        self.get(s).clone()
+    }
+}
+
+impl Read for Store {
+    fn read(&self, s: Signal<Value>) -> Value {
+        self.get(s).clone()
+    }
+}
+
+/// The declarations of one component instance or the screen.
+pub struct Env {
+    /// in / out / prop of the owner.
+    pub decls: HashMap<String, Signal<Value>>,
+    /// Parameters given by the caller: expression and the caller's scope.
+    pub params: HashMap<String, (Expr, Rc<Scope>)>,
+    /// Parameter defaults, evaluated in this env.
+    pub defaults: HashMap<String, Expr>,
+    /// `pressed`, `hovered` of this component instance (or the screen).
+    pub pressed: Signal<Value>,
+    pub hovered: Signal<Value>,
+    pub tokens: Rc<HashMap<String, Value>>,
+    /// Events the owner declared.
+    pub events: Vec<String>,
+}
+
+/// Where an expression is evaluated: its env, repeat variables and boxes.
+pub struct Scope {
+    pub env: Rc<Env>,
+    pub locals: Vec<(String, Value)>,
+    pub frame: Signal<Value>,
+    pub parent_frame: Signal<Value>,
+}
+
+impl Scope {
+    /// A scope for a child element: same env and locals, new boxes.
+    pub fn child(&self, frame: Signal<Value>, parent_frame: Signal<Value>) -> Scope {
+        Scope { env: self.env.clone(), locals: self.locals.clone(), frame, parent_frame }
+    }
+}
+
+fn frame_field(f: &Value, field: &str) -> Value {
+    if let Value::Frame([x, y, w, h]) = f {
+        Value::Num(match field {
+            "x" => *x,
+            "y" => *y,
+            "w" => *w,
+            _ => *h,
+        })
+    } else {
+        Value::Num(0.0)
+    }
+}
+
+pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
+    match &e.kind {
+        ExprKind::Number(v, u) => Value::Num(match u {
+            Unit::S => v * 1000.0,
+            Unit::Percent => v / 100.0,
+            _ => *v,
+        }),
+        ExprKind::Bool(b) => Value::Bool(*b),
+        ExprKind::Color(c) => Value::Color(Color::rgba((c >> 24) as u8, (c >> 16) as u8, (c >> 8) as u8, *c as u8)),
+        ExprKind::Str(parts) => {
+            let mut s = String::new();
+            for p in parts {
+                match p {
+                    StrPart::Lit(l) => s.push_str(l),
+                    StrPart::Expr { expr, decimals } => match eval(expr, sc, r) {
+                        Value::Num(v) => s.push_str(&fmt_num(v, *decimals)),
+                        v => s.push_str(&v.text()),
+                    },
+                }
+            }
+            Value::Str(s)
+        }
+        ExprKind::Token(t) => sc.env.tokens.get(t).cloned().unwrap_or_default(),
+        ExprKind::Name(n) => name(n, sc, r),
+        ExprKind::Field(base, f) => {
+            let b = eval(base, sc, r);
+            frame_field(&b, &f.text)
+        }
+        ExprKind::List(items) => Value::List(Rc::new(items.iter().map(|i| eval(i, sc, r)).collect())),
+        ExprKind::Unary(op, x) => {
+            let v = eval(x, sc, r);
+            if *op == "!" { Value::Bool(!v.truthy()) } else { Value::Num(-v.num()) }
+        }
+        ExprKind::Binary(op, a, b) => {
+            let (a, b) = (eval(a, sc, r), eval(b, sc, r));
+            match *op {
+                "&&" => Value::Bool(a.truthy() && b.truthy()),
+                "||" => Value::Bool(a.truthy() || b.truthy()),
+                "==" => Value::Bool(a == b),
+                "!=" => Value::Bool(a != b),
+                "<" => Value::Bool(a.num() < b.num()),
+                "<=" => Value::Bool(a.num() <= b.num()),
+                ">" => Value::Bool(a.num() > b.num()),
+                ">=" => Value::Bool(a.num() >= b.num()),
+                "+" => match (&a, &b) {
+                    (Value::Str(x), y) => Value::Str(format!("{x}{}", y.text())),
+                    (x, Value::Str(y)) => Value::Str(format!("{}{y}", x.text())),
+                    _ => Value::Num(a.num() + b.num()),
+                },
+                "-" => Value::Num(a.num() - b.num()),
+                "*" => Value::Num(a.num() * b.num()),
+                "/" => Value::Num(if b.num() == 0.0 { 0.0 } else { a.num() / b.num() }),
+                _ => Value::Num(if b.num() == 0.0 { 0.0 } else { a.num() % b.num() }),
+            }
+        }
+        ExprKind::Cond(c, a, b) => {
+            if eval(c, sc, r).truthy() {
+                eval(a, sc, r)
+            } else {
+                eval(b, sc, r)
+            }
+        }
+        ExprKind::Call(f, args) => {
+            let a: Vec<Value> = args.iter().map(|x| eval(x, sc, r)).collect();
+            call(&f.text, &a)
+        }
+    }
+}
+
+fn name(n: &str, sc: &Scope, r: &dyn Read) -> Value {
+    if let Some((_, v)) = sc.locals.iter().rev().find(|(k, _)| k == n) {
+        return v.clone();
+    }
+    let env = &sc.env;
+    if let Some(s) = env.decls.get(n) {
+        return r.read(*s);
+    }
+    if let Some((expr, caller)) = env.params.get(n) {
+        return eval(expr, caller, r);
+    }
+    if let Some(d) = env.defaults.get(n) {
+        return eval(d, sc, r);
+    }
+    match n {
+        "parent" => r.read(sc.parent_frame),
+        "w" | "h" => frame_field(&r.read(sc.frame), n),
+        "pressed" => r.read(env.pressed),
+        "hovered" => r.read(env.hovered),
+        "transparent" => Value::Color(Color::rgba(0, 0, 0, 0)),
+        _ => Value::Word(n.to_string()),
+    }
+}
+
+fn arc_path(cx: f64, cy: f64, radius: f64, from: f64, to: f64) -> BezPath {
+    KArc::new(Point::new(cx, cy), Vec2::new(radius, radius), from.to_radians(), (to - from).to_radians(), 0.0)
+        .into_path(0.1)
+}
+
+fn points(v: &Value) -> Vec<Point> {
+    match v {
+        Value::List(items) => items
+            .iter()
+            .filter_map(|p| match p {
+                Value::Point(x, y) => Some(Point::new(*x, *y)),
+                _ => None,
+            })
+            .collect(),
+        _ => vec![],
+    }
+}
+
+fn plot(values: &Value, w: f64, h: f64) -> Vec<Point> {
+    let Value::List(items) = values else { return vec![] };
+    let n = items.len();
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, v)| Point::new(if n > 1 { i as f64 * w / (n - 1) as f64 } else { 0.0 }, h - v.num() * h))
+        .collect()
+}
+
+fn poly(pts: &[Point]) -> BezPath {
+    let mut p = BezPath::new();
+    for (i, q) in pts.iter().enumerate() {
+        if i == 0 { p.move_to(*q) } else { p.line_to(*q) }
+    }
+    p
+}
+
+fn shade(c: Color, k: f64) -> Color {
+    let f = |x: u8| (x as f64 * k).round().clamp(0.0, 255.0) as u8;
+    Color::rgba(f(c.r), f(c.g), f(c.b), c.a)
+}
+
+fn call(f: &str, a: &[Value]) -> Value {
+    let n = |i: usize| a.get(i).map_or(0.0, Value::num);
+    let c = |i: usize| a.get(i).and_then(Value::color).unwrap_or(Color::rgba(0, 0, 0, 0));
+    match f {
+        "round" => Value::Num(n(0).round()),
+        "floor" => Value::Num(n(0).floor()),
+        "ceil" => Value::Num(n(0).ceil()),
+        "abs" => Value::Num(n(0).abs()),
+        "min" => Value::Num(a.iter().map(Value::num).fold(f64::INFINITY, f64::min)),
+        "max" => Value::Num(a.iter().map(Value::num).fold(f64::NEG_INFINITY, f64::max)),
+        "clamp" => Value::Num(n(0).clamp(n(1).min(n(2)), n(2).max(n(1)))),
+        "sin" => Value::Num(n(0).to_radians().sin()),
+        "cos" => Value::Num(n(0).to_radians().cos()),
+        "len" => Value::Num(match a.first() {
+            Some(Value::List(l)) => l.len() as f64,
+            Some(Value::Str(s)) => s.chars().count() as f64,
+            _ => 0.0,
+        }),
+        "darker" => Value::Color(shade(c(0), 1.0 - n(1))),
+        "lighter" => Value::Color(c(0).mix(Color::rgba(255, 255, 255, c(0).a), n(1))),
+        "mix" => Value::Color(c(0).mix(c(1), n(2))),
+        "alpha" => Value::Color(c(0).with_alpha((n(1).clamp(0.0, 1.0) * 255.0).round() as u8)),
+        "linear" => Value::Linear(n(0), (1..a.len()).map(c).collect()),
+        "radial" => Value::Linear(180.0, (0..a.len()).map(c).collect()),
+        "arc" => Value::Path(Rc::new(arc_path(n(0), n(1), n(2), n(3), n(4)))),
+        "polar" => {
+            let t = n(3).to_radians();
+            Value::Point(n(0) + n(2) * t.cos(), n(1) + n(2) * t.sin())
+        }
+        "line" => Value::Path(Rc::new(poly(&points(&Value::List(Rc::new(a.to_vec())))))),
+        "polyline" => Value::Path(Rc::new(poly(&points(a.first().unwrap_or(&Value::None))))),
+        "plot" => Value::Path(Rc::new(poly(&plot(a.first().unwrap_or(&Value::None), n(1), n(2))))),
+        "plot_area" => {
+            let (w, h) = (n(1), n(2));
+            let mut pts = plot(a.first().unwrap_or(&Value::None), w, h);
+            if pts.is_empty() {
+                return Value::Path(Rc::new(BezPath::new()));
+            }
+            pts.push(Point::new(w, h));
+            pts.push(Point::new(0.0, h));
+            let mut p = poly(&pts);
+            p.close_path();
+            Value::Path(Rc::new(p))
+        }
+        "svg" => match a.first() {
+            Some(Value::Str(s)) => Value::Path(Rc::new(BezPath::from_svg(s).unwrap_or_default())),
+            _ => Value::Path(Rc::new(BezPath::new())),
+        },
+        _ => Value::None,
+    }
+}

@@ -831,6 +831,7 @@ name = "glidepane"
 version = "0.0.0"
 dependencies = [
  "glidepane-core",
+ "glidepane-lang",
  "glidepane-layout",
  "glidepane-render",
  "softbuffer",

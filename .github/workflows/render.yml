@@ -44,6 +44,8 @@ jobs:
         run: python3 spikes/render-spike/dashboard_measure.py out out/png bench/slint-dash/target/release/slint-dash
       - name: UI language load time (phase-1/02)
         run: cargo run --release --locked -q -p glidepane-lang --example gp_check -- --bench 2000 examples/ui/dashboard.gp > out/gp-load.json
+      - name: .gp dashboard at run time (damage vs the Rust screen)
+        run: cargo run --release --locked -q -p glidepane --example gp_dashboard -- --bench 600 > out/gp-dashboard.json
       - name: Layout time (phase-1/03)
         run: cargo run --release --locked -q -p glidepane --example layout_bench -- 2000 > out/layout.json
       - name: Phase 0 gate (phase-0/06)
