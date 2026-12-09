@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 1 — Engine (Phase 0 gate passed; user chose to continue, D-017)
-**Next step:** phase-1/07c-animations-flutter-videos (Flutter version, one results file with all 30 runs, side-by-side videos)
+**Next step:** phase-1/08-gate (phase gate: user decides; user watches the videos [SCREEN])
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -16,18 +16,26 @@
 | [06c-page-transition](steps/phase-1/06-animation-effects.md) | done | ae9e0f9 |
 | [07a-animations-glidepane](steps/phase-1/07-reference-animations.md) | done | cf355f9 |
 | [07b-animations-slint](steps/phase-1/07-reference-animations.md) | done | 40546d2 |
-| [07c-animations-flutter-videos](steps/phase-1/07-reference-animations.md) | pending | |
+| [07c-animations-flutter-videos](steps/phase-1/07-reference-animations.md) | done | COMMIT |
 | [08-gate](steps/phase-1/08-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
 
+### 07c-animations-flutter-videos — done (COMMIT)
+- What exists: bench/animations/flutter/ (lib/main.dart, build.sh; real springs), run.py `--videos DIR` (ffmpeg x11grab, hstack glidepane|slint|flutter, `rest_frame_diff_vs_glidepane`), bench.yml job `animations` builds all three, uploads animations-ci.json + videos/
+- Next step uses: results/2026-12-09-animations-ci.json (`summary.<toolkit>.<animation>`), artifact `animations` videos for the [SCREEN] check
+- Run: `xvfb-run -a python3 bench/animations/run.py --runs 3 --videos /tmp/v`
+- Measured: CI_MEASURED
+- Decision: fixed in 07b's Slint app: screens were centred at (400,240) (component without size), so 07b's Slint numbers were wrong and the file was removed; Slint now exits on a timer (a still screen draws no frames)
+- Open: "render" differs in meaning per toolkit; video start offsets differ by start-up time
+
 ### 07b-animations-slint — done (40546d2)
 - What exists: bench/animations/slint/ (ui/anims.slint, `slint-anims --screen NAME`, ANIM_SECONDS → raw frames); run.py now runs toolkits glidepane/slint/flutter with one rule (frames in [k·1500, k·1500+window], interval > 25 ms = drop), raw `runs` + `summary`; Glidepane frames carry an idle flag; bench.yml job `animations`
 - Next step uses: same CLI contract for Flutter (`--screen NAME`, `step` +1 every 1500 ms, ANIM_SECONDS → `{"mode":"anim","frames":[[t,render],...]}`), binary path in run.py TOOLKITS["flutter"]
 - Run: `xvfb-run -a python3 bench/animations/run.py --toolkits glidepane,slint`
-- Measured: CI x86_64 Xvfb, 3 runs x 9 s (results/2026-12-09-animations-glidepane-slint.json): dropped Glidepane 0, Slint 4 (gauge); interval p99 ≤ 17.6 / 16.9 ms; CPU 0.6–1.8 % vs 2.3–8.6 %; peak RSS 19–21 MB vs 122–129 MB
+- Measured: superseded — Slint screens were drawn offset (fixed in 07c); see 07c
 - Decision: D-027 (Slint on femtovg; springs approximated by ease-out-back / ease-out-elastic)
 - Open: "render" is not the same quantity across toolkits (documented in README)
 
@@ -38,11 +46,3 @@
 - Measured: CI Xvfb, 3 runs x 9 s, x86_64 and aarch64 (results/2026-12-09-animations-glidepane.json): 0 dropped frames in all 10; render median 0.05–1.23 ms; interval p99 ≤ 17.8 ms; CPU 0.5–2.1 %; peak RSS 17–21.5 MB
 - Decision: D-026 (07 split; cascade uses 8 literal durations because v0 durations must be literal)
 - Open: phase-0 code count now 1.83x Slint (limit 2x)
-
-### 06c-page-transition — done (ae9e0f9)
-- What exists: ui `ScreenState` (env, layout root, scene group with pos/alpha signals, own background), `Ui::show(name, Transition::{None,Fade,Slide,SlideBack})`, `current_screen()`; `set` writes every built screen; scene `to_pixels` overflow fix; examples/ui/pages.gp; tests motion.rs `page_transition_slide_and_fade`, gpu.rs
-- Next step uses: motion.gp / pages.gp / effects.gp patterns and `Animator` keyframes for the reference animations (07)
-- Run: `cargo test -p glidepane --test motion`
-- Measured: nothing timed; GPU = CPU snapshots within CROSS_RENDERER (local lavapipe and CI)
-- Decision: D-025 (blur stays; keyframes Rust API in v0; screens share one Ui and scene)
-- Open: hidden screens keep their bindings running (cost not measured); screens of other files need another `Ui`

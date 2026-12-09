@@ -38,14 +38,20 @@ fn main() {
             slint::RenderingState::AfterRendering => {
                 let t = start.elapsed().as_secs_f64() * 1e3;
                 frames.borrow_mut().push((t, began.get().elapsed().as_secs_f64() * 1e3));
-                if seconds.is_some_and(|s| t >= s * 1e3) {
-                    let list: Vec<String> = frames.borrow().iter().map(|(t, r)| format!("[{t:.3},{r:.3}]")).collect();
-                    println!("{{\"mode\":\"anim\",\"toolkit\":\"slint\",\"screen\":\"{name}\",\"frames\":[{}]}}", list.join(","));
-                    let _ = slint::quit_event_loop();
-                }
             }
             _ => {}
         }
+    });
+    // a timer, not the next frame: a still screen draws no frames
+    let _done = seconds.map(|s| {
+        let frames = frames.clone();
+        let done = slint::Timer::default();
+        done.start(slint::TimerMode::SingleShot, Duration::from_secs_f64(s), move || {
+            let list: Vec<String> = frames.borrow().iter().map(|(t, r)| format!("[{t:.3},{r:.3}]")).collect();
+            println!("{{\"mode\":\"anim\",\"toolkit\":\"slint\",\"screen\":\"{name}\",\"frames\":[{}]}}", list.join(","));
+            let _ = slint::quit_event_loop();
+        });
+        done
     });
     if notifier.is_err() {
         eprintln!("slint-anims: this renderer has no rendering notifier; use SLINT_BACKEND=winit-femtovg");

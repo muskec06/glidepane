@@ -114,28 +114,20 @@ component Ring {
 
 component Toast {
     in property <int> step;
-    t := Rectangle {
-        x: 220px; y: 440px; width: 360px; height: 56px; border-radius: 12px; opacity: 0;
+    property <bool> shown: Math.mod(step, 2) == 1;
+    Rectangle {
+        x: 220px; width: 360px; height: 56px; border-radius: 12px;
         background: C.panel; border-width: 1px; border-color: C.line;
+        opacity: shown ? 1 : 0;
+        animate opacity { duration: shown ? 250ms : 200ms; easing: ease-out; }
+        // enter slides up 40 px; leave is a fade in place, then y snaps back
+        y: shown ? 400px : 440px;
+        animate y { duration: shown ? 250ms : 0ms; delay: shown ? 0ms : 200ms; easing: ease-out; }
         Text {
             x: 20px; height: parent.height; vertical-alignment: center;
             text: "Saved"; color: C.text; font-size: 16px; font-weight: 600;
         }
     }
-    states [
-        shown when Math.mod(step, 2) == 1: {
-            t.opacity: 1;
-            t.y: 400px;
-            in {
-                animate t.opacity, t.y { duration: 250ms; easing: ease-out; }
-            }
-            out {
-                animate t.opacity { duration: 200ms; easing: ease-out; }
-                // leave is a fade in place: y snaps back once it is invisible
-                animate t.y { delay: 200ms; duration: 0ms; }
-            }
-        }
-    ]
 }
 
 component Chart {
@@ -177,14 +169,14 @@ export component Anims inherits Window {
     title: "Slint animations";
     background: C.bg;
     default-font-family: "Inter";
-    if screen == 0: Gauge { step: root.step; }
-    if screen == 1: List { step: root.step; }
-    if screen == 2: Page { step: root.step; }
-    if screen == 3: Card { step: root.step; }
-    if screen == 4: Spring { step: root.step; }
-    if screen == 5: Cascade { step: root.step; }
-    if screen == 6: Ring { step: root.step; }
-    if screen == 7: Toast { step: root.step; }
-    if screen == 8: Chart { step: root.step; }
-    if screen == 9: Theme { step: root.step; }
+    if screen == 0: Gauge { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 1: List { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 2: Page { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 3: Card { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 4: Spring { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 5: Cascade { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 6: Ring { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 7: Toast { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 8: Chart { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
+    if screen == 9: Theme { x: 0; y: 0; width: 800px; height: 480px; step: root.step; }
 }

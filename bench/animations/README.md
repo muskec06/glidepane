@@ -31,7 +31,7 @@ one core, RSS; Glidepane also writes frame dumps at fixed times.
 | --- | --- | --- |
 | Glidepane | `glidepane.gp`, run by `examples/dashboard --gp glidepane.gp --screen NAME` | vello_cpu into a softbuffer window |
 | Slint 1.19 | `slint/` (`ui/anims.slint`) | femtovg on GL (Mesa llvmpipe under Xvfb): the software renderer has no rendering notifier, so its frames cannot be timed in a window |
-| Flutter | `flutter/` (phase-1/07c) | Flutter's own (GL, Mesa llvmpipe under Xvfb) |
+| Flutter 3.50 | `flutter/` (`lib/main.dart`, built by `flutter/build.sh`) | its own engine on GL (Mesa llvmpipe under Xvfb); frame time = FrameTiming build + raster |
 
 Slint has no spring animation: card uses `ease-out-back` 500 ms and spring
 uses `ease-out-elastic` 1000 ms, its closest built-in curves. Its `if` has no
@@ -43,3 +43,10 @@ the motion window after each step, interval > 25 ms = dropped. A Glidepane
 tick with nothing to draw is skipped and not counted as a drop. The "render"
 column is each toolkit's own draw time and is not the same quantity across
 toolkits.
+
+Check that the three draw the same picture: `run.py --videos DIR` also
+compares each toolkit's recording with Glidepane's at 1.2 s, when every
+animation rests in its first state (`rest_frame_diff_vs_glidepane`: share of
+pixels differing by more than 48 in a channel). The videos are recorded from
+process start, so start-up time shifts them by up to a few hundred ms; they
+are for looking at the motion, not for timing it.

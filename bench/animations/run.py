@@ -3,7 +3,7 @@
 them the same way. Run under Xvfb:
 
     xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py [--runs N] [--seconds S]
-        [--toolkits glidepane,slint,flutter] [--out FILE] [--frames DIR]
+        [--toolkits glidepane,slint,flutter] [--frames DIR] [--videos DIR]
 
 Every app takes `--screen NAME`, increments `step` every 1500 ms from its
 start and, with ANIM_SECONDS set, prints one JSON line with every frame it drew
@@ -15,7 +15,9 @@ above 25 ms is a dropped frame. "render" is each toolkit's own draw time and is
 not the same quantity everywhere (see RENDER_NOTE). CPU % of one core and peak
 RSS come from the OS (wait4) and include start-up. A toolkit whose binary is
 missing is reported as not built. With --frames, Glidepane writes headless
-frame dumps at fixed times after the first step to DIR. Prints one JSON document.
+frame dumps at fixed times after the first step to DIR. With --videos, one
+side-by-side video per animation (ffmpeg x11grab, after the measurements).
+Prints one JSON document.
 """
 import json
 import os
@@ -104,9 +106,67 @@ def dump_frames(screen, out_dir):
                         "--at", str(STEP_MS + ms)], check=True, capture_output=True, timeout=60)
 
 
+VIDEO_S = 6.5  # steps at 1.5, 3, 4.5, 6 s
+
+
+def record(tk, screen, out):
+    """Records one app's window (top-left 800x480 of the Xvfb screen) to `out`.
+    Recording starts with the process, so the start-up time differs between
+    toolkits by up to a few hundred ms; the videos are for looking, not timing."""
+    cfg = TOOLKITS[tk]
+    env = dict(os.environ, ANIM_SECONDS=str(VIDEO_S + 1), **cfg["env"])
+    app = subprocess.Popen([str(cfg["bin"]), *cfg["args"], "--screen", screen],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    try:
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30",
+                        "-video_size", "800x480", "-i", os.environ["DISPLAY"] + "+0,0", "-t", str(VIDEO_S),
+                        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)],
+                       check=True, timeout=VIDEO_S + 60)
+    finally:
+        app.kill()
+        app.wait()
+
+
+def videos(tks, out_dir):
+    """One side-by-side video per animation, toolkits left to right in `tks` order."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    diffs = {}
+    for screen in SCREENS:
+        parts = []
+        for tk in tks:
+            part = out_dir / f"{screen.lower()}_{tk}.mp4"
+            record(tk, screen, part)
+            parts.append(part)
+        inputs = [a for p in parts for a in ("-i", str(p))]
+        stack = "".join(f"[{i}:v]" for i in range(len(parts))) + f"hstack=inputs={len(parts)}[v]"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *inputs, "-filter_complex", stack, "-map", "[v]",
+                        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                        str(out_dir / f"{screen.lower()}_{'-'.join(tks)}.mp4")], check=True, timeout=120)
+        diffs[screen.lower()] = {tk: rest_diff(parts[0], p) for tk, p in zip(tks[1:], parts[1:])}
+        for p in parts:
+            p.unlink()
+    return diffs
+
+
+def grab(video, at):
+    return subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(at), "-i", str(video), "-frames:v", "1",
+                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], check=True, capture_output=True).stdout
+
+
+def rest_diff(a, b, at=1.2):
+    """Share of pixels that differ by more than 48 in a channel between two
+    recordings at `at` s, when every animation rests in state A: a check that
+    the toolkits draw the same picture (the step comes at 1.5 s)."""
+    x, y = grab(a, at), grab(b, at)
+    n = len(x) // 3
+    bad = sum(1 for i in range(0, len(x), 3) if max(abs(x[i] - y[i]), abs(x[i + 1] - y[i + 1]), abs(x[i + 2] - y[i + 2])) > 48)
+    return round(bad / n, 4)
+
+
 def main():
     runs, seconds = int(arg("--runs", "1")), float(arg("--seconds", "9"))
     frames_dir = arg("--frames", None)
+    videos_dir = arg("--videos", None)
     wanted = arg("--toolkits", ",".join(TOOLKITS)).split(",")
     result = {
         "step": "phase-1/07",
@@ -153,6 +213,10 @@ def main():
             }
             if tk == "glidepane" and frames_dir:
                 dump_frames(screen, Path(frames_dir))
+    built = [tk for tk in wanted if tk not in result["not_built"]]
+    if videos_dir:
+        result["rest_frame_diff_vs_" + built[0]] = videos(built, Path(videos_dir))
+        result["videos"] = f"{videos_dir}/<animation>_{'-'.join(built)}.mp4, left to right: {', '.join(built)}"
     json.dump(result, sys.stdout, indent=1)
     print()
 
