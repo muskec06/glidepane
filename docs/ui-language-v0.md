@@ -1,0 +1,356 @@
+# Glidepane UI language, v0 (design)
+
+Status: **design for review** (phase-1/01). Nothing here is parsed yet; the
+parser is phase-1/02. File extension: `.gp` (proposal, waiting for the
+user's decision).
+
+v0 is deliberately small (PROJECT.md §10, risk 1). It describes screens
+that an app fills with values and that send events back. It is not a
+programming language: no user-defined functions, no loops other than
+`repeat` over a finite list or count, and every expression terminates.
+
+## 1. A file at a glance
+
+```gp
+use "theme.gp"
+
+component Tile(label: string, value: string, unit: string, tone: color = $text) rect {
+  fill: $panel; radius: 14; border: 1 $line
+  column {
+    padding: 14; gap: 4
+    text label { color: $dim; font: 12 500 }
+    row {
+      gap: 5; align: start end
+      text value { color: tone; font: 26 600 }
+      text unit { color: $dim; font: 13 }
+    }
+  }
+}
+```
+
+- A file holds `use` lines, then any number of `theme`, `component` and
+  `screen` declarations.
+- Inside a block, items are separated by a newline or `;`.
+- `//` starts a comment to the end of the line.
+
+## 2. Declarations
+
+| Declaration | Meaning |
+| --- | --- |
+| `use "path.gp"` | Loads another file's declarations. The path is relative to the current file and must stay inside the allowed folders (§9). |
+| `theme name { token: value ... }` | Design tokens: colors, sizes, fonts. Referenced as `$token`. The app picks the active theme at run time; all themes of an app must define the same tokens. |
+| `component Name(params) base { ... }` | A reusable element. `base` is one of the elements of §3; the body sets its properties and adds children. Parameters have a type and an optional default. |
+| `screen Name { ... }` | What the app shows. It declares the app interface (§5) and is the root of the tree. |
+
+Component names start with an upper-case letter, element names with a
+lower-case letter. A component may not use itself, directly or indirectly.
+
+## 3. Elements (10)
+
+| Element | Positional argument | Children | Main properties |
+| --- | --- | --- | --- |
+| `group` | — | yes | `opacity`, `clip`, `rotate`, `scale`, `origin` |
+| `rect` | — | yes | `fill`, `radius`, `border`, `shadow` |
+| `text` | the string | no | `color`, `font: size [weight] [family]`, `align`, `wrap`, `lines` |
+| `path` | — | no | `d` (a path value), `fill`, `stroke` |
+| `image` | the file path | no | `fit` (`contain`, `cover`, `fill`) |
+| `row`, `column` | — | yes | `gap`, `padding`, `align`; children may set `grow` |
+| `grid` | — | yes | `columns`, `rows`, `gap`, `padding`; children may set `cell` |
+| `repeat` | `i in 3` or `item in list` | yes | — (its children are repeated) |
+| `if` | a condition | yes | — (children exist only while the condition is true) |
+
+Every element also has `at: x, y`, `size: w, h` (or `w`, `h`), `visible`,
+the read-only states `pressed` and `hovered`, and event handlers (§6).
+`animate`, `enter` and `leave` (§7) apply to any element.
+
+**Placement.** In `group`, `rect`, components and `screen`, children are
+placed with `at` (default `0, 0`). In `row`, `column` and `grid`, the layout
+places them and `at` is an error. A size that is not set is the natural
+size: measured text for `text`, the image size for `image`, the size of the
+content for the layouts, and the rest of the parent's box for `group` and
+`rect`. `fill` as a width or height means "to the parent's edge".
+`parent.w`, `parent.h` name the parent's size, `w`, `h` the element's own.
+Text without `color` or a family uses the theme tokens `text` and
+`family` when the theme defines them; the default font size is 14.
+
+## 4. Values
+
+| Type | Literals | Notes |
+| --- | --- | --- |
+| `float`, `int` | `12`, `0.5`, `-3` | lengths are logical pixels; no unit |
+| `bool` | `true`, `false` | |
+| `string` | `"Line 3"`, `"{round(shown * 3000)} rpm"` | `{expr}` interpolates; `{expr:.1}` sets decimals; `{{` is a brace |
+| `color` | `#2fd6a3`, `#2fd6a355`, `transparent` | |
+| `brush` | a color, `linear(angle, color, color, ...)`, `radial(color, color, ...)` | |
+| `angle` | `135deg` | |
+| `duration` | `120ms`, `1.5s` | |
+| `percent` | `25%` | only as a function argument |
+| `path` | from functions only: `arc`, `line`, `polyline`, `plot`, `plot_area`, `svg("M0 0 L10 10")` | |
+| `list<T>` | `[1, 2, 3]` | from the app or literals; no list operations in v0 besides `len` and `repeat` |
+
+**Expressions:** `+ - * / %`, comparison, `&& || !`, `c ? a : b`,
+property access `a.b`, calls of built-in functions only. Built-ins:
+`round floor ceil abs min max clamp sin cos len`, colors `darker lighter mix
+alpha`, paths `arc(cx, cy, r, from, to) line(p, q) polar(cx, cy, r, angle)
+polyline(points) plot(values, w, h) plot_area(values, w, h) svg(string)`.
+
+**Several values in one property** are written with spaces or commas:
+`border: 1 $line`, `stroke: 16 tone round`, `at: 20, 64`, `padding: 0 20`.
+An operator always continues the expression, so `0 -10` is `-10`; write
+`0 (-10)` for two values.
+
+## 5. Bindings and the app interface
+
+```gp
+screen Dashboard {
+  in rpm: float = 0.42          // set by the app
+  in samples: list<float>
+  out selected: int = 0         // set by the screen, read by the app
+  prop shown: float = rpm       // local; follows rpm
+  event toggle, recipe          // events the screen may send
+  ...
+}
+```
+
+- A property whose value is an expression is a **binding**: it updates when
+  anything it reads changes, and only the elements that read it are
+  redrawn (the scene's dependency tracking of Phase 0).
+- `in` properties are written by the app only; `out` and `prop` by the
+  screen's handlers; `out` is readable by the app.
+- A cycle between bindings is a load error with the cycle printed.
+
+## 6. Events
+
+```gp
+Button { label: "Stop"; on click: emit stop }
+rect { on click: { selected = 2; emit select } }
+```
+
+- Handlers: `on click`, `on press`, `on release`, `on hover`, `on leave`.
+- Statements: `emit name` (sends `{"event": "name"}` to the app; the name
+  must be declared with `event`), and `name = expr` (an `out` or `prop`).
+- `pressed` and `hovered` are true on the element under the pointer and its
+  ancestors up to the nearest component root.
+
+## 7. Animation
+
+```gp
+prop shown: float = value
+animate shown: 1000ms ease-in-out      // a tween on every change
+animate fill: 120ms
+animate x: spring(snappy)              // snappy, bouncy, smooth, or spring(stiffness, damping)
+if open { card { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
+```
+
+- `animate prop: timing` makes every change of `prop` a transition.
+  Timings: a duration with an easing (`linear ease-in ease-out ease-in-out
+  cubic(a, b, c, d)`), or a spring (keeps velocity when the target moves).
+- `enter` / `leave` on children of `if` and `repeat`: `fade`, `slide dx dy`,
+  `scale s`, each with a duration; several run together.
+- Time is the engine clock: headless tests step it exactly (Phase 0).
+
+## 8. The reference dashboard in v0
+
+The 800x480 screen of bench/ (Slint: bench/slint-dash/ui/dashboard.slint).
+`theme.gp`:
+
+```gp
+theme dark {
+  bg: #0c0f14; panel: #151a22; line: #232a35; text: #e8ecf2
+  dim: #8591a3; accent: #2fd6a3; warn: #ffb547; danger: #ff5d5d
+  family: "Inter"
+}
+```
+
+`dashboard.gp`:
+
+```gp
+use "theme.gp"
+
+component Tile(label: string, value: string, unit: string, tone: color = $text) rect {
+  fill: $panel; radius: 14; border: 1 $line
+  column {
+    padding: 14; gap: 4
+    text label { color: $dim; font: 12 500 }
+    row {
+      gap: 5; align: start end
+      text value { color: tone; font: 26 600 }
+      text unit { color: $dim; font: 13 }
+    }
+  }
+}
+
+component Button(label: string, primary: bool = false, tone: color = $accent) rect {
+  radius: 12; border: 1 (primary ? transparent : $line)
+  fill: primary ? (pressed ? darker(tone, 25%) : tone) : (pressed ? $line : $panel)
+  animate fill: 120ms
+  text label { w: fill; h: fill; align: center center; color: primary ? #06231a : $text; font: 15 600 }
+}
+
+component Gauge(value: float, caption: string) rect {
+  fill: $panel; radius: 14; border: 1 $line
+  prop shown: float = value
+  animate shown: 1000ms ease-in-out
+  prop end: angle = 135deg + shown * 270deg
+  prop tone: color = shown > 0.85 ? $danger : shown > 0.7 ? $warn : $accent
+  animate tone: 300ms
+  group {
+    at: (parent.w - 230) / 2, 22; size: 230, 230
+    path { d: arc(115, 115, 95, 135deg, 405deg); stroke: 16 $line round }
+    path { d: arc(115, 115, 95, 135deg, end); stroke: 16 tone round }
+    path { d: line(polar(115, 115, 52, end), polar(115, 115, 78, end)); stroke: 3 $text round }
+    text "{round(shown * 3000)}" { at: 0, 82; w: fill; align: center; font: 44 700 }
+    text "RPM" { at: 0, 136; w: fill; align: center; color: $dim; font: 13 500 }
+  }
+  text caption { at: 0, parent.h - 34; w: fill; align: center; color: $dim; font: 13 }
+}
+
+screen Dashboard {
+  size: 800, 480; fill: $bg
+  in rpm: float = 0.42
+  in samples: list<float>
+  in temperature: string = "68.4"
+  in pressure: string = "4.2"
+  in output: string = "1 284"
+  in clock: string = "14:32"
+  in running: bool = true
+  event toggle, recipe, alarms, stop
+
+  // status bar
+  row {
+    size: fill, 48; padding: 0 20; gap: 10; align: start center
+    text "Line 3 · Spindle A" { font: 16 600 }
+    group { grow: 1 }
+    rect {
+      size: 96, 26; radius: 13; fill: running ? #12352b : #3a2a12
+      row {
+        padding: 0 10; gap: 7; align: start center
+        rect { size: 8, 8; radius: 4; fill: running ? $accent : $warn }
+        text running ? "Running" : "Paused" { color: running ? $accent : $warn; font: 12 600 }
+      }
+    }
+    text clock { color: $dim; font: 14 }
+  }
+  rect { at: 0, 47; size: fill, 1; fill: $line }
+
+  Gauge { at: 20, 64; size: 290, 316; value: rpm; caption: "Spindle speed · limit 3000" }
+
+  Tile { at: 326, 64; size: 146, 84; label: "Temperature"; value: temperature; unit: "°C" }
+  Tile { at: 484, 64; size: 146, 84; label: "Pressure"; value: pressure; unit: "bar" }
+  Tile { at: 642, 64; size: 138, 84; label: "Output"; value: output; unit: "pcs"; tone: $accent }
+
+  // vibration chart
+  rect {
+    at: 326, 160; size: 454, 220; fill: $panel; radius: 14; border: 1 $line
+    text "Vibration, last 60 s" { at: 16, 12; color: $dim; font: 12 500 }
+    text "mm/s" { at: 16, 12; w: parent.w - 32; align: end; color: $dim; font: 12 }
+    repeat i in 3 { rect { at: 16, 62 + i * 48; size: parent.w - 32, 1; fill: $line } }
+    group {
+      at: 16, 40; size: 422, 164
+      path { d: plot_area(samples, w, h); fill: linear(180deg, #2fd6a355, #2fd6a300) }
+      path { d: plot(samples, w, h); stroke: 2 $accent round }
+    }
+  }
+
+  row {
+    at: 20, 396; size: 760, 64; gap: 12
+    Button { grow: 1; label: running ? "Pause" : "Start"; primary: true; on click: emit toggle }
+    Button { grow: 1; label: "Recipe"; on click: emit recipe }
+    Button { grow: 1; label: "Alarms"; on click: emit alarms }
+    Button { grow: 1; label: "Stop"; primary: true; tone: $danger; on click: emit stop }
+  }
+}
+```
+
+Size (lines that are not blank or comments, counted by
+`python3 scripts/count_gp_lines.py`): see results/2026-12-09-language-v0-lines.json.
+The chart paths are built in the file (`plot`, `plot_area`) from the
+`samples` list, where Slint receives two path strings built in Rust.
+
+## 9. Untrusted input
+
+A `.gp` file and a theme are data, possibly written by an agent or a third
+party. The loader:
+
+- executes nothing: there are no user functions, no shell, no `eval`;
+  expressions only call the built-ins of §4;
+- opens no network connection; `image` and `use` take file paths only (a
+  URL is an error);
+- reads files only inside the folders the app allows (default: the folder
+  of the screen file); `..` that leaves them and symlinks that point out of
+  them are errors;
+- has limits, each a load error with the file position: file size 1 MB,
+  nesting depth 64, 20 000 elements after expanding components and
+  `repeat`, `repeat` count 10 000 per instance, 256 `use` files, string
+  length 64 KB, images 16 megapixels;
+- keeps evaluation bounded: no recursion (component cycles are errors),
+  binding cycles are errors, list sizes from the app are capped by the
+  same element limit.
+
+## 10. Errors
+
+Every error has the file, line and column, the source line with a caret,
+and a hint, for example:
+
+```
+dashboard.gp:42:15: unknown property `colour` on `text`
+  text "RPM" { colour: $dim }
+               ^^^^^^ did you mean `color`?
+```
+
+The same errors are available as JSON for agents (`glidepane check
+--json`, planned).
+
+## 11. Grammar (EBNF)
+
+```ebnf
+file        = { use } { theme | component | screen } ;
+use         = "use" STRING NL ;
+theme       = "theme" IDENT "{" { token SEP } "}" ;
+token       = IDENT ":" value ;
+component   = "component" UIDENT "(" [ param { "," param } ] ")" ELEMENT block ;
+param       = IDENT ":" type [ "=" expr ] ;
+screen      = "screen" UIDENT block ;
+block       = "{" { item SEP } "}" ;
+item        = decl | animate | handler | property | child ;
+decl        = ( "in" | "out" | "prop" ) IDENT ":" type [ "=" expr ]
+            | "event" IDENT { "," IDENT } ;
+animate     = "animate" IDENT ":" timing ;
+timing      = DURATION [ easing ] | "spring" "(" ( IDENT | expr "," expr ) ")" ;
+easing      = "linear" | "ease-in" | "ease-out" | "ease-in-out"
+            | "cubic" "(" expr "," expr "," expr "," expr ")" ;
+handler     = "on" IDENT ":" ( statement | "{" { statement SEP } "}" ) ;
+statement   = "emit" IDENT | IDENT "=" expr ;
+property    = IDENT ":" value ;                      (* incl. enter, leave *)
+value       = term { [ "," ] term } ;
+term        = expr ;                                 (* juxtaposed terms: see §4 *)
+child       = ELEMENT [ expr ] [ block ]
+            | UIDENT [ block ]
+            | "repeat" IDENT "in" expr block
+            | "if" expr block ;
+type        = "float" | "int" | "bool" | "string" | "color" | "brush"
+            | "angle" | "duration" | "path" | "list" "<" type ">" ;
+expr        = or [ "?" expr ":" expr ] ;
+or          = and { "||" and } ;
+and         = cmp { "&&" cmp } ;
+cmp         = sum [ ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) sum ] ;
+sum         = prod { ( "+" | "-" ) prod } ;
+prod        = unary { ( "*" | "/" | "%" ) unary } ;
+unary       = [ "!" | "-" ] postfix ;
+postfix     = primary { "." IDENT } ;
+primary     = NUMBER [ UNIT ] | STRING | COLOR | "true" | "false"
+            | "$" IDENT | IDENT [ "(" [ expr { "," expr } ] ")" ]
+            | "[" [ expr { "," expr } ] "]" | "(" expr ")" ;
+ELEMENT     = "group" | "rect" | "text" | "path" | "image"
+            | "row" | "column" | "grid" ;
+UNIT        = "deg" | "ms" | "s" | "%" ;
+SEP         = NL | ";" ;
+```
+
+## 12. Not in v0
+
+User-defined functions; styles or selectors; two-way bindings; list
+operations (filter, map, sort); text input, focus and keyboard navigation;
+scrolling; timers in the language; translations; accessibility properties
+(Phase 2, with accesskit); custom shaders; 3D; images from URLs; any I/O
+besides reading the files of §9. Each needs its own step and a reason.

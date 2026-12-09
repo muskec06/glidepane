@@ -1,0 +1,10 @@
+{
+ "glidepane_v0": {
+  "theme.gp": 5,
+  "dashboard.gp": 84
+ },
+ "glidepane_v0_total": 89,
+ "slint_dashboard_slint": 212,
+ "ratio": 0.42,
+ "note": "not blank, not // comment; v0 is not parsed yet (design, phase-1/01)"
+}

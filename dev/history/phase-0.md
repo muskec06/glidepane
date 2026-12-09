@@ -1,5 +1,18 @@
 # Phase 0 — older handoff notes
 
+## Phase 0 table (closed 2026-12-09, gate passed, user chose: continue)
+
+| Step | State | Commit |
+| --- | --- | --- |
+| [01-landscape](../steps/phase-0/01-landscape.md) | done | b0db2c3 |
+| [02-skeleton](../steps/phase-0/02-skeleton.md) | done | 0de9651 |
+| [03-render-spike](../steps/phase-0/03-render-spike.md) | done | e8117dd |
+| [04-scene](../steps/phase-0/04-scene.md) | done | f0416f8 |
+| [05a-dashboard](../steps/phase-0/05-dashboard.md) | done | 99c4f0e |
+| [05b-dashboard-window](../steps/phase-0/05-dashboard.md) | done | bf7b6aa |
+| [06-gate](../steps/phase-0/06-gate.md) | done, waiting for the user's decision | 4bf5c64 |
+
+
 ### 00-baseline — done (before the repository existed)
 - What exists: bench/slint-dash, bench/flutter-dash (same 800x480 dashboard), bench/bench.py (Xvfb: first frame, frame times, RSS, CPU, screenshots)
 - Measured: results/2026-12-08-baseline-slint-flutter.json (cloud VM, no GPU)
@@ -34,3 +47,10 @@
 - Measured (CI, 600 frames): dirty share 10.6%; frame 0.16 ms dirty vs 0.78 ms full (x86_64 EPYC 7763 and arm64 Neoverse-N2 alike) — results/2026-12-09-scene-gauge-*.json
 - Decision: D-010 (render regions, bindings), D-011 (dirty redraw single-threaded)
 - Open: GPU renderer not wired to the scene yet; text is re-shaped when its string changes (cached per node otherwise); runner CPU model varies between runs (D-006 holds per run only)
+
+### 05a-dashboard — done (99c4f0e)
+- What exists: demo::{Sim, DashSignals::apply, reference_dashboard}; glidepane-render prep.rs (Cmd list + `replay!`), gpu.rs (GpuRenderer: headless/new, draw(scene, view, format), set_readback, images as textures; feature `gpu`); examples/dashboard (--png [--gpu], --bench N [--gpu] [--full]); tests/gpu.rs; spikes/render-spike/dashboard_measure.py (in render.yml)
+- Next step (05b) uses: `GpuRenderer::new(fonts, &adapter, device, queue)` + `draw(&scene, &surface_view, format)` for a winit window; CpuRenderer + softbuffer for the CPU window; bench.py entries glidepane-gpu / glidepane-cpu; LAUNCH_EPOCH_US/BENCH_FRAMES protocol of slint-dash
+- Measured (CI, 600 frames, update+render): CPU dirty 0.16/0.21 ms, full 0.89/1.01 ms (x86_64/arm64); Slint software dirty 0.29/0.31, full 0.83/0.87 (render only); GPU on software drivers 4.8–10 ms (not GPU speed); GPU = CPU image (0 px above noise)
+- Decision: D-012 (one command list, GPU full redraw), D-013 (split 05)
+- Remaining (05b): window mode, bench.py third/fourth entries, one results file with Slint, Flutter and Glidepane from the same CI run, PNG mean diff vs Flutter
