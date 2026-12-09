@@ -17,8 +17,17 @@ pub(crate) enum Cmd {
         t: Affine,
         clip: Option<BezPath>,
         opacity: Option<f32>,
+        /// Gaussian blur, standard deviation in px.
+        blur: Option<f32>,
     },
     Pop,
+    Shadow {
+        t: Affine,
+        rect: Rect,
+        radius: f32,
+        blur: f32,
+        color: peniko::Color,
+    },
     Fill {
         t: Affine,
         path: BezPath,
@@ -131,10 +140,18 @@ impl Prep {
         }];
         for (id, kind, t, w) in nodes {
             match (&kind, w) {
-                (NodeKind::Group { transform, clip, opacity }, Walk::Enter) => out.push(Cmd::Push {
+                (NodeKind::Group { transform, clip, opacity, blur }, Walk::Enter) => out.push(Cmd::Push {
                     t: t * *transform,
                     clip: clip.map(|c| c.to_path(0.1)),
                     opacity: (*opacity < 1.0).then_some(*opacity),
+                    blur: (*blur > 0.0).then_some(*blur),
+                }),
+                (NodeKind::Shadow { rect, blur, color }, _) => out.push(Cmd::Shadow {
+                    t,
+                    rect: rect.rect(),
+                    radius: rect.radii().top_left as f32,
+                    blur: *blur as f32,
+                    color: col(*color),
                 }),
                 (NodeKind::Group { .. }, Walk::Leave) => out.push(Cmd::Pop),
                 (NodeKind::Rect { rect, fill, border }, _) => {
@@ -190,11 +207,19 @@ macro_rules! replay {
         let ctx = $ctx;
         for cmd in $cmds {
             match cmd {
-                Cmd::Push { t, clip, opacity } => {
+                Cmd::Push { t, clip, opacity, blur } => {
+                    use vello_cpu::filter_effects::{EdgeMode, Filter, FilterPrimitive};
                     ctx.set_transform(t);
-                    ctx.push_layer(clip.as_ref(), None, opacity, None, None);
+                    let filter =
+                        blur.map(|s| Filter::from_primitive(FilterPrimitive::gaussian_blur(s, EdgeMode::None)));
+                    ctx.push_layer(clip.as_ref(), None, opacity, None, filter);
                 }
                 Cmd::Pop => ctx.pop_layer(),
+                Cmd::Shadow { t, rect, radius, blur, color } => {
+                    ctx.set_transform(t);
+                    ctx.set_paint(color);
+                    ctx.fill_blurred_rounded_rect(&rect, radius, blur);
+                }
                 Cmd::Fill { t, path, paint } => {
                     ctx.set_transform(t);
                     ctx.set_paint(paint);

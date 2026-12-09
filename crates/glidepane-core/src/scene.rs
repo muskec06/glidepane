@@ -69,6 +69,15 @@ pub enum NodeKind {
         transform: Affine,
         clip: Option<RoundedRect>,
         opacity: f32,
+        /// Gaussian blur of the children (standard deviation, px); 0 = none.
+        blur: f32,
+    },
+    /// A blurred rounded rectangle (a drop shadow); `blur` is the standard
+    /// deviation in px.
+    Shadow {
+        rect: RoundedRect,
+        blur: f64,
+        color: Color,
     },
     /// A border is drawn inside the rectangle.
     Rect {
@@ -116,6 +125,8 @@ impl Node {
         let r = match &self.kind {
             NodeKind::Group { .. } => return None,
             NodeKind::Rect { rect, .. } => rect.rect(),
+            // vello cuts the kernel at 2.5 standard deviations
+            NodeKind::Shadow { rect, blur, .. } => rect.rect().inflate(blur * 3.0, blur * 3.0),
             NodeKind::Path { path, stroke, .. } => {
                 let w = stroke.map(|s| s.width).unwrap_or(0.0);
                 // round caps extend by w/2, miter joins can extend further
@@ -191,7 +202,7 @@ impl Scene {
 
     pub fn new(width: u32, height: u32, background: Color) -> Self {
         let root = Node {
-            kind: NodeKind::Group { transform: Affine::IDENTITY, clip: None, opacity: 1.0 },
+            kind: NodeKind::Group { transform: Affine::IDENTITY, clip: None, opacity: 1.0, blur: 0.0 },
             visible: true,
             children: Vec::new(),
             parent: None,
@@ -221,7 +232,7 @@ impl Scene {
     }
 
     pub fn group(&mut self, parent: NodeId, transform: Affine) -> NodeId {
-        self.add(parent, NodeKind::Group { transform, clip: None, opacity: 1.0 })
+        self.add(parent, NodeKind::Group { transform, clip: None, opacity: 1.0, blur: 0.0 })
     }
 
     /// Removes `id` and its subtree (and their bindings).
@@ -330,21 +341,23 @@ impl Scene {
             return None;
         }
         match &node.kind {
-            NodeKind::Group { transform, clip, .. } => {
+            NodeKind::Group { transform, clip, blur, .. } => {
                 let t = parent_t * *transform;
+                let spread = *blur as f64 * 3.0 * t.as_coeffs()[0].hypot(t.as_coeffs()[1]);
                 let mut acc: Option<Rect> = None;
                 for c in &node.children {
                     if let Some(b) = self.bounds_in(*c, t) {
                         acc = Some(acc.map_or(b, |a| a.union(b)));
                     }
                 }
-                match (acc, clip) {
+                let out = match (acc, clip) {
                     (Some(a), Some(c)) => {
                         let i = a.intersect(t.transform_rect_bbox(c.rect()));
                         (i.width() > 0.0 && i.height() > 0.0).then_some(i)
                     }
                     (a, _) => a,
-                }
+                };
+                out.map(|r| r.inflate(spread, spread))
             }
             _ => node.local_bounds().map(|b| parent_t.transform_rect_bbox(b)),
         }

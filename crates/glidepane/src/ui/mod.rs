@@ -545,7 +545,8 @@ impl Ui {
         let words = |n: &str| props.values(n, &self.store).map(|v| effects(&v)).unwrap_or_default();
         let (enter, leave) = (Rc::new(words("enter")), Rc::new(words("leave")));
         let presence = !enter.is_empty() || !leave.is_empty();
-        let effect = el == El::Group && ["opacity", "clip", "rotate", "scale"].iter().any(|n| props.get(n).is_some());
+        let effect =
+            el == El::Group && ["opacity", "clip", "rotate", "scale", "blur"].iter().any(|n| props.get(n).is_some());
         if !presence && !effect {
             return;
         }
@@ -575,7 +576,10 @@ impl Ui {
             let mut opacity = 1.0;
             let mut transform = Affine::IDENTITY;
             let mut clip = None;
+            let mut blur = 0.0;
             if effect {
+                // `blur: r` is a blur radius like CSS; vello takes the standard deviation (r / 2).
+                blur = gprops.one("blur", r).map_or(0.0, |v| (v.num() / 2.0).max(0.0) as f32);
                 opacity = gprops.one("opacity", r).map_or(1.0, |v| v.num().clamp(0.0, 1.0));
                 let o = gprops
                     .values("origin", r)
@@ -603,7 +607,7 @@ impl Ui {
                     * transform;
                 shown = target || p > 0.0;
             }
-            n.kind = SKind::Group { transform, clip, opacity: opacity as f32 };
+            n.kind = SKind::Group { transform, clip, opacity: opacity as f32, blur };
             n.visible = shown && opacity > 0.0;
         });
         self.sparent = id;
@@ -644,6 +648,22 @@ impl Ui {
         let vis = vis.clone();
         match el {
             El::Rect => {
+                if props.get("shadow").is_some() {
+                    let (sp, vis) = (props.clone(), vis.clone());
+                    let id = self.scene.add(self.sparent, placeholder.clone());
+                    self.scene.bind(id, move |t, n| {
+                        let r: &dyn Read = t;
+                        let f = frame_of(&r.read(frame));
+                        let radius = sp.one("radius", r).map_or(0.0, |v| v.num());
+                        // shadow: dx dy blur color (blur radius as in CSS: standard deviation r / 2)
+                        let v = sp.values("shadow", r).unwrap_or_default();
+                        let n_at = |i: usize| v.get(i).map_or(0.0, Value::num);
+                        let color = v.get(3).and_then(Value::color).unwrap_or(Color::rgba(0, 0, 0, 0));
+                        let rect = RoundedRect::from_rect(f + crate::core::kurbo::Vec2::new(n_at(0), n_at(1)), radius);
+                        n.kind = SKind::Shadow { rect, blur: (n_at(2) / 2.0).max(0.0), color };
+                        n.visible = visible(&vis, r) && color.a > 0;
+                    });
+                }
                 let id = self.scene.add(self.sparent, placeholder);
                 self.scene.bind(id, move |t, n| {
                     let r: &dyn Read = t;

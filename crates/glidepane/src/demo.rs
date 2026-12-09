@@ -136,6 +136,7 @@ pub fn kitchen_sink() -> Scene {
             transform: Affine::translate((80.0, 150.0)) * Affine::rotate(0.3),
             clip: Some(rr(-60.0, -30.0, 120.0, 60.0, 10.0)),
             opacity: 0.6,
+            blur: 0.0,
         },
     );
     s.add(g, NodeKind::Rect { rect: rr(-80.0, -40.0, 160.0, 80.0, 0.0), fill: Some(WARN.into()), border: None });

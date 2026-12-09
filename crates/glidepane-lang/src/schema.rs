@@ -37,6 +37,7 @@ pub const ELEMENTS: &[(&str, &str, &[Prop])] = &[
             ("rotate", "angle", "0deg", "rotation around origin"),
             ("scale", "float", "1", "scale around origin"),
             ("origin", "x, y", "center", "rotation and scale origin"),
+            ("blur", "length", "0", "blur radius of the group's drawing (phase-1/06b)"),
         ],
     ),
     (

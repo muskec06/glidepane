@@ -48,7 +48,7 @@ lower-case letter. A component may not use itself, directly or indirectly.
 
 | Element | Positional argument | Children | Main properties |
 | --- | --- | --- | --- |
-| `group` | — | yes | `opacity`, `clip`, `rotate`, `scale`, `origin` |
+| `group` | — | yes | `opacity`, `clip`, `rotate`, `scale`, `origin`, `blur` |
 | `rect` | — | yes | `fill`, `radius`, `border`, `shadow` |
 | `text` | the string | no | `color`, `font: size [weight] [family]`, `align`, `wrap`, `lines` |
 | `path` | — | no | `d` (a path value), `fill`, `stroke` |
@@ -61,6 +61,8 @@ lower-case letter. A component may not use itself, directly or indirectly.
 Every element also has `at: x, y`, `size: w, h` (or `w`, `h`), `visible`,
 the read-only states `pressed` and `hovered`, and event handlers (§6).
 `animate`, `enter` and `leave` (§7) apply to any element.
+`shadow: dx dy blur color` (rect) and `blur: r` (group) take blur radii as in
+CSS (a Gaussian with standard deviation r / 2).
 
 **Placement.** In `group`, `rect`, components and `screen`, children are
 placed with `at` (default `0, 0`). In `row`, `column` and `grid`, the layout

@@ -1,5 +1,5 @@
 //! Deterministic animation: a clock that only moves when told, easing curves,
-//! tweens and springs that drive `f64` signals.
+//! tweens, springs, keyframes, sequences and staggers that drive `f64` signals.
 //!
 //! Springs integrate in fixed 1 ms steps, so a value at time t does not
 //! depend on the frame times used to get there.
@@ -98,8 +98,35 @@ impl Spring {
 
 #[derive(Clone, Debug)]
 enum Motion {
-    Tween { from: f64, to: f64, start: f64, duration: f64, easing: Easing },
-    Spring { spring: Spring, pos: f64, vel: f64, target: f64, at_ms: f64 },
+    Tween {
+        from: f64,
+        to: f64,
+        start: f64,
+        duration: f64,
+        easing: Easing,
+    },
+    Spring {
+        spring: Spring,
+        pos: f64,
+        vel: f64,
+        target: f64,
+        at_ms: f64,
+    },
+    /// Segments `(end time, end value, easing)` from `(start, from)`, times absolute.
+    Keys {
+        from: f64,
+        start: f64,
+        keys: Vec<(f64, f64, Easing)>,
+    },
+}
+
+/// One step of a sequence: go to `to` in `duration` ms with `easing`
+/// (a hold is a step to the same value).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Step {
+    pub to: f64,
+    pub duration: f64,
+    pub easing: Easing,
 }
 
 /// Drives signals over time. Call [`Animator::tick`] once per frame.
@@ -120,6 +147,64 @@ impl Animator {
     pub fn tween(&mut self, store: &Store, s: Signal<f64>, to: f64, duration_ms: f64, easing: Easing, now: f64) {
         let from = *store.get(s);
         self.replace(s, Motion::Tween { from, to, start: now, duration: duration_ms.max(0.0), easing });
+    }
+
+    /// Like [`Animator::tween`], starting `delay_ms` after `now` (the value
+    /// holds until then).
+    #[allow(clippy::too_many_arguments)]
+    pub fn tween_after(
+        &mut self,
+        store: &Store,
+        s: Signal<f64>,
+        to: f64,
+        delay_ms: f64,
+        duration_ms: f64,
+        easing: Easing,
+        now: f64,
+    ) {
+        let from = *store.get(s);
+        let step = Step { to, duration: duration_ms, easing };
+        self.replace(s, Motion::Keys { from, start: now, keys: keys(from, delay_ms.max(0.0), now, &[step]) });
+    }
+
+    /// Keyframes: `(time after now in ms, value)`, sorted by time; each
+    /// segment eases with `easing`. A key at 0 jumps there first.
+    pub fn keyframes(&mut self, store: &Store, s: Signal<f64>, frames: &[(f64, f64)], easing: Easing, now: f64) {
+        let mut from = *store.get(s);
+        let mut start = 0.0;
+        let mut steps = vec![];
+        for &(at, v) in frames {
+            if at <= 0.0 && steps.is_empty() {
+                from = v;
+                continue;
+            }
+            steps.push(Step { to: v, duration: (at - start).max(0.0), easing });
+            start = at.max(start);
+        }
+        self.replace(s, Motion::Keys { from, start: now, keys: keys(from, 0.0, now, &steps) });
+    }
+
+    /// Runs `steps` one after the other from the current value.
+    pub fn sequence(&mut self, store: &Store, s: Signal<f64>, steps: &[Step], now: f64) {
+        let from = *store.get(s);
+        self.replace(s, Motion::Keys { from, start: now, keys: keys(from, 0.0, now, steps) });
+    }
+
+    /// The same tween on each signal, the i-th starting `i * step_ms` later.
+    #[allow(clippy::too_many_arguments)]
+    pub fn stagger(
+        &mut self,
+        store: &Store,
+        signals: &[Signal<f64>],
+        to: f64,
+        step_ms: f64,
+        duration_ms: f64,
+        easing: Easing,
+        now: f64,
+    ) {
+        for (i, s) in signals.iter().enumerate() {
+            self.tween_after(store, *s, to, i as f64 * step_ms, duration_ms, easing, now);
+        }
     }
 
     /// Moves `s` toward `target` with a spring; a spring already running on
@@ -151,6 +236,22 @@ impl Animator {
                     let t = if *duration == 0.0 { 1.0 } else { (now - *start) / *duration };
                     if t >= 1.0 { (*to, true) } else { (*from + (*to - *from) * easing.apply(t.max(0.0)), false) }
                 }
+                Motion::Keys { from, start, keys } => {
+                    let (mut a, mut t0) = (*from, *start);
+                    let mut out = None;
+                    for &(t1, b, e) in keys.iter() {
+                        if now < t1 {
+                            let x = if t1 > t0 { ((now - t0) / (t1 - t0)).max(0.0) } else { 1.0 };
+                            out = Some(a + (b - a) * e.apply(x));
+                            break;
+                        }
+                        (a, t0) = (b, t1);
+                    }
+                    match out {
+                        Some(v) => (v, false),
+                        None => (a, true),
+                    }
+                }
                 Motion::Spring { spring, pos, vel, target, at_ms } => {
                     while *at_ms + STEP_MS <= now {
                         spring.step(pos, vel, *target, STEP_MS / 1000.0);
@@ -163,6 +264,21 @@ impl Animator {
             !done
         });
     }
+}
+
+/// Absolute segments for `steps` after a hold of `delay` (from `from`).
+fn keys(from: f64, delay: f64, now: f64, steps: &[Step]) -> Vec<(f64, f64, Easing)> {
+    let mut t = now;
+    let mut out = vec![];
+    if delay > 0.0 {
+        t += delay;
+        out.push((t, from, Easing::Linear));
+    }
+    for st in steps {
+        t += st.duration.max(0.0);
+        out.push((t, st.to, st.easing));
+    }
+    out
 }
 
 #[cfg(test)]
@@ -218,5 +334,40 @@ mod tests {
         assert!(peak > 1.0, "snappy overshoots a little");
         assert_eq!(*st.get(s), 1.0);
         assert!(!an.is_active());
+    }
+
+    #[test]
+    fn keyframes_sequence_and_stagger_hit_values_at_times() {
+        let mut st = Store::new();
+        let (a, b, c) = (st.signal(0.0f64), st.signal(0.0f64), st.signal(0.0f64));
+        let mut an = Animator::new();
+        an.keyframes(&st, a, &[(0.0, 10.0), (100.0, 20.0), (300.0, 0.0)], Easing::Linear, 0.0);
+        an.sequence(
+            &st,
+            b,
+            &[
+                Step { to: 5.0, duration: 50.0, easing: Easing::Linear },
+                Step { to: 5.0, duration: 50.0, easing: Easing::Linear },
+            ],
+            0.0,
+        );
+        an.stagger(&st, &[c], 1.0, 0.0, 100.0, Easing::Linear, 0.0);
+        let mut at = |t: f64, st: &mut Store| {
+            an.tick(st, t);
+            (*st.get(a), *st.get(b), *st.get(c))
+        };
+        assert_eq!(at(0.0, &mut st), (10.0, 0.0, 0.0));
+        assert_eq!(at(50.0, &mut st), (15.0, 5.0, 0.5));
+        assert_eq!(at(75.0, &mut st), (17.5, 5.0, 0.75));
+        assert_eq!(at(200.0, &mut st), (10.0, 5.0, 1.0));
+        assert_eq!(at(400.0, &mut st), (0.0, 5.0, 1.0));
+        assert!(!an.is_active());
+        // A delayed tween holds, then moves.
+        let d = st.signal(2.0f64);
+        an.tween_after(&st, d, 4.0, 100.0, 100.0, Easing::Linear, 400.0);
+        an.tick(&mut st, 450.0);
+        assert_eq!(*st.get(d), 2.0);
+        an.tick(&mut st, 550.0);
+        assert_eq!(*st.get(d), 3.0);
     }
 }

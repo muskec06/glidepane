@@ -3,6 +3,8 @@
 //! run by .github/workflows/render.yml.
 #![cfg(feature = "gpu")]
 
+mod common;
+
 use glidepane::core::anim::Animator;
 use glidepane::core::reactive::Store;
 use glidepane::demo;
@@ -51,4 +53,17 @@ fn gpu_motion_primitives_match_cpu_snapshots() {
         }
         assert_snapshot(&format!("motion_t{:04}", t as u32), &draw(ui.scene()), Tolerance::CROSS_RENDERER);
     }
+}
+
+/// phase-1/06b: keyframes, sequence, stagger and shadow/blur on the GPU.
+#[test]
+fn gpu_motion_core_and_effects_match_cpu_snapshots() {
+    for t in [0u32, 150, 300] {
+        assert_snapshot(
+            &format!("motion_core_t{t:03}"),
+            &draw(&common::motion_core(t as f64)),
+            Tolerance::CROSS_RENDERER,
+        );
+    }
+    assert_snapshot("effects", &draw(common::effects().scene()), Tolerance::CROSS_RENDERER);
 }
