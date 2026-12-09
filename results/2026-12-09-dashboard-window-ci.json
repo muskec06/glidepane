@@ -1,0 +1,184 @@
+{
+ "date": "2026-12-09",
+ "machine": {
+  "arch": "x86_64",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "cores": 4,
+  "ci": true,
+  "runner": "GitHub Actions 1000009547"
+ },
+ "size_bytes": {
+  "slint_binary": 13890288,
+  "flutter_bundle_total": 24356581,
+  "glidepane_dashboard_binary": 9846944,
+  "glidepane_note": "one example binary with the CPU and GPU renderers; Inter fonts are read from the system"
+ },
+ "apps": {
+  "slint-femtovg": {
+   "first_frame_note": "after the first rendered frame",
+   "first_frame_ms": {
+    "runs": [
+     1801.3,
+     129.4,
+     106.8,
+     97.7,
+     89.4,
+     92.3,
+     89.0
+    ],
+    "median": 97.7
+   },
+   "cpu_percent_of_one_core": 54.6,
+   "rss_mb": 134.8,
+   "frames": {
+    "mode": "window",
+    "frames": 600,
+    "render": {
+     "median_ms": 1.714,
+     "p99_ms": 2.089,
+     "max_ms": 2.224
+    }
+   }
+  },
+  "slint-software": {
+   "first_frame_note": "event loop start, not frame",
+   "first_frame_ms": {
+    "runs": [
+     28.1,
+     16.0,
+     15.3,
+     15.5,
+     15.5,
+     15.6,
+     15.5
+    ],
+    "median": 15.5
+   },
+   "cpu_percent_of_one_core": 4.2,
+   "rss_mb": 19.7,
+   "frames": "not measured (no frame callback with this renderer)"
+  },
+  "flutter": {
+   "first_frame_note": "after the first rendered frame",
+   "first_frame_ms": {
+    "runs": [
+     1811.7,
+     178.8,
+     183.8,
+     181.0,
+     180.9,
+     175.3,
+     179.7
+    ],
+    "median": 180.9
+   },
+   "cpu_percent_of_one_core": 213.4,
+   "rss_mb": 245.6,
+   "frames": {
+    "mode": "window",
+    "frames": 600,
+    "build": {
+     "median_ms": 0.347,
+     "p99_ms": 0.596,
+     "max_ms": 0.712
+    },
+    "raster": {
+     "median_ms": 9.376,
+     "p99_ms": 10.78,
+     "max_ms": 12.97
+    },
+    "render": {
+     "median_ms": 9.742,
+     "p99_ms": 11.309,
+     "max_ms": 13.289
+    }
+   }
+  },
+  "glidepane-cpu": {
+   "first_frame_note": "after the first frame was presented",
+   "first_frame_ms": {
+    "runs": [
+     29.8,
+     17.6,
+     18.0,
+     16.4,
+     16.6,
+     19.8,
+     16.6
+    ],
+    "median": 17.6
+   },
+   "cpu_percent_of_one_core": 3.3,
+   "rss_mb": 18.0,
+   "frames": {
+    "mode": "window",
+    "renderer": "vello_cpu",
+    "frames": 600,
+    "render": {
+     "median_ms": 0.415,
+     "p99_ms": 0.846,
+     "max_ms": 0.955
+    },
+    "frame_with_present": {
+     "median_ms": 0.42,
+     "p99_ms": 0.851,
+     "max_ms": 0.962
+    },
+    "note": "render: scene draw into the buffer (CPU) or GPU draw incl. wait (GPU); frame_with_present adds the present call"
+   }
+  },
+  "glidepane-gpu": {
+   "first_frame_note": "after the first frame was presented",
+   "first_frame_ms": {
+    "runs": [
+     648.3,
+     160.4,
+     162.1,
+     160.5,
+     160.9,
+     161.6,
+     162.5
+    ],
+    "median": 161.6
+   },
+   "cpu_percent_of_one_core": 104.9,
+   "rss_mb": 164.3,
+   "frames": {
+    "mode": "window",
+    "renderer": "vello_gpu",
+    "frames": 600,
+    "render": {
+     "median_ms": 6.394,
+     "p99_ms": 6.844,
+     "max_ms": 8.739
+    },
+    "frame_with_present": {
+     "median_ms": 6.475,
+     "p99_ms": 6.949,
+     "max_ms": 8.786
+    },
+    "note": "render: scene draw into the buffer (CPU) or GPU draw incl. wait (GPU); frame_with_present adds the present call"
+   }
+  }
+ },
+ "warning": "Software OpenGL (llvmpipe) under Xvfb; compares the apps on this machine only.",
+ "screenshot_diff": {
+  "reference": "flutter",
+  "slint-femtovg": {
+   "mean_channel_diff": 3.6,
+   "pixels_off_over_8": 0.058
+  },
+  "slint-software": {
+   "mean_channel_diff": 3.98,
+   "pixels_off_over_8": 0.062
+  },
+  "glidepane-cpu": {
+   "mean_channel_diff": 3.98,
+   "pixels_off_over_8": 0.055
+  },
+  "glidepane-gpu": {
+   "mean_channel_diff": 3.95,
+   "pixels_off_over_8": 0.055
+  }
+ }
+}

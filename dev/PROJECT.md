@@ -26,6 +26,11 @@ GPU:
 | CPU-only full frame | 1.3 ms | no such path |
 | Licence | GPLv3 or paid; free licence excludes embedded | BSD |
 
+Correction (2026-12-09, step 05b): the Flutter column above was measured with
+the generated runner's 1280×720 window. At 800×480 (one CI run with Slint and
+Glidepane, results/2026-12-09-dashboard-window-ci.json) Flutter measured first
+frame 181 ms, frame median 9.7 ms, 246 MB.
+
 So: Slint is small and fast but has fewer effects and transitions; Flutter
 is rich but heavy. Neither is built around an agent writing and checking the
 UI. That gap is the project. Glidepane uses the same business model as Slint

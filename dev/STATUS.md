@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 0 — Proof
-**Next step:** phase-0/05b-dashboard-window
+**Next step:** phase-0/06-gate
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -10,12 +10,20 @@
 | [03-render-spike](steps/phase-0/03-render-spike.md) | done | e8117dd |
 | [04-scene](steps/phase-0/04-scene.md) | done | f0416f8 |
 | [05a-dashboard](steps/phase-0/05-dashboard.md) | done | 99c4f0e |
-| [05b-dashboard-window](steps/phase-0/05-dashboard.md) | pending | |
+| [05b-dashboard-window](steps/phase-0/05-dashboard.md) | done | bf7b6aa |
 | [06-gate](steps/phase-0/06-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 05b-dashboard-window — done (bf7b6aa)
+- What exists: examples/dashboard/window.rs (winit window; CpuOut softbuffer with buffer-age damage copy, GpuOut wgpu surface; `run(gpu)`; LAUNCH_EPOCH_US/BENCH_FRAMES protocol); bench.py entries glidepane-cpu/-gpu, `screenshot_diff` vs Flutter; bench.yml builds Glidepane, Flutter runner at 800x480
+- Next step uses: results/2026-12-09-dashboard-window-ci.json (all five apps, one run); `cargo build --release -p glidepane --features gpu --example dashboard`
+- Run: `xvfb-run -a env BENCH_FRAMES=600 target/release/examples/dashboard [--gpu]`
+- Measured (CI Xeon 6975P-C, Xvfb, no GPU): first frame Glidepane CPU 17.6 ms, Slint software 15.5 (event loop start), Slint GL 97.7, Flutter 181, Glidepane GPU 162; frame median Glidepane CPU 0.42 ms, Slint GL 1.71, Flutter 9.7, Glidepane GPU 6.4 (software Vulkan); CPU use 3.3% / 4.2% (Slint sw) / 55% / 213% / 105%; RSS 18 / 20 / 135 / 246 / 164 MB; binary 9.8 MB (CPU+GPU example) vs Slint 13.9, Flutter bundle 24.4
+- Decision: D-014 (Flutter at 800x480; old Flutter numbers superseded), D-015 (window mode)
+- Open: screenshot diff vs Flutter 3.6–4.0/255 for Slint and Glidepane alike (animation moment differs; not asserted); window has no input handling yet
 
 ### 05a-dashboard — done (99c4f0e)
 - What exists: demo::{Sim, DashSignals::apply, reference_dashboard}; glidepane-render prep.rs (Cmd list + `replay!`), gpu.rs (GpuRenderer: headless/new, draw(scene, view, format), set_readback, images as textures; feature `gpu`); examples/dashboard (--png [--gpu], --bench N [--gpu] [--full]); tests/gpu.rs; spikes/render-spike/dashboard_measure.py (in render.yml)
@@ -32,9 +40,3 @@
 - Decision: D-010 (render regions, bindings), D-011 (dirty redraw single-threaded)
 - Open: GPU renderer not wired to the scene yet; text is re-shaped when its string changes (cached per node otherwise); runner CPU model varies between runs (D-006 holds per run only)
 
-### 03-render-spike — done (e8117dd)
-- What exists: spikes/render-spike (dash.rs display list of the reference screen + Sim; text.rs parley shaping; cpu.rs vello_cpu; vgpu.rs vello_gpu/wgpu headless; femto.rs femtovg/EGL surfaceless; `compare`), measure.py, .github/workflows/render.yml (x86_64 + arm64)
-- Next step uses: vello_common draw API (set_paint/fill_path/stroke_path/glyph_run, push_clip_layer, push_opacity_layer) behind glidepane-render's Renderer; vello_cpu `render_with` + RasterizerSettings.offset for dirty sub-rectangles; snapshot `dashboard_vello_cpu`
-- Measured (CI, no GPU, Mesa llvmpipe): full frame vello_cpu 0.61 ms x86_64 / 0.78 ms arm64 (3 threads 0.41/0.40), Slint software 0.96/0.85; vello_gpu 3.5/5.7 ms, femtovg 2.8/4.9 ms (software GL: not GPU speed); binary 3.8/3.0 MB (vello_cpu) vs Slint 13.9/12.4 MB (not like for like)
-- Decision: D-008 (vello_cpu + vello_gpu, femtovg fallback), D-009 (cross-renderer tolerance)
-- Open: GPU speed and vello_gpu stability on a real Pi 4/5 need a [DEVICE] step; GPU first frame includes shader compile (0.5–0.9 s cold)

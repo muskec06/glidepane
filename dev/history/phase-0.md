@@ -19,3 +19,10 @@
 - Next step uses: `impl Renderer` per candidate; `assert_snapshot(name, &pixmap, Tolerance::CROSS_RENDERER)`; snapshots/ at root, GLIDEPANE_UPDATE_SNAPSHOTS=1 writes
 - Measured (CI ubuntu-24.04, Xeon 6975P-C, llvmpipe): Slint femtovg 1.84 ms median frame, 97 ms first frame, 135 MB; Flutter 13.6 ms, 190 ms, 277 MB (results/2026-12-09-baseline-ci.json)
 - Decision: D-006 (CI runner is the reference machine), D-007 (licence allowlist)
+
+### 03-render-spike — done (e8117dd)
+- What exists: spikes/render-spike (dash.rs display list of the reference screen + Sim; text.rs parley shaping; cpu.rs vello_cpu; vgpu.rs vello_gpu/wgpu headless; femto.rs femtovg/EGL surfaceless; `compare`), measure.py, .github/workflows/render.yml (x86_64 + arm64)
+- Next step uses: vello_common draw API (set_paint/fill_path/stroke_path/glyph_run, push_clip_layer, push_opacity_layer) behind glidepane-render's Renderer; vello_cpu `render_with` + RasterizerSettings.offset for dirty sub-rectangles; snapshot `dashboard_vello_cpu`
+- Measured (CI, no GPU, Mesa llvmpipe): full frame vello_cpu 0.61 ms x86_64 / 0.78 ms arm64 (3 threads 0.41/0.40), Slint software 0.96/0.85; vello_gpu 3.5/5.7 ms, femtovg 2.8/4.9 ms (software GL: not GPU speed); binary 3.8/3.0 MB (vello_cpu) vs Slint 13.9/12.4 MB (not like for like)
+- Decision: D-008 (vello_cpu + vello_gpu, femtovg fallback), D-009 (cross-renderer tolerance)
+- Open: GPU speed and vello_gpu stability on a real Pi 4/5 need a [DEVICE] step; GPU first frame includes shader compile (0.5–0.9 s cold)
