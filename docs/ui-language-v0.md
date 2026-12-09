@@ -1,8 +1,7 @@
 # Glidepane UI language, v0 (design)
 
-Status: **design for review** (phase-1/01). Nothing here is parsed yet; the
-parser is phase-1/02. File extension: `.gp` (proposal, waiting for the
-user's decision).
+Status: **design, approved by the user 2026-12-09** (phase-1/01). Nothing
+here is parsed yet; the parser is phase-1/02. File extension: `.gp` (D-019).
 
 v0 is deliberately small (PROJECT.md §10, risk 1). It describes screens
 that an app fills with values and that send events back. It is not a
@@ -354,3 +353,25 @@ operations (filter, map, sort); text input, focus and keyboard navigation;
 scrolling; timers in the language; translations; accessibility properties
 (Phase 2, with accesskit); custom shaders; 3D; images from URLs; any I/O
 besides reading the files of §9. Each needs its own step and a reason.
+
+## 13. Written by agents
+
+The language is meant to be written and fixed by an AI agent as well as by
+a person. What that asks of the design, and where it is met:
+
+- **Small and in one place:** this document is the whole language; an
+  agent can hold it in context. The syntax is close to Slint, QML and CSS,
+  which agents already read well.
+- **One way to say a thing:** no styles or selectors, no inheritance
+  chains, no user functions; what you read is what is drawn.
+- **Errors an agent can act on:** file:line:column, a hint, and the same
+  errors as JSON (phase-1/02).
+- **A closed loop (planned, Phase 2):** `glidepane check --json` (errors and
+  lints: overflow, overlap, clipped text, low contrast), `glidepane render
+  file.gp --png out.png` (headless, deterministic time), a scene dump with
+  each element's final box, and an MCP server with the same functions.
+- **A machine-readable schema (planned, phase-1/02):** every element,
+  property, type and default as JSON, generated from the parser's own
+  tables, so the documentation and the parser cannot disagree.
+- **A formatter (planned, Phase 2):** one canonical layout of a file, so an
+  agent's edits produce small diffs.

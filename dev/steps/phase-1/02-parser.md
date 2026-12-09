@@ -9,6 +9,9 @@
   after a check), AST, errors with file:line:column and a hint.
 - Loader: AST → component tree; limits from the design (size, depth,
   allowed folders); no I/O beyond reading the given files.
+- Errors also as JSON (`{file, line, column, message, hint}`); a schema of
+  elements, properties, types and defaults as JSON from the parser's tables
+  (docs/ui-language-v0.md §13).
 - Tests: every example in the design document parses; one error test per
   error kind; a fuzz-style test with random bytes (no panic).
 

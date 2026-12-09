@@ -1,11 +1,11 @@
 # Status
 
 **Phase:** 1 — Engine (Phase 0 gate passed; user chose to continue, D-017)
-**Next step:** STOP — the user reviews docs/ui-language-v0.md and the file extension; then phase-1/02-parser
+**Next step:** phase-1/02-parser
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-language-design](steps/phase-1/01-language-design.md) | done, waiting for the user's review | ade5943 |
+| [01-language-design](steps/phase-1/01-language-design.md) | done (approved) | ade5943 |
 | [02-parser](steps/phase-1/02-parser.md) | pending | |
 | [03-layout-text](steps/phase-1/03-layout-text.md) | pending | |
 | [04-bindings-events](steps/phase-1/04-bindings-events.md) | pending | |
@@ -18,13 +18,13 @@
 
 ## Handoff notes (last 3)
 
-### 01-language-design — done, waiting for the user's review (ade5943)
+### 01-language-design — done, approved by the user (ade5943)
 - What exists: docs/ui-language-v0.md (10 elements, values, bindings, events, animation, untrusted-input limits, errors, EBNF, not-in-v0 list; reference dashboard in v0 in §8); scripts/count_gp_lines.py
 - Next step uses: the EBNF of §11 and the examples of §1/§8 as parser test cases (crates/glidepane-lang)
 - Run: `python3 scripts/count_gp_lines.py`
 - Measured: dashboard in v0 89 lines (theme 5 + screen 84) vs dashboard.slint 212 = 0.42x (results/2026-12-09-language-v0-lines.json; design, not parsed)
 - Decision: D-018 (v0 syntax choices)
-- Open: user review of the syntax; file extension (proposal `.gp`, PROJECT.md §11 item 2)
+- Decision: user approved the syntax and `.gp` (D-019); §13 added: agent loop, JSON errors and schema in 02
 
 ### 06-gate — done, user chose: continue (4bf5c64)
 - What exists: scripts/gate_phase0.py (runs CPU/GPU dashboard snapshot tests, reads results, prints §7 targets and §10 kill criteria; `--no-tests`, `--out`), step in render.yml; dev/reports/2026-12-09-phase-0-final.md (+ img/); dev/steps/phase-1/01..08

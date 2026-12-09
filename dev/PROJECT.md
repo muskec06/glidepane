@@ -159,7 +159,7 @@ desktop widget set (tree views, docking, rich text editing) · 3D.
 ## 11. Decisions needed from the user before Phase 0
 
 1. Done: name Glidepane; licence AGPL-3.0-only or commercial (D-004).
-2. Extension for UI files (suggestion: `.gp`).
+2. Done: extension for UI files `.gp` (D-019).
 3. What edgeslot/serveslot and the base Yocto image provide, in two lines
    each, so Phase 3 can be planned (not needed before Phase 2).
 
