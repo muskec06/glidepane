@@ -117,3 +117,11 @@
 - Measured (CI, gp/rust): window x86 first frame 20.7/19.2 ms (1.08), RSS 22.0/21.4 MB, CPU 3.3/3.0 % (1.10), frame 0.377/0.348 ms (1.08); GPU all ≤1.01; headless dirty frame 0.116/0.112 ms x86, 0.226/0.207 arm (1.09); code: .gp 89 + glue 110 = 199 vs Slint 408 lines (0.49x) (results/2026-12-09-dashboard-gp-vs-rust.json, -dashboard-code.json)
 - Decision: bench entries glidepane-cpu/-gpu now measure the .gp screen (same flags); the Rust screen stays as glidepane-rust-*
 - Open: CPU % ratio exactly at the 10% bound (0.3 points of one core); with window.rs + main.rs counted the ratio is 1.48x (no window library yet)
+
+### 06a-language-animation — done (4508b27)
+- What exists: ui/mod.rs `Anim` (flatten/same_shape/unflatten: every number of a value on its own Animator signal), `animated_props` (element `animate`), `group` (scene group: opacity/rotate/scale/origin/clip + presence), `Presence` + `presence_pass` (enter/leave fade/slide/scale, CSS ease-out); lexer `!`; examples/ui/motion.gp; tests ui.rs (numbers + snapshots motion_t0000/0100/0250/1000), gpu.rs (same snapshots on the GPU)
+- Next step uses: `Animator` (core) for keyframes/sequence/stagger; `Scene` group node for shadow/blur; motion.gp pattern for new snapshots
+- Run: `cargo test -p glidepane --test ui motion` (GPU: `--features gpu --test gpu`)
+- Measured (CI, gp_dashboard 600 frames): damage 17.0% (was 16.5%: gauge tone now animates 300 ms as written); `Ui::frame` median 0.029 / 0.043 ms, render 0.16 / 0.20 ms (x86_64 / arm64)
+- Decision: D-023 (06 split; animation of composite values per number)
+- Open: enter/leave do not play at build or for repeat items (repeat is static); a hidden element still takes layout space; snapshots not looked at (guarded by pixel checks)
