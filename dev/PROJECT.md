@@ -59,7 +59,7 @@ Makers of Linux-based devices with a screen; developers of Linux desktop
 tools who want a small native binary; and, as the second project, the HMI
 kit currently called Kadran, which will be built on Glidepane.
 
-## 5. Competitors (from memory unless marked; phase-0/01 verifies with sources)
+## 5. Competitors (checked with sources in docs/landscape.md, 2026-12-09)
 
 | | Strength | Weakness for our goal |
 | --- | --- | --- |
@@ -79,11 +79,11 @@ measurement in phase-0/03):
 
 | Part | Candidates |
 | --- | --- |
-| 2D rendering, GPU | vello 0.12 (wgpu), femtovg 0.29 (GLES) |
-| 2D rendering, CPU | vello_cpu 0.5, tiny-skia 0.12 |
+| 2D rendering, GPU | femtovg 0.29 (GLES 2.0+), vello_gpu 0.5 (no compute); vello 0.12 dropped for devices (needs compute, D-005) |
+| 2D rendering, CPU | vello_cpu 0.5 (tiny-skia 0.12 lacks text, blur, layers) |
 | Text | parley 0.14, cosmic-text 0.19 |
 | Layout | taffy 0.16 (flexbox, grid) |
-| Window and input | winit; DRM/KMS + libinput on devices |
+| Window and input | winit (X11, Wayland; no KMS); own DRM/KMS + GBM + EGL + libinput backend on devices, or the cage kiosk compositor |
 | Accessibility | accesskit |
 
 Glidepane's own code: the UI language and its loader, reactive properties,

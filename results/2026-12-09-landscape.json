@@ -1,0 +1,407 @@
+{
+ "date": "2026-12-09",
+ "step": "phase-0/01-landscape",
+ "kind": "source check, no measurement",
+ "points": {
+  "a": "small and fast on Pi-class boards",
+  "b": "Flutter-class motion and effects",
+  "c": "GPU and CPU renderers with matching output",
+  "d": "built-in verification",
+  "e": "runtime-loaded UI with hot reload on device"
+ },
+ "competitors": {
+  "Slint": {
+   "a": "yes",
+   "b": "partial",
+   "c": "no",
+   "d": "partial",
+   "e": "partial",
+   "embedded_licence": "GPLv3 or per-device royalty (from $1/device)"
+  },
+  "Flutter": {
+   "a": "community embedders only",
+   "b": "yes",
+   "c": "no",
+   "d": "partial",
+   "e": "no",
+   "embedded_licence": "BSD-3-Clause"
+  },
+  "Qt Quick": {
+   "a": "yes",
+   "b": "mostly",
+   "c": "not verified",
+   "d": "partial",
+   "e": "partial",
+   "embedded_licence": "LGPLv3 (no closed devices) or distribution fees"
+  },
+  "LVGL": {
+   "a": "yes",
+   "b": "partial",
+   "c": "not verified",
+   "d": "partial",
+   "e": "no",
+   "embedded_licence": "MIT core; Pro tools commercial"
+  },
+  "Makepad": {
+   "a": "not verified",
+   "b": "not verified",
+   "c": "no",
+   "d": "not found",
+   "e": "yes",
+   "embedded_licence": "MIT"
+  },
+  "iced": {
+   "a": "not verified",
+   "b": "partial",
+   "c": "not verified",
+   "d": "partial",
+   "e": "partial",
+   "embedded_licence": "MIT"
+  },
+  "egui": {
+   "a": "not verified",
+   "b": "no",
+   "c": "no",
+   "d": "partial",
+   "e": "no",
+   "embedded_licence": "MIT OR Apache-2.0"
+  },
+  "Xilem/Masonry": {
+   "a": "not verified",
+   "b": "no",
+   "c": "not verified",
+   "d": "partial",
+   "e": "no",
+   "embedded_licence": "Apache-2.0"
+  },
+  "Freya": {
+   "a": "not verified",
+   "b": "partial",
+   "c": "not verified",
+   "d": "partial",
+   "e": "no",
+   "embedded_licence": "MIT"
+  },
+  "GPUI": {
+   "a": "no",
+   "b": "not verified",
+   "c": "no",
+   "d": "partial",
+   "e": "no",
+   "embedded_licence": "Apache-2.0"
+  },
+  "Floem": {
+   "a": "not verified",
+   "b": "partial",
+   "c": "not verified",
+   "d": "not found",
+   "e": "no",
+   "embedded_licence": "MIT"
+  },
+  "Blitz": {
+   "a": "not verified",
+   "b": "not verified",
+   "c": "not verified",
+   "d": "not found",
+   "e": "no",
+   "embedded_licence": "MIT OR Apache-2.0"
+  },
+  "TouchGFX": {
+   "a": "no",
+   "b": "not verified",
+   "c": "not verified",
+   "d": "not verified",
+   "e": "not verified",
+   "embedded_licence": "free on STM32 only"
+  },
+  "Embedded Wizard": {
+   "a": "not verified",
+   "b": "not verified",
+   "c": "not verified",
+   "d": "not verified",
+   "e": "not verified",
+   "embedded_licence": "seat subscription; royalties not found"
+  },
+  "Crank Storyboard": {
+   "a": "yes",
+   "b": "not verified",
+   "c": "not verified",
+   "d": "not verified",
+   "e": "partial",
+   "embedded_licence": "per-unit royalty credits"
+  },
+  "Altia": {
+   "a": "not verified",
+   "b": "not verified",
+   "c": "not verified",
+   "d": "not verified",
+   "e": "not verified",
+   "embedded_licence": "not found"
+  }
+ },
+ "any_meets_all_five": false,
+ "sources": "docs/landscape.md",
+ "crates": {
+  "accesskit": {
+   "version": "0.25.2",
+   "newest": "0.25.2",
+   "license": "MIT OR Apache-2.0",
+   "released": "2026-10-25",
+   "recent_downloads": 17164833,
+   "repository": "https://github.com/AccessKit/accesskit",
+   "rust_version": "1.87",
+   "versions_published": 43,
+   "source": "https://crates.io/api/v1/crates/accesskit"
+  },
+  "cosmic-text": {
+   "version": "0.19.0",
+   "newest": "0.19.0",
+   "license": "MIT OR Apache-2.0",
+   "released": "2026-04-22",
+   "recent_downloads": 6795739,
+   "repository": "https://github.com/pop-os/cosmic-text",
+   "rust_version": "1.89",
+   "versions_published": 43,
+   "source": "https://crates.io/api/v1/crates/cosmic-text"
+  },
+  "dioxus": {
+   "version": "0.7.10",
+   "newest": "0.8.0-alpha.4",
+   "license": "MIT OR Apache-2.0",
+   "released": "2026-07-30",
+   "recent_downloads": 1648109,
+   "repository": "https://github.com/DioxusLabs/dioxus/",
+   "rust_version": "1.83.0",
+   "versions_published": 59,
+   "source": "https://crates.io/api/v1/crates/dioxus"
+  },
+  "drm": {
+   "version": "0.15.0",
+   "newest": "0.15.0",
+   "license": "MIT",
+   "released": "2026-03-19",
+   "recent_downloads": 7320047,
+   "repository": "https://github.com/Smithay/drm-rs",
+   "rust_version": "1.70",
+   "versions_published": 25,
+   "source": "https://crates.io/api/v1/crates/drm"
+  },
+  "egui": {
+   "version": "0.38.0",
+   "newest": "0.38.0",
+   "license": "MIT OR Apache-2.0",
+   "released": "2026-12-01",
+   "recent_downloads": 12479964,
+   "repository": "https://github.com/emilk/egui",
+   "rust_version": "1.95",
+   "versions_published": 68,
+   "source": "https://crates.io/api/v1/crates/egui"
+  },
+  "femtovg": {
+   "version": "0.29.1",
+   "newest": "0.29.1",
+   "license": "MIT OR Apache-2.0",
+   "released": "2026-12-05",
+   "recent_downloads": 1368688,
+   "repository": "https://github.com/femtovg/femtovg",
+   "rust_version": "1.92",
+   "versions_published": 73,
+   "source": "https://crates.io/api/v1/crates/femtovg"
+  },
+  "floem": {
+   "version": "0.2.0",
+   "newest": "0.2.0",
+   "license": "MIT",
+   "released": "2024-11-14",
+   "recent_downloads": 9047,
+   "repository": "https://github.com/lapce/floem",
+   "rust_version": "1.80",
+   "versions_published": 3,
+   "source": "https://crates.io/api/v1/crates/floem"
+  },
+  "freya": {
+   "version": "0.5.4",
+   "newest": "0.6.0-alpha.4",
+   "license": "MIT",
+   "released": "2026-11-22",
+   "recent_downloads": 17432,
+   "repository": "https://github.com/freya-rs/freya",
+   "rust_version": null,
+   "versions_published": 78,
+   "source": "https://crates.io/api/v1/crates/freya"
+  },
+  "gpui": {
+   "version": "0.2.2",
+   "newest": "0.2.2",
+   "license": "Apache-2.0",
+   "released": "2025-10-22",
+   "recent_downloads": 422709,
+   "repository": "https://github.com/zed-industries/zed",
+   "rust_version": null,
+   "versions_published": 7,
+   "source": "https://crates.io/api/v1/crates/gpui"
+  },
+  "iced": {
+   "version": "0.14.0",
+   "newest": "0.14.0",
+   "license": "MIT",
+   "released": "2025-12-07",
+   "recent_downloads": 1038631,
+   "repository": "https://github.com/iced-rs/iced",
+   "rust_version": "1.88",
+   "versions_published": 23,
+   "source": "https://crates.io/api/v1/crates/iced"
+  },
+  "input": {
+   "version": "0.10.0",
+   "newest": "0.10.0",
+   "license": "MIT",
+   "released": "2026-04-05",
+   "recent_downloads": 1733582,
+   "repository": "https://github.com/Drakulix/input.rs",
+   "rust_version": "1.63.0",
+   "versions_published": 19,
+   "source": "https://crates.io/api/v1/crates/input"
+  },
+  "makepad-widgets": {
+   "version": "1.0.0",
+   "newest": "1.0.0",
+   "license": "MIT OR Apache-2.0",
+   "released": "2025-05-13",
+   "recent_downloads": 2792,
+   "repository": "https://github.com/makepad/makepad/",
+   "rust_version": null,
+   "versions_published": 7,
+   "source": "https://crates.io/api/v1/crates/makepad-widgets"
+  },
+  "parley": {
+   "version": "0.14.0",
+   "newest": "0.14.0",
+   "license": "Apache-2.0 OR MIT",
+   "released": "2026-12-02",
+   "recent_downloads": 5207769,
+   "repository": "https://github.com/linebender/parley",
+   "rust_version": "1.96",
+   "versions_published": 15,
+   "source": "https://crates.io/api/v1/crates/parley"
+  },
+  "slint": {
+   "version": "1.19.1",
+   "newest": "1.19.1",
+   "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
+   "released": "2026-11-24",
+   "recent_downloads": 1470166,
+   "repository": "https://github.com/slint-ui/slint",
+   "rust_version": "1.95",
+   "versions_published": 54,
+   "source": "https://crates.io/api/v1/crates/slint"
+  },
+  "smithay-client-toolkit": {
+   "version": "0.21.1",
+   "newest": "0.21.1",
+   "license": "MIT",
+   "released": "2026-07-23",
+   "recent_downloads": 30131364,
+   "repository": "https://github.com/smithay/client-toolkit",
+   "rust_version": "1.86",
+   "versions_published": 53,
+   "source": "https://crates.io/api/v1/crates/smithay-client-toolkit"
+  },
+  "taffy": {
+   "version": "0.16.1",
+   "newest": "0.16.1",
+   "license": "MIT",
+   "released": "2026-11-30",
+   "recent_downloads": 11922639,
+   "repository": "https://github.com/DioxusLabs/taffy",
+   "rust_version": "1.85",
+   "versions_published": 67,
+   "source": "https://crates.io/api/v1/crates/taffy"
+  },
+  "tiny-skia": {
+   "version": "0.12.0",
+   "newest": "0.12.0",
+   "license": "BSD-3-Clause",
+   "released": "2026-02-02",
+   "recent_downloads": 39937306,
+   "repository": "https://github.com/linebender/tiny-skia",
+   "rust_version": null,
+   "versions_published": 30,
+   "source": "https://crates.io/api/v1/crates/tiny-skia"
+  },
+  "vello": {
+   "version": "0.12.1",
+   "newest": "0.12.1",
+   "license": "Apache-2.0 OR MIT",
+   "released": "2026-12-07",
+   "recent_downloads": 574252,
+   "repository": "https://github.com/linebender/vello",
+   "rust_version": "1.89",
+   "versions_published": 16,
+   "source": "https://crates.io/api/v1/crates/vello"
+  },
+  "vello_cpu": {
+   "version": "0.5.0",
+   "newest": "0.5.0",
+   "license": "Apache-2.0 OR MIT",
+   "released": "2026-12-07",
+   "recent_downloads": 14206525,
+   "repository": "https://github.com/linebender/vello",
+   "rust_version": "1.89",
+   "versions_published": 14,
+   "source": "https://crates.io/api/v1/crates/vello_cpu"
+  },
+  "vello_hybrid": {
+   "version": "0.2.0",
+   "newest": "0.2.0",
+   "license": "Apache-2.0 OR MIT",
+   "released": "2026-08-07",
+   "recent_downloads": 49523,
+   "repository": "https://github.com/linebender/vello",
+   "rust_version": "1.88",
+   "versions_published": 8,
+   "source": "https://crates.io/api/v1/crates/vello_hybrid"
+  },
+  "wgpu": {
+   "version": "31.0.1",
+   "newest": "31.0.1",
+   "license": "MIT OR Apache-2.0",
+   "released": "2026-12-05",
+   "recent_downloads": 25673820,
+   "repository": "https://github.com/gfx-rs/wgpu",
+   "rust_version": "1.87.0",
+   "versions_published": 69,
+   "source": "https://crates.io/api/v1/crates/wgpu"
+  },
+  "winit": {
+   "version": "0.30.13",
+   "newest": "0.31.0-beta.5",
+   "license": "Apache-2.0",
+   "released": "2026-03-02",
+   "recent_downloads": 21016139,
+   "repository": "https://github.com/rust-windowing/winit",
+   "rust_version": "1.70.0",
+   "versions_published": 122,
+   "source": "https://crates.io/api/v1/crates/winit"
+  },
+  "xilem": {
+   "version": "0.5.0",
+   "newest": "0.5.0",
+   "license": "Apache-2.0",
+   "released": "2026-12-03",
+   "recent_downloads": 5052,
+   "repository": "https://github.com/linebender/xilem",
+   "rust_version": "1.100",
+   "versions_published": 4,
+   "source": "https://crates.io/api/v1/crates/xilem"
+  }
+ },
+ "renderer_findings": {
+  "vello": "needs compute shaders; not on GLES 2.0/3.0; upstream calls it experimental",
+  "vello_gpu": "no compute; young; panics on mask layers/complex filters",
+  "femtovg": "GLES 2.0+, used by Slint LinuxKMS; no CPU rasterizer",
+  "vello_cpu": "CPU with aarch64 SIMD, blur/filters/clips; no damage tracking; arm64 speed not measured",
+  "tiny_skia": "no text, blur, layers or global alpha",
+  "winit": "no DRM/KMS"
+ }
+}
