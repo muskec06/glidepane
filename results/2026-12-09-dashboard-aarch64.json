@@ -1,0 +1,102 @@
+{
+ "date": "2026-12-09",
+ "arch": "aarch64",
+ "runner": "GitHub Actions 1000009529",
+ "frames": 600,
+ "note": "headless; GPU = Mesa software drivers, not a real GPU",
+ "binary_bytes": {
+  "dashboard_example_cpu_and_gpu": 6887280,
+  "slint_dash": 12404872
+ },
+ "runs": {
+  "glidepane-cpu-dirty": {
+   "mode": "headless-vello_cpu",
+   "repaint": "dirty",
+   "frames": 600,
+   "avg_dirty_share": 0.186,
+   "render": {
+    "median_ms": 0.206,
+    "p99_ms": 0.511,
+    "max_ms": 0.63
+   }
+  },
+  "glidepane-cpu-full": {
+   "mode": "headless-vello_cpu",
+   "repaint": "full",
+   "frames": 600,
+   "avg_dirty_share": 0.186,
+   "render": {
+    "median_ms": 1.008,
+    "p99_ms": 1.056,
+    "max_ms": 1.192
+   }
+  },
+  "glidepane-gpu-gl": {
+   "mode": "headless-vello_gpu",
+   "repaint": "dirty",
+   "frames": 600,
+   "avg_dirty_share": 0.186,
+   "render": {
+    "median_ms": 8.878,
+    "p99_ms": 11.543,
+    "max_ms": 14.384
+   }
+  },
+  "glidepane-gpu-vulkan": {
+   "mode": "headless-vello_gpu",
+   "repaint": "dirty",
+   "frames": 600,
+   "avg_dirty_share": 0.186,
+   "render": {
+    "median_ms": 10.184,
+    "p99_ms": 12.132,
+    "max_ms": 12.328
+   }
+  },
+  "slint-software-dirty": {
+   "mode": "headless-software",
+   "repaint": "dirty",
+   "pixel": "rgb888",
+   "frames": 600,
+   "avg_dirty_share": 0.32,
+   "render": {
+    "median_ms": 0.31,
+    "p99_ms": 0.72,
+    "max_ms": 0.761
+   }
+  },
+  "slint-software-full": {
+   "mode": "headless-software",
+   "repaint": "full",
+   "pixel": "rgb888",
+   "frames": 600,
+   "avg_dirty_share": 1.0,
+   "render": {
+    "median_ms": 0.865,
+    "p99_ms": 0.94,
+    "max_ms": 1.125
+   }
+  }
+ },
+ "diff_vs_glidepane_cpu": {
+  "glidepane-gpu": {
+   "a": "out/png/dashboard-glidepane-cpu.png",
+   "b": "out/png/dashboard-glidepane-gpu.png",
+   "max_channel": 3,
+   "mean_channel": 0.035,
+   "differing_share": 0.0929,
+   "share_above_8": 0.0,
+   "within_cross_renderer": true
+  },
+  "slint-software": {
+   "a": "out/png/dashboard-glidepane-cpu.png",
+   "b": "out/png/dashboard-slint-software.png",
+   "max_channel": 211,
+   "mean_channel": 2.075,
+   "differing_share": 0.1404,
+   "share_above_8": 0.0424,
+   "within_cross_renderer": false
+  }
+ },
+ "source": "GitHub Actions run 48269261803 (render.yml, commit 99c4f0e)"
+}

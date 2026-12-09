@@ -12,3 +12,10 @@
 - Next step uses: renderer candidates femtovg + vello_gpu (GPU), vello_cpu (CPU) for 03; winit has no KMS (own backend later)
 - Decision: D-005 (vello compute dropped for devices; tiny-skia dropped)
 - Open: vello_cpu arm64 speed unpublished → 03 measures on the arm64 runner; no scripts/check.sh yet (02 adds it)
+
+### 02-skeleton — done (0de9651)
+- What exists: crates/glidepane-core (Scene, Node, Color, Rect, Property<T>), crates/glidepane-render (Renderer trait, Pixmap PNG encode/decode, ReferenceRenderer, snapshot::{assert_snapshot, compare, Tolerance}), crates/glidepane (facade, examples/hello)
+- Scripts: scripts/check.sh (fmt, clippy, test, licences.py, py syntax), setup.sh [--bench], progress.py; CI: ci.yml (x86_64 + arm64), bench.yml (Slint/Flutter under Xvfb, artifact "baseline")
+- Next step uses: `impl Renderer` per candidate; `assert_snapshot(name, &pixmap, Tolerance::CROSS_RENDERER)`; snapshots/ at root, GLIDEPANE_UPDATE_SNAPSHOTS=1 writes
+- Measured (CI ubuntu-24.04, Xeon 6975P-C, llvmpipe): Slint femtovg 1.84 ms median frame, 97 ms first frame, 135 MB; Flutter 13.6 ms, 190 ms, 277 MB (results/2026-12-09-baseline-ci.json)
+- Decision: D-006 (CI runner is the reference machine), D-007 (licence allowlist)
