@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-09",
+ "step": "phase-1/02",
+ "run": 48293183254,
+ "commit": "d7d3943",
+ "x86_64": {
+  "mode": "load",
+  "file": "examples/ui/dashboard.gp",
+  "files": 2,
+  "bytes": 3896,
+  "elements": 54,
+  "runs": 2000,
+  "median_ms": 0.2165,
+  "p99_ms": 0.2334,
+  "note": "read + parse + check + expand, files from the OS cache"
+ },
+ "aarch64": {
+  "mode": "load",
+  "file": "examples/ui/dashboard.gp",
+  "files": 2,
+  "bytes": 3896,
+  "elements": 54,
+  "runs": 2000,
+  "median_ms": 0.2427,
+  "p99_ms": 0.2684,
+  "note": "read + parse + check + expand, files from the OS cache"
+ }
+}

@@ -1,12 +1,12 @@
 # Status
 
 **Phase:** 1 — Engine (Phase 0 gate passed; user chose to continue, D-017)
-**Next step:** phase-1/02-parser
+**Next step:** phase-1/03-layout-text
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-language-design](steps/phase-1/01-language-design.md) | done (approved) | ade5943 |
-| [02-parser](steps/phase-1/02-parser.md) | pending | |
+| [02-parser](steps/phase-1/02-parser.md) | done | d7d3943 |
 | [03-layout-text](steps/phase-1/03-layout-text.md) | pending | |
 | [04-bindings-events](steps/phase-1/04-bindings-events.md) | pending | |
 | [05-dashboard-gp](steps/phase-1/05-dashboard-gp.md) | pending | |
@@ -17,6 +17,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 02-parser — done (d7d3943)
+- What exists: crates/glidepane-lang: lexer.rs, parser.rs (, ), ast.rs, check.rs (names, properties, scopes, events, rules; did-you-mean), loader.rs (,  → , limits, allowed folders), schema.rs (), error.rs ( Display with caret + hint, , ); ; examples/gp_check (--schema, --bench); examples/ui/{theme,dashboard}.gp (= doc §8, tested)
+- Next step uses:  (NodeKind Element/Instance/Repeat/If, props as  of AST exprs); 
+- Run: {"ok":true,"files":2,"elements":54,"screens":["Dashboard"]}
+- Measured (CI, 2000 runs): dashboard load (read+parse+check+expand, 2 files, 3.9 KB, 54 elements) 0.22 ms x86_64 / 0.24 ms arm64 median (results/2026-12-09-gp-load.json)
+- Decision: D-020 (parser and loader design)
+- Open: property value types are checked in 04 (evaluator), not at load; declarations of all used files share one namespace
 
 ### 01-language-design — done, approved by the user (ade5943)
 - What exists: docs/ui-language-v0.md (10 elements, values, bindings, events, animation, untrusted-input limits, errors, EBNF, not-in-v0 list; reference dashboard in v0 in §8); scripts/count_gp_lines.py
@@ -32,11 +40,3 @@
 - Run: `python3 scripts/gate_phase0.py`
 - Measured: gate PASSED; targets met: CPU 1.08x/1.17x Slint, binary 9.8/6.9 MB, CPU first frame 17.6 ms; not met: GPU vs Flutter only 1.5x (software Vulkan), GPU first frame 162 ms; animation look not measured; code 1.79x Slint (kill limit 2x)
 - Decision: D-016 (gate reading of §7/§10)
-
-### 05b-dashboard-window — done (bf7b6aa)
-- What exists: examples/dashboard/window.rs (winit window; CpuOut softbuffer with buffer-age damage copy, GpuOut wgpu surface; `run(gpu)`; LAUNCH_EPOCH_US/BENCH_FRAMES protocol); bench.py entries glidepane-cpu/-gpu, `screenshot_diff` vs Flutter; bench.yml builds Glidepane, Flutter runner at 800x480
-- Next step uses: results/2026-12-09-dashboard-window-ci.json (all five apps, one run); `cargo build --release -p glidepane --features gpu --example dashboard`
-- Run: `xvfb-run -a env BENCH_FRAMES=600 target/release/examples/dashboard [--gpu]`
-- Measured (CI Xeon 6975P-C, Xvfb, no GPU): first frame Glidepane CPU 17.6 ms, Slint software 15.5 (event loop start), Slint GL 97.7, Flutter 181, Glidepane GPU 162; frame median Glidepane CPU 0.42 ms, Slint GL 1.71, Flutter 9.7, Glidepane GPU 6.4 (software Vulkan); CPU use 3.3% / 4.2% (Slint sw) / 55% / 213% / 105%; RSS 18 / 20 / 135 / 246 / 164 MB; binary 9.8 MB (CPU+GPU example) vs Slint 13.9, Flutter bundle 24.4
-- Decision: D-014 (Flutter at 800x480; old Flutter numbers superseded), D-015 (window mode)
-- Open: screenshot diff vs Flutter 3.6–4.0/255 for Slint and Glidepane alike (animation moment differs; not asserted); window has no input handling yet

@@ -54,3 +54,11 @@
 - Measured (CI, 600 frames, update+render): CPU dirty 0.16/0.21 ms, full 0.89/1.01 ms (x86_64/arm64); Slint software dirty 0.29/0.31, full 0.83/0.87 (render only); GPU on software drivers 4.8–10 ms (not GPU speed); GPU = CPU image (0 px above noise)
 - Decision: D-012 (one command list, GPU full redraw), D-013 (split 05)
 - Remaining (05b): window mode, bench.py third/fourth entries, one results file with Slint, Flutter and Glidepane from the same CI run, PNG mean diff vs Flutter
+
+### 05b-dashboard-window — done (bf7b6aa)
+- What exists: examples/dashboard/window.rs (winit window; CpuOut softbuffer with buffer-age damage copy, GpuOut wgpu surface; `run(gpu)`; LAUNCH_EPOCH_US/BENCH_FRAMES protocol); bench.py entries glidepane-cpu/-gpu, `screenshot_diff` vs Flutter; bench.yml builds Glidepane, Flutter runner at 800x480
+- Next step uses: results/2026-12-09-dashboard-window-ci.json (all five apps, one run); `cargo build --release -p glidepane --features gpu --example dashboard`
+- Run: `xvfb-run -a env BENCH_FRAMES=600 target/release/examples/dashboard [--gpu]`
+- Measured (CI Xeon 6975P-C, Xvfb, no GPU): first frame Glidepane CPU 17.6 ms, Slint software 15.5 (event loop start), Slint GL 97.7, Flutter 181, Glidepane GPU 162; frame median Glidepane CPU 0.42 ms, Slint GL 1.71, Flutter 9.7, Glidepane GPU 6.4 (software Vulkan); CPU use 3.3% / 4.2% (Slint sw) / 55% / 213% / 105%; RSS 18 / 20 / 135 / 246 / 164 MB; binary 9.8 MB (CPU+GPU example) vs Slint 13.9, Flutter bundle 24.4
+- Decision: D-014 (Flutter at 800x480; old Flutter numbers superseded), D-015 (window mode)
+- Open: screenshot diff vs Flutter 3.6–4.0/255 for Slint and Glidepane alike (animation moment differs; not asserted); window has no input handling yet
