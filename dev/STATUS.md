@@ -5,7 +5,7 @@
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-landscape](steps/phase-0/01-landscape.md) | done | see log |
+| [01-landscape](steps/phase-0/01-landscape.md) | done | b0db2c3 |
 | [02-skeleton](steps/phase-0/02-skeleton.md) | pending | |
 | [03-render-spike](steps/phase-0/03-render-spike.md) | pending | |
 | [04-scene](steps/phase-0/04-scene.md) | pending | |
