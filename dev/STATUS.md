@@ -5,7 +5,7 @@
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-language-design](steps/phase-1/01-language-design.md) | done, waiting for the user's review | HASH01 |
+| [01-language-design](steps/phase-1/01-language-design.md) | done, waiting for the user's review | ade5943 |
 | [02-parser](steps/phase-1/02-parser.md) | pending | |
 | [03-layout-text](steps/phase-1/03-layout-text.md) | pending | |
 | [04-bindings-events](steps/phase-1/04-bindings-events.md) | pending | |
@@ -18,7 +18,7 @@
 
 ## Handoff notes (last 3)
 
-### 01-language-design — done, waiting for the user's review (HASH01)
+### 01-language-design — done, waiting for the user's review (ade5943)
 - What exists: docs/ui-language-v0.md (10 elements, values, bindings, events, animation, untrusted-input limits, errors, EBNF, not-in-v0 list; reference dashboard in v0 in §8); scripts/count_gp_lines.py
 - Next step uses: the EBNF of §11 and the examples of §1/§8 as parser test cases (crates/glidepane-lang)
 - Run: `python3 scripts/count_gp_lines.py`
