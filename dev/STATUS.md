@@ -27,7 +27,7 @@
 - What exists: bench/animations/slint/ (ui/anims.slint, `slint-anims --screen NAME`, ANIM_SECONDS → raw frames); run.py now runs toolkits glidepane/slint/flutter with one rule (frames in [k·1500, k·1500+window], interval > 25 ms = drop), raw `runs` + `summary`; Glidepane frames carry an idle flag; bench.yml job `animations`
 - Next step uses: same CLI contract for Flutter (`--screen NAME`, `step` +1 every 1500 ms, ANIM_SECONDS → `{"mode":"anim","frames":[[t,render],...]}`), binary path in run.py TOOLKITS["flutter"]
 - Run: `xvfb-run -a python3 bench/animations/run.py --toolkits glidepane,slint`
-- Measured: CI_MEASURED
+- Measured: CI x86_64 Xvfb, 3 runs x 9 s (results/2026-12-09-animations-glidepane-slint.json): dropped Glidepane 0, Slint 4 (gauge); interval p99 ≤ 17.6 / 16.9 ms; CPU 0.6–1.8 % vs 2.3–8.6 %; peak RSS 19–21 MB vs 122–129 MB
 - Decision: D-027 (Slint on femtovg; springs approximated by ease-out-back / ease-out-elastic)
 - Open: "render" is not the same quantity across toolkits (documented in README)
 
