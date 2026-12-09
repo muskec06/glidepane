@@ -11,13 +11,13 @@
 //! emitted event is printed as `{"event":"name"}`; `toggle` flips `running`.
 //! After the first frame `{"ready":true}` is printed.
 
+use crate::gp::{GpDash, Screen};
 use crate::stats;
 use glidepane::core::anim::Animator;
 use glidepane::core::reactive::Store;
 use glidepane::core::scene::{IRect, Scene};
 use glidepane::demo::{DashSignals, Sim, reference_dashboard};
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
-use glidepane::ui::Ui;
 use std::num::NonZeroU32;
 use std::path::Path;
 use std::sync::Arc;
@@ -31,80 +31,11 @@ use winit::window::{Window, WindowId};
 const WARMUP: usize = 30;
 const TICK: Duration = Duration::from_micros(16_667);
 
-/// The screen shown in the window.
-enum Screen {
-    Rust(Box<Dash>),
-    Gp(Box<GpDash>),
-}
-
-impl Screen {
-    fn scene(&self) -> &Scene {
-        match self {
-            Screen::Rust(d) => &d.scene,
-            Screen::Gp(g) => g.ui.scene(),
-        }
-    }
-
-    fn advance(&mut self) -> Vec<IRect> {
-        match self {
-            Screen::Rust(d) => d.advance(),
-            Screen::Gp(g) => g.advance(),
-        }
-    }
-}
-
-/// A `.gp` screen fed by the simulation.
-struct GpDash {
-    ui: Ui,
-    sim: Sim,
-    start: Instant,
-    next_step: f64,
-    pointer: (f64, f64),
-    down: bool,
-}
-
-impl GpDash {
-    fn new(path: &Path) -> Result<Self, String> {
-        let fonts = glidepane::demo::shared_fonts()?;
-        let mut ui =
-            Ui::load(path, None, fonts).map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
-        ui.on("toggle", |ui| {
-            let running = !ui.get("running").is_some_and(|v| v.truthy());
-            ui.set("running", running);
-            println!("{{\"running\":{running}}}");
-        });
-        let sim = Sim::default();
-        crate::apply_sim(&mut ui, &sim);
-        ui.frame(0.0);
-        Ok(Self { ui, sim, start: Instant::now(), next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false })
-    }
-
-    fn advance(&mut self) -> Vec<IRect> {
-        let now = self.start.elapsed().as_secs_f64() * 1e3;
-        while self.next_step <= now {
-            self.sim.step();
-            crate::apply_sim(&mut self.ui, &self.sim);
-            self.next_step += Sim::STEP_MS;
-        }
-        self.ui.frame(now)
-    }
-
-    /// Sends the pointer state to the screen and prints emitted events.
-    fn pointer(&mut self) {
-        self.ui.pointer(self.pointer.0, self.pointer.1, self.down);
-        for e in self.ui.take_events() {
-            println!("{{\"event\":\"{e}\"}}");
-        }
-        use std::io::Write;
-        std::io::stdout().flush().ok();
-    }
-}
-
 /// The dashboard state, advanced by wall-clock time.
-struct Dash {
+pub struct Dash {
     st: Store,
     sim: Sim,
-    scene: Scene,
+    pub scene: Scene,
     sig: DashSignals,
     an: Animator,
     last: f64,
@@ -113,7 +44,7 @@ struct Dash {
 }
 
 impl Dash {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut st = Store::new();
         let sim = Sim::default();
         let (mut scene, sig) = reference_dashboard(&mut st, &sim, &glidepane::demo::shared_fonts().expect("fonts"));
@@ -125,7 +56,7 @@ impl Dash {
     }
 
     /// Advances to the current time; returns the damaged regions.
-    fn advance(&mut self) -> Vec<IRect> {
+    pub fn advance(&mut self) -> Vec<IRect> {
         let now = self.start.elapsed().as_secs_f64() * 1e3;
         while self.next_step <= now {
             self.sim.step();

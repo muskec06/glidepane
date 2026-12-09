@@ -12,6 +12,7 @@ use glidepane::demo::{Sim, reference_dashboard};
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
 use std::time::Instant;
 
+mod gp;
 mod window;
 
 fn stats(v: &mut [f64]) -> String {
@@ -43,17 +44,6 @@ fn renderer(gpu: bool, readback: bool) -> Result<Box<dyn Renderer>, String> {
         }
     }
     Ok(Box::new(CpuRenderer::new(fonts, 0)))
-}
-
-/// Writes the simulation into a `.gp` dashboard's `in` values (names the
-/// screen does not declare are ignored).
-pub fn apply_sim(ui: &mut glidepane::ui::Ui, sim: &Sim) {
-    let t = sim.tick as f32 * 0.033;
-    ui.set("rpm", sim.rpm());
-    ui.set("samples", sim.samples.clone());
-    ui.set("temperature", format!("{:.1}", 68.0 + 1.5 * (t * 0.4).sin()));
-    ui.set("pressure", format!("{:.1}", 4.2 + 0.2 * (t * 0.9).sin()));
-    ui.set("output", format!("1 {}", 284 + sim.tick / 30));
 }
 
 fn main() {
