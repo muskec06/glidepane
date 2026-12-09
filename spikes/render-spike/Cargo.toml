@@ -1,0 +1,30 @@
+[package]
+name = "render-spike"
+description = "phase-0/03: the reference dashboard drawn by each renderer candidate, measured"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+default = ["cpu", "vello-gpu", "femtovg"]
+cpu = ["dep:vello_cpu"]
+vello-gpu = ["dep:vello_gpu", "dep:wgpu", "dep:pollster", "dep:glifo"]
+femtovg = ["dep:femtovg", "dep:glutin", "dep:glow"]
+
+[dependencies]
+glidepane-render.workspace = true
+glidepane-core.workspace = true
+parley = { version = "=0.14.0", default-features = false, features = ["std"] }
+kurbo = "0.13"
+vello_cpu = { version = "=0.5.0", optional = true }
+vello_gpu = { version = "=0.5.0", optional = true }
+wgpu = { version = "=30.0.2", optional = true }
+pollster = { version = "0.4", optional = true }
+glifo = { version = "=0.6.0", default-features = false, features = ["std"], optional = true }
+femtovg = { version = "=0.29.1", default-features = false, features = ["textlayout"], optional = true }
+glutin = { version = "0.32", default-features = false, features = ["egl"], optional = true }
+glow = { version = "0.18", optional = true }

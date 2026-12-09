@@ -13,14 +13,17 @@ use std::path::PathBuf;
 pub struct Tolerance {
     /// Largest allowed difference of one channel of one pixel (0–255).
     pub max_channel: u8,
-    /// Largest allowed share of pixels that differ at all (0.0–1.0).
+    /// Pixels whose largest channel difference is at most this are not counted.
+    pub noise: u8,
+    /// Largest allowed share of counted pixels (0.0–1.0).
     pub max_differing: f64,
 }
 
 impl Tolerance {
-    pub const EXACT: Self = Self { max_channel: 0, max_differing: 0.0 };
-    /// For comparing two different renderers (CPU against GPU).
-    pub const CROSS_RENDERER: Self = Self { max_channel: 24, max_differing: 0.02 };
+    pub const EXACT: Self = Self { max_channel: 0, noise: 0, max_differing: 0.0 };
+    /// For comparing two different renderers (CPU against GPU): edge and glyph
+    /// anti-aliasing may differ freely on up to 3% of the pixels (phase-0/03).
+    pub const CROSS_RENDERER: Self = Self { max_channel: 255, noise: 8, max_differing: 0.03 };
 }
 
 /// Result of comparing two images of the same size.
@@ -30,6 +33,8 @@ pub struct Diff {
     pub mean_channel: f64,
     pub differing_pixels: usize,
     pub total_pixels: usize,
+    /// Largest channel difference of each pixel, row-major.
+    pub per_pixel: Vec<u8>,
 }
 
 impl Diff {
@@ -37,8 +42,14 @@ impl Diff {
         if self.total_pixels == 0 { 0.0 } else { self.differing_pixels as f64 / self.total_pixels as f64 }
     }
 
+    /// Share of pixels whose difference exceeds `noise`.
+    pub fn share_above(&self, noise: u8) -> f64 {
+        let n = self.per_pixel.iter().filter(|d| **d > noise).count();
+        if self.total_pixels == 0 { 0.0 } else { n as f64 / self.total_pixels as f64 }
+    }
+
     pub fn within(&self, t: Tolerance) -> bool {
-        self.max_channel <= t.max_channel && self.differing_share() <= t.max_differing
+        self.max_channel <= t.max_channel && self.share_above(t.noise) <= t.max_differing
     }
 }
 
@@ -49,10 +60,12 @@ pub fn compare(a: &Pixmap, b: &Pixmap) -> Option<(Diff, Pixmap)> {
     }
     let mut image = Pixmap::new(a.width, a.height);
     let (mut max, mut sum, mut differing) = (0u8, 0u64, 0usize);
+    let mut per_pixel = Vec::with_capacity(a.width as usize * a.height as usize);
     for ((pa, pb), out) in a.data.chunks(4).zip(b.data.chunks(4)).zip(image.data.chunks_mut(4)) {
         let d = pa.iter().zip(pb).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
         sum += pa.iter().zip(pb).map(|(x, y)| x.abs_diff(*y) as u64).sum::<u64>();
         max = max.max(d);
+        per_pixel.push(d);
         if d > 0 {
             differing += 1;
             out.copy_from_slice(&[255, 0, 255, 255]);
@@ -62,7 +75,10 @@ pub fn compare(a: &Pixmap, b: &Pixmap) -> Option<(Diff, Pixmap)> {
     }
     let total = a.width as usize * a.height as usize;
     let mean = if total == 0 { 0.0 } else { sum as f64 / (total * 4) as f64 };
-    Some((Diff { max_channel: max, mean_channel: mean, differing_pixels: differing, total_pixels: total }, image))
+    Some((
+        Diff { max_channel: max, mean_channel: mean, differing_pixels: differing, total_pixels: total, per_pixel },
+        image,
+    ))
 }
 
 fn workspace_root() -> PathBuf {
@@ -104,7 +120,15 @@ pub fn assert_snapshot(name: &str, actual: &Pixmap, tolerance: Tolerance) {
             format!("size {}x{} != stored {}x{}", actual.width, actual.height, expected.width, expected.height),
             None,
         ),
-        Some((diff, image)) if !diff.within(tolerance) => fail(format!("{diff:?} exceeds {tolerance:?}"), Some(&image)),
+        Some((diff, image)) if !diff.within(tolerance) => fail(
+            format!(
+                "max channel {}, {:.4} of pixels above noise {}; allowed {tolerance:?}",
+                diff.max_channel,
+                diff.share_above(tolerance.noise),
+                tolerance.noise
+            ),
+            Some(&image),
+        ),
         Some(_) => {}
     }
 }
@@ -121,7 +145,8 @@ mod tests {
         let (d, _) = compare(&a, &b).unwrap();
         assert_eq!((d.max_channel, d.differing_pixels), (10, 1));
         assert!(!d.within(Tolerance::EXACT));
-        assert!(d.within(Tolerance { max_channel: 10, max_differing: 0.5 }));
+        assert!(d.within(Tolerance { max_channel: 10, noise: 0, max_differing: 0.5 }));
+        assert!(d.within(Tolerance { max_channel: 10, noise: 10, max_differing: 0.0 }));
         assert!(compare(&a, &Pixmap::new(1, 1)).is_none());
     }
 }
