@@ -1,0 +1,99 @@
+{
+ "date": "2026-12-09",
+ "machine": {
+  "arch": "x86_64",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "cores": 4,
+  "ci": true,
+  "runner": "GitHub Actions 1000009224"
+ },
+ "size_bytes": {
+  "slint_binary": 13890288,
+  "flutter_bundle_total": 24356581
+ },
+ "apps": {
+  "slint-femtovg": {
+   "first_frame_note": "after the first rendered frame",
+   "first_frame_ms": {
+    "runs": [
+     7323.6,
+     134.8,
+     110.1,
+     97.3,
+     92.3,
+     89.7,
+     90.8
+    ],
+    "median": 97.3
+   },
+   "cpu_percent_of_one_core": 55.8,
+   "rss_mb": 134.6,
+   "frames": {
+    "mode": "window",
+    "frames": 600,
+    "render": {
+     "median_ms": 1.839,
+     "p99_ms": 2.262,
+     "max_ms": 2.421
+    }
+   }
+  },
+  "slint-software": {
+   "first_frame_note": "event loop start, not frame",
+   "first_frame_ms": {
+    "runs": [
+     28.4,
+     16.2,
+     15.3,
+     16.1,
+     16.3,
+     16.0,
+     15.5
+    ],
+    "median": 16.1
+   },
+   "cpu_percent_of_one_core": 4.0,
+   "rss_mb": 19.4,
+   "frames": "not measured (no frame callback with this renderer)"
+  },
+  "flutter": {
+   "first_frame_note": "after the first rendered frame",
+   "first_frame_ms": {
+    "runs": [
+     2417.9,
+     192.2,
+     190.5,
+     187.3,
+     190.1,
+     189.1,
+     187.7
+    ],
+    "median": 190.1
+   },
+   "cpu_percent_of_one_core": 269.6,
+   "rss_mb": 276.7,
+   "frames": {
+    "mode": "window",
+    "frames": 600,
+    "build": {
+     "median_ms": 0.598,
+     "p99_ms": 0.926,
+     "max_ms": 0.969
+    },
+    "raster": {
+     "median_ms": 12.973,
+     "p99_ms": 21.274,
+     "max_ms": 23.714
+    },
+    "render": {
+     "median_ms": 13.611,
+     "p99_ms": 21.826,
+     "max_ms": 24.354
+    }
+   }
+  }
+ },
+ "warning": "Software OpenGL (llvmpipe) under Xvfb; compares the apps on this machine only.",
+ "source": "GitHub Actions run 48252996005 (bench.yml, commit 0de9651), runner ubuntu-24.04",
+ "notes": "slint-software first_frame is event-loop start, not a frame; its frame times are not measured. GPU path is Mesa llvmpipe (no GPU)."
+}
