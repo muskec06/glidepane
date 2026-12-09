@@ -1,0 +1,147 @@
+{
+ "name": "spike-slint-vs-flutter",
+ "date": "2026-12-08",
+ "machine": {
+  "kind": "cloud VM, x86_64, no GPU",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "display": "Xvfb 800x480x24, OpenGL by Mesa llvmpipe (software)"
+ },
+ "warning": "Software rendering on a VM. Compares the two on this machine only; says nothing certain about a Raspberry Pi with its GPU. arm64 sizes and device numbers: not measured.",
+ "versions": {
+  "slint": "1.19.1",
+  "flutter": "3.50.2 stable",
+  "screen": "800x480 dashboard: gauge (1 s eased animation), 120-point area chart updated at 30 Hz, 3 tiles, 4 buttons, Inter font"
+ },
+ "size_bytes": {
+  "slint": {
+   "binary_stripped_lto": 13930600,
+   "gzip": 6980866,
+   "note": "one file; includes winit + femtovg (OpenGL) + software renderer; fonts come from the system"
+  },
+  "flutter": {
+   "bundle_total": 24356581,
+   "tar_gz": 9831555,
+   "engine_libflutter_linux_gtk_so": 17449816,
+   "app_libapp_so": 3376088,
+   "note": "GTK desktop embedder bundle incl. 4 Inter font files (2.5 MB); a Pi would use flutter-pi or flutter-elinux with a different engine build: not measured"
+  }
+ },
+ "source_lines": {
+  "slint": {
+   "ui/dashboard.slint": 227,
+   "src/main.rs (incl. bench code)": 217
+  },
+  "flutter": {
+   "lib/main.dart (incl. bench code)": 321
+  }
+ },
+ "headless_software_render_slint_ms": {
+  "full_repaint_rgb888": {
+   "median": 1.25,
+   "p99": 2.874
+  },
+  "full_repaint_rgb565": {
+   "median": 0.962,
+   "p99": 1.303
+  },
+  "dirty_region_rgb888": {
+   "median": 0.669,
+   "p99": 1.659,
+   "avg_dirty_share": 0.32
+  },
+  "note": "Slint software renderer, 600 animated frames, no window. Flutter has no comparable CPU-only path in this test."
+ },
+ "window_under_xvfb": {
+  "slint-femtovg": {
+   "first_frame_note": "after the first rendered frame",
+   "first_frame_ms": {
+    "runs": [
+     156.4,
+     131.8,
+     141.3,
+     143.3,
+     145.7,
+     140.7,
+     149.7
+    ],
+    "median": 143.3
+   },
+   "cpu_percent_of_one_core": 76.3,
+   "rss_mb": 133.9,
+   "frames": {
+    "mode": "window",
+    "frames": 600,
+    "render": {
+     "median_ms": 3.06,
+     "p99_ms": 5.24,
+     "max_ms": 12.138
+    }
+   }
+  },
+  "slint-software": {
+   "first_frame_note": "event loop start, not frame",
+   "first_frame_ms": {
+    "runs": [
+     51.8,
+     31.0,
+     25.3,
+     25.4,
+     25.3,
+     24.7,
+     25.4
+    ],
+    "median": 25.4
+   },
+   "cpu_percent_of_one_core": 7.5,
+   "rss_mb": 18.9,
+   "frames": "not measured (no frame callback with this renderer)"
+  },
+  "flutter": {
+   "first_frame_note": "after the first rendered frame",
+   "first_frame_ms": {
+    "runs": [
+     2664.8,
+     299.1,
+     298.7,
+     323.9,
+     323.6,
+     299.8,
+     305.7
+    ],
+    "median": 305.7
+   },
+   "cpu_percent_of_one_core": 251.4,
+   "rss_mb": 248.2,
+   "frames": {
+    "mode": "window",
+    "frames": 600,
+    "build": {
+     "median_ms": 0.858,
+     "p99_ms": 1.5,
+     "max_ms": 3.893
+    },
+    "raster": {
+     "median_ms": 18.064,
+     "p99_ms": 24.457,
+     "max_ms": 31.281
+    },
+    "render": {
+     "median_ms": 18.834,
+     "p99_ms": 25.185,
+     "max_ms": 32.429
+    }
+   }
+  }
+ },
+ "notes": [
+  "first run of Flutter (2665 ms) is a cold disk cache; median of 7 is reported",
+  "slint-software first_frame_ms is the event-loop start, not a rendered frame (no frame callback with that renderer)",
+  "CPU and RSS for slint-femtovg and flutter include Mesa llvmpipe doing the GPU's work on the CPU",
+  "Flutter raster time 18 ms median = above the 16.7 ms budget for 60 fps on this VM with software GL"
+ ],
+ "licence": {
+  "slint": "GPL-3.0-only OR Slint Royalty-free 2.0 OR commercial; the royalty-free licence text shipped in the crate (LICENSES/LicenseRef-Slint-Royalty-free-2.0.md, section on restrictions) does not permit use within Embedded Systems",
+  "flutter": "BSD-3-Clause (not re-verified today)"
+ }
+}

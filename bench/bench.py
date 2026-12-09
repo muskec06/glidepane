@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Kadran spike: the same dashboard in Slint and Flutter, measured under Xvfb.
+
+Software OpenGL (llvmpipe) on a cloud VM: no GPU. Numbers compare the two on
+this machine; they do not predict a Raspberry Pi.
+Usage: python3 bench.py <out.json> <screenshot-dir>
+"""
+import json, os, statistics, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DISPLAY = ":88"
+APPS = {
+    "slint-femtovg": {"cmd": [f"{HERE}/slint-dash/target/release/slint-dash"], "env": {"SLINT_BACKEND": "winit-femtovg"}},
+    "slint-software": {"cmd": [f"{HERE}/slint-dash/target/release/slint-dash"], "env": {"SLINT_BACKEND": "winit-software"}},
+    "flutter": {"cmd": [f"{HERE}/flutter-dash/build/linux/x64/release/bundle/flutter_dash"], "env": {}},
+}
+
+
+def start(app, extra=None):
+    env = dict(os.environ, DISPLAY=DISPLAY, LAUNCH_EPOCH_US=str(int(time.time() * 1e6)), **app["env"], **(extra or {}))
+    return subprocess.Popen(app["cmd"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+
+
+def read_json_line(proc, key, timeout):
+    import select
+    end = time.time() + timeout
+    buf = ""
+    fd = proc.stdout.fileno()
+    while time.time() < end:
+        ready, _, _ = select.select([fd], [], [], 0.2)
+        if not ready:
+            if proc.poll() is not None:
+                return None
+            continue
+        chunk = os.read(fd, 65536).decode(errors="replace")
+        if not chunk:
+            return None
+        buf += chunk
+        while "\n" in buf:
+            line, buf = buf.split("\n", 1)
+            try:
+                data = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and key in data:
+                return data
+    return None
+
+
+def proc_tree(pid):
+    out = subprocess.run(["ps", "-o", "pid=", "--ppid", str(pid)], capture_output=True, text=True).stdout.split()
+    pids = [pid]
+    for child in out:
+        pids += proc_tree(int(child))
+    return pids
+
+
+def rss_kb(pid):
+    total = 0
+    for p in proc_tree(pid):
+        try:
+            for line in open(f"/proc/{p}/status"):
+                if line.startswith("VmRSS:"):
+                    total += int(line.split()[1])
+        except OSError:
+            pass
+    return total
+
+
+def cpu_ticks(pid):
+    total = 0
+    for p in proc_tree(pid):
+        try:
+            f = open(f"/proc/{p}/stat").read().rsplit(")", 1)[1].split()
+            total += int(f[11]) + int(f[12])
+        except OSError:
+            pass
+    return total
+
+
+def main():
+    out_path, shots = sys.argv[1], sys.argv[2]
+    os.makedirs(shots, exist_ok=True)
+    xvfb = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "800x480x24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.5)
+    hz = os.sysconf("SC_CLK_TCK")
+    result = {}
+    try:
+        for name, app in APPS.items():
+            r = {}
+            firsts = []
+            for _ in range(7):
+                p = start(app)
+                d = read_json_line(p, "first_frame_ms", 20)
+                if d:
+                    firsts.append(d["first_frame_ms"])
+                    r["first_frame_note"] = d.get("note", "after the first rendered frame")
+                p.kill(); p.wait()
+                time.sleep(0.3)
+            r["first_frame_ms"] = {"runs": firsts, "median": statistics.median(firsts) if firsts else None}
+            # steady state: memory, CPU, screenshot
+            p = start(app)
+            time.sleep(4)
+            t0, c0 = time.time(), cpu_ticks(p.pid)
+            time.sleep(6)
+            t1, c1 = time.time(), cpu_ticks(p.pid)
+            r["cpu_percent_of_one_core"] = round((c1 - c0) / hz / (t1 - t0) * 100, 1)
+            r["rss_mb"] = round(rss_kb(p.pid) / 1024, 1)
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", "800x480", "-i", DISPLAY,
+                            "-frames:v", "1", os.path.join(shots, name + ".png")])
+            p.kill(); p.wait()
+            # frame times reported by the app
+            p = start(app, {"BENCH_FRAMES": "600"})
+            d = read_json_line(p, "mode", 60)
+            r["frames"] = d or "not measured (no frame callback with this renderer)"
+            p.kill(); p.wait()
+            result[name] = r
+            print(name, json.dumps(r))
+    finally:
+        xvfb.terminate()
+    json.dump(result, open(out_path, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

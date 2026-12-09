@@ -1,0 +1,227 @@
+// Reference screen for the Kadran spike: 800x480 machine dashboard.
+global Theme {
+    out property <color> bg: #0c0f14;
+    out property <color> panel: #151a22;
+    out property <color> line: #232a35;
+    out property <color> text: #e8ecf2;
+    out property <color> dim: #8591a3;
+    out property <color> accent: #2fd6a3;
+    out property <color> warn: #ffb547;
+    out property <color> danger: #ff5d5d;
+}
+
+component Tile inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> unit;
+    in property <color> tone: Theme.text;
+    background: Theme.panel;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 4px;
+        Text { text: root.label; color: Theme.dim; font-size: 12px; font-weight: 500; }
+        HorizontalLayout {
+            spacing: 5px;
+            alignment: start;
+            Text { text: root.value; color: root.tone; font-size: 26px; font-weight: 600; vertical-alignment: bottom; }
+            Text { text: root.unit; color: Theme.dim; font-size: 13px; vertical-alignment: bottom; }
+        }
+    }
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <color> tone: Theme.accent;
+    callback clicked();
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.primary ? transparent : Theme.line;
+    background: root.primary ? root.tone : Theme.panel;
+    states [
+        pressed when touch.pressed: {
+            background: root.primary ? root.tone.darker(25%) : Theme.line;
+        }
+    ]
+    animate background { duration: 120ms; }
+    Text {
+        text: root.text;
+        color: root.primary ? #06231a : Theme.text;
+        font-size: 15px;
+        font-weight: 600;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component Gauge inherits Rectangle {
+    in property <float> value;      // 0..1
+    in property <string> caption;
+    property <float> shown: root.value;
+    animate shown { duration: 1000ms; easing: ease-in-out; }
+    property <angle> end: 135deg + root.shown * 270deg;
+    property <color> tone: root.shown > 0.85 ? Theme.danger : root.shown > 0.7 ? Theme.warn : Theme.accent;
+    animate tone { duration: 300ms; }
+    background: Theme.panel;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    Path {
+        x: (parent.width - self.width) / 2;
+        y: 22px;
+        width: 230px;
+        height: 230px;
+        viewbox-width: 230;
+        viewbox-height: 230;
+        stroke: Theme.line;
+        stroke-width: 16px;
+        stroke-line-cap: round;
+        MoveTo { x: 115 + 95 * cos(135deg); y: 115 + 95 * sin(135deg); }
+        ArcTo { radius-x: 95; radius-y: 95; x: 115 + 95 * cos(45deg); y: 115 + 95 * sin(45deg); large-arc: true; sweep: true; }
+    }
+    Path {
+        x: (parent.width - self.width) / 2;
+        y: 22px;
+        width: 230px;
+        height: 230px;
+        viewbox-width: 230;
+        viewbox-height: 230;
+        stroke: root.tone;
+        stroke-width: 16px;
+        stroke-line-cap: round;
+        MoveTo { x: 115 + 95 * cos(135deg); y: 115 + 95 * sin(135deg); }
+        ArcTo { radius-x: 95; radius-y: 95; x: 115 + 95 * cos(root.end); y: 115 + 95 * sin(root.end); large-arc: root.shown * 270 > 180; sweep: true; }
+    }
+    // needle
+    Path {
+        x: (parent.width - self.width) / 2;
+        y: 22px;
+        width: 230px;
+        height: 230px;
+        viewbox-width: 230;
+        viewbox-height: 230;
+        stroke: Theme.text;
+        stroke-width: 3px;
+        stroke-line-cap: round;
+        MoveTo { x: 115 + 52 * cos(root.end); y: 115 + 52 * sin(root.end); }
+        LineTo { x: 115 + 78 * cos(root.end); y: 115 + 78 * sin(root.end); }
+    }
+    Text {
+        y: 22px + 82px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: round(root.shown * 3000);
+        color: Theme.text;
+        font-size: 44px;
+        font-weight: 700;
+    }
+    Text {
+        y: 22px + 136px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: "RPM";
+        color: Theme.dim;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    Text {
+        y: parent.height - 34px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: root.caption;
+        color: Theme.dim;
+        font-size: 13px;
+    }
+}
+
+export component Dashboard inherits Window {
+    title: "kadran-spike-slint";
+    width: 800px;
+    height: 480px;
+    background: Theme.bg;
+    default-font-family: "Inter";
+    in property <float> rpm: 0.42;
+    in property <string> chart-line;
+    in property <string> chart-area;
+    in property <string> temperature: "68.4";
+    in property <string> pressure: "4.2";
+    in property <string> output: "1 284";
+    in property <string> clock: "14:32";
+    in property <bool> running: true;
+    callback action(string);
+
+    // status bar
+    Rectangle {
+        x: 0; y: 0; width: parent.width; height: 48px;
+        HorizontalLayout {
+            padding-left: 20px; padding-right: 20px;
+            spacing: 10px;
+            Text { text: "Line 3 · Spindle A"; color: Theme.text; font-size: 16px; font-weight: 600; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            Rectangle {
+                width: 96px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 26px;
+                        border-radius: 13px;
+                        background: root.running ? #12352b : #3a2a12;
+                        HorizontalLayout {
+                            padding-left: 10px; spacing: 7px; alignment: start;
+                            VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: root.running ? Theme.accent : Theme.warn; } }
+                            Text { text: root.running ? "Running" : "Paused"; color: root.running ? Theme.accent : Theme.warn; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+            Text { text: root.clock; color: Theme.dim; font-size: 14px; vertical-alignment: center; }
+        }
+        Rectangle { x: 0; y: parent.height - 1px; width: parent.width; height: 1px; background: Theme.line; }
+    }
+
+    Gauge {
+        x: 20px; y: 64px; width: 290px; height: 316px;
+        value: root.rpm;
+        caption: "Spindle speed · limit 3000";
+    }
+
+    // tiles
+    Tile { x: 326px; y: 64px; width: 146px; height: 84px; label: "Temperature"; value: root.temperature; unit: "°C"; }
+    Tile { x: 484px; y: 64px; width: 146px; height: 84px; label: "Pressure"; value: root.pressure; unit: "bar"; }
+    Tile { x: 642px; y: 64px; width: 138px; height: 84px; label: "Output"; value: root.output; unit: "pcs"; tone: Theme.accent; }
+
+    // chart
+    Rectangle {
+        x: 326px; y: 160px; width: 454px; height: 220px;
+        background: Theme.panel;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: Theme.line;
+        Text { x: 16px; y: 12px; text: "Vibration, last 60 s"; color: Theme.dim; font-size: 12px; font-weight: 500; }
+        Text { x: parent.width - self.width - 16px; y: 12px; text: "mm/s"; color: Theme.dim; font-size: 12px; }
+        for i in 3: Rectangle { x: 16px; y: 62px + i * 48px; width: parent.width - 32px; height: 1px; background: Theme.line; }
+        Path {
+            x: 16px; y: 40px; width: parent.width - 32px; height: 164px;
+            viewbox-width: 422; viewbox-height: 164;
+            commands: root.chart-area;
+            fill: @linear-gradient(180deg, #2fd6a355 0%, #2fd6a300 100%);
+            stroke-width: 0px;
+        }
+        Path {
+            x: 16px; y: 40px; width: parent.width - 32px; height: 164px;
+            viewbox-width: 422; viewbox-height: 164;
+            commands: root.chart-line;
+            stroke: Theme.accent;
+            stroke-width: 2px;
+            stroke-line-join: round;
+        }
+    }
+
+    // buttons
+    ActionButton { x: 20px; y: 396px; width: 181px; height: 64px; text: root.running ? "Pause" : "Start"; primary: true; clicked => { root.action("toggle"); } }
+    ActionButton { x: 213px; y: 396px; width: 181px; height: 64px; text: "Recipe"; clicked => { root.action("recipe"); } }
+    ActionButton { x: 406px; y: 396px; width: 181px; height: 64px; text: "Alarms"; clicked => { root.action("alarms"); } }
+    ActionButton { x: 599px; y: 396px; width: 181px; height: 64px; text: "Stop"; primary: true; tone: Theme.danger; clicked => { root.action("stop"); } }
+}
