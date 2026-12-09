@@ -109,3 +109,11 @@
 - Measured (CI, 600 frames): damage .gp 16.5% vs Rust 18.6% (only the RPM text box differs: 230 vs 290 px); `Ui::frame` median 0.019 / 0.041 ms, render 0.11 / 0.19 ms (x86_64 / arm64); last frame = full redraw, 1.4% px vs Rust (results/2026-12-09-gp-dashboard.json)
 - Decision: D-022 (split 04a/04b, runtime from the AST, flat scene nodes)
 - Open: ±1% damage target missed by −2 points (smaller box, see above); `if` keeps layout space; colour/element `animate` instant (06); repeat over a changing list; image, group opacity/clip/rotate not drawn; unknown screen name gives an empty Ui; gp_dashboard.png not looked at (image budget), guarded by the px diff vs Rust
+
+### 05-dashboard-gp — done (9c61643)
+- What exists: examples/dashboard runs examples/ui/dashboard.gp in every mode (`--rust` = demo.rs, `--gp FILE`); gp.rs `Screen::from_args`, `Screen::advance(Option<now>)`; tests/ui.rs .gp = Rust within CROSS_RENDERER (1.0% px); bench.py glidepane-rust-* + `gp_vs_rust`; `count_gp_lines.py --files`
+- Next step uses: `Ui` prop animation (numbers only) → colours, element `animate`, enter/leave (06)
+- Run: `cargo run --release -p glidepane --example dashboard -- --bench 600` (add `--rust` for the Rust screen)
+- Measured (CI, gp/rust): window x86 first frame 20.7/19.2 ms (1.08), RSS 22.0/21.4 MB, CPU 3.3/3.0 % (1.10), frame 0.377/0.348 ms (1.08); GPU all ≤1.01; headless dirty frame 0.116/0.112 ms x86, 0.226/0.207 arm (1.09); code: .gp 89 + glue 110 = 199 vs Slint 408 lines (0.49x) (results/2026-12-09-dashboard-gp-vs-rust.json, -dashboard-code.json)
+- Decision: bench entries glidepane-cpu/-gpu now measure the .gp screen (same flags); the Rust screen stays as glidepane-rust-*
+- Open: CPU % ratio exactly at the 10% bound (0.3 points of one core); with window.rs + main.rs counted the ratio is 1.48x (no window library yet)
