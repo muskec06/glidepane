@@ -30,6 +30,7 @@ pub(crate) enum Cmd {
         rect: Rect,
         paint: PaintType,
         paint_t: Affine,
+        #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
         image: Option<ImageData>,
     },
     Stroke {

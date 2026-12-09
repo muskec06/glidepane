@@ -1,5 +1,6 @@
 //! The reference dashboard on Glidepane, with the measurement modes of
 //! bench/slint-dash:
+//!   dashboard [--gpu]                      window (see window.rs)
 //!   dashboard --png out.png [--gpu]
 //!   dashboard --bench N [--gpu] [--full]   headless, N frames at 60 Hz
 //! `--gpu` needs `--features gpu`. Output: one JSON line on stdout.
@@ -9,6 +10,8 @@ use glidepane::core::reactive::Store;
 use glidepane::demo::{Sim, reference_dashboard};
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
 use std::time::Instant;
+
+mod window;
 
 fn stats(v: &mut [f64]) -> String {
     v.sort_by(f64::total_cmp);
@@ -53,6 +56,9 @@ fn run() -> Result<(), String> {
     let has = |f: &str| args.iter().any(|a| a == f);
     let val = |f: &str| args.iter().position(|a| a == f).and_then(|i| args.get(i + 1)).cloned();
     let gpu = has("--gpu");
+    if val("--png").is_none() && val("--bench").is_none() {
+        return window::run(gpu);
+    }
     let mut st = Store::new();
     let mut sim = Sim::default();
     let (mut scene, sig) = reference_dashboard(&mut st, &sim);

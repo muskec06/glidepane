@@ -1,10 +1,10 @@
-# Builds and runs the Slint/Flutter baseline (bench/) under Xvfb on the same
-# runner type every time, so later Glidepane numbers compare on one machine.
+# Builds and runs the same dashboard in Slint, Flutter and Glidepane (bench/,
+# examples/dashboard) under Xvfb in one job: one results file, one machine.
 name: bench
 on:
   push:
     branches: [main]
-    paths: ["bench/**", ".github/workflows/bench.yml"]
+    paths: ["bench/**", "crates/**", "Cargo.lock", ".github/workflows/bench.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,8 @@ jobs:
           flutter create --platforms=linux --project-name flutter_dash .
           git checkout -- lib pubspec.yaml
           flutter build linux --release
+      - name: Build Glidepane dashboard
+        run: cargo build --release --locked -p glidepane --features gpu --example dashboard
       - name: Run baseline
         run: python3 bench/bench.py "baseline-ci.json" shots
       - uses: actions/upload-artifact@v4

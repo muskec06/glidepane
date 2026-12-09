@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baseline: the same dashboard in Slint and Flutter, measured under Xvfb.
+"""The same dashboard in Slint, Flutter and Glidepane, measured under Xvfb.
 
 Software OpenGL (llvmpipe) on a cloud VM: no GPU. Numbers compare the two on
 this machine; they do not predict a Raspberry Pi.
@@ -8,11 +8,16 @@ Usage: python3 bench.py <out.json> <screenshot-dir>
 import json, os, statistics, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+GLIDEPANE = f"{ROOT}/target/release/examples/dashboard"
 DISPLAY = ":88"
 APPS = {
     "slint-femtovg": {"cmd": [f"{HERE}/slint-dash/target/release/slint-dash"], "env": {"SLINT_BACKEND": "winit-femtovg"}},
     "slint-software": {"cmd": [f"{HERE}/slint-dash/target/release/slint-dash"], "env": {"SLINT_BACKEND": "winit-software"}},
     "flutter": {"cmd": [f"{HERE}/flutter-dash/build/linux/x64/release/bundle/flutter_dash"], "env": {}},
+    # cargo build --release -p glidepane --features gpu --example dashboard
+    "glidepane-cpu": {"cmd": [GLIDEPANE], "env": {}},
+    "glidepane-gpu": {"cmd": [GLIDEPANE, "--gpu"], "env": {}},
 }
 
 
@@ -87,6 +92,9 @@ def main():
     result = {}
     try:
         for name, app in APPS.items():
+            if not os.path.exists(app["cmd"][0]):
+                result[name] = "not measured (not built)"
+                continue
             r = {}
             firsts = []
             for _ in range(7):
@@ -120,7 +128,39 @@ def main():
         xvfb.terminate()
     out = {"date": time.strftime("%Y-%m-%d"), "machine": machine(), "size_bytes": sizes(), "apps": result,
            "warning": "Software OpenGL (llvmpipe) under Xvfb; compares the apps on this machine only."}
+    out["screenshot_diff"] = screenshot_diff(shots)
     json.dump(out, open(out_path, "w"), indent=1)
+
+
+def rgb(path):
+    """Decodes a PNG to raw RGB bytes with ffmpeg (no Python image library)."""
+    return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                          capture_output=True, check=True).stdout
+
+
+def screenshot_diff(shots, ref="flutter"):
+    """Mean absolute channel difference (0-255) of each screenshot against
+    `ref`, and the share of pixels with any channel off by more than 8.
+    Screenshots are taken at different moments of the animation: moving
+    parts (gauge, chart, numbers) add to the difference."""
+    ref_path = os.path.join(shots, ref + ".png")
+    if not os.path.exists(ref_path):
+        return "not measured (no reference screenshot)"
+    a = rgb(ref_path)
+    out = {"reference": ref}
+    for name in APPS:
+        path = os.path.join(shots, name + ".png")
+        if name == ref or not os.path.exists(path):
+            continue
+        b = rgb(path)
+        if len(a) != len(b):
+            out[name] = "size differs"
+            continue
+        diffs = [abs(x - y) for x, y in zip(a, b)]
+        px = len(diffs) // 3
+        off = sum(1 for i in range(px) if max(diffs[3 * i:3 * i + 3]) > 8)
+        out[name] = {"mean_channel_diff": round(sum(diffs) / len(diffs), 2), "pixels_off_over_8": round(off / px, 3)}
+    return out
 
 
 def machine():
@@ -135,7 +175,9 @@ def sizes():
     slint = APPS["slint-femtovg"]["cmd"][0]
     flutter = os.path.dirname(APPS["flutter"]["cmd"][0])
     return {"slint_binary": os.path.getsize(slint) if os.path.exists(slint) else None,
-            "flutter_bundle_total": tree(flutter) if os.path.isdir(flutter) else None}
+            "flutter_bundle_total": tree(flutter) if os.path.isdir(flutter) else None,
+            "glidepane_dashboard_binary": os.path.getsize(GLIDEPANE) if os.path.exists(GLIDEPANE) else None,
+            "glidepane_note": "one example binary with the CPU and GPU renderers; Inter fonts are read from the system"}
 
 
 if __name__ == "__main__":
