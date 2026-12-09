@@ -1,0 +1,44 @@
+{
+ "step": "phase-1/04a",
+ "commit": "63b0cf7",
+ "source": "CI render.yml, examples/gp_dashboard --bench 600, CPU renderer",
+ "x86_64": {
+  "frames": 600,
+  "build_and_first_frame_ms": 2.91,
+  "avg_dirty_share_gp": 0.1653,
+  "avg_dirty_share_rust": 0.1855,
+  "difference_points": -0.0202,
+  "last_frame_damage_vs_full": 0.0,
+  "last_frame_vs_rust": 0.0141,
+  "ui_frame": {
+   "median_ms": 0.019,
+   "p99_ms": 0.104,
+   "max_ms": 0.166
+  },
+  "render": {
+   "median_ms": 0.106,
+   "p99_ms": 0.271,
+   "max_ms": 0.313
+  }
+ },
+ "arm64": {
+  "frames": 600,
+  "build_and_first_frame_ms": 3.35,
+  "avg_dirty_share_gp": 0.1653,
+  "avg_dirty_share_rust": 0.1855,
+  "difference_points": -0.0202,
+  "last_frame_damage_vs_full": 0.0,
+  "last_frame_vs_rust": 0.0141,
+  "ui_frame": {
+   "median_ms": 0.041,
+   "p99_ms": 0.186,
+   "max_ms": 0.267
+  },
+  "render": {
+   "median_ms": 0.194,
+   "p99_ms": 0.517,
+   "max_ms": 0.594
+  }
+ },
+ "note": "Only the RPM number's text box differs in damage: 230 px wide in dashboard.gp (inside the gauge group), 290 px in the Rust screen."
+}

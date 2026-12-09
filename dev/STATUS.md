@@ -1,14 +1,15 @@
 # Status
 
 **Phase:** 1 — Engine (Phase 0 gate passed; user chose to continue, D-017)
-**Next step:** phase-1/04-bindings-events
+**Next step:** phase-1/04b-window-input
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-language-design](steps/phase-1/01-language-design.md) | done (approved) | ade5943 |
 | [02-parser](steps/phase-1/02-parser.md) | done | d7d3943 |
 | [03-layout-text](steps/phase-1/03-layout-text.md) | done | ccb0b2b |
-| [04-bindings-events](steps/phase-1/04-bindings-events.md) | pending | |
+| [04a-bindings-events](steps/phase-1/04-bindings-events.md) | done | 63b0cf7 |
+| [04b-window-input](steps/phase-1/04-bindings-events.md) | pending | |
 | [05-dashboard-gp](steps/phase-1/05-dashboard-gp.md) | pending | |
 | [06-animation-effects](steps/phase-1/06-animation-effects.md) | pending | |
 | [07-reference-animations](steps/phase-1/07-reference-animations.md) | pending | |
@@ -17,6 +18,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 04a-bindings-events — done (63b0cf7)
+- What exists: crates/glidepane/src/ui (`Ui::load(path, screen, fonts)`, `set`, `get`, `on(event, FnMut(&mut Ui))`, `pointer(x, y, down)`, `take_events`, `frame(now_ms) -> damage`, `scene`; value.rs `Value`, `eval`, built-ins); tests/ui.rs (4, snapshot gp_dashboard); examples/gp_dashboard
+- Next step uses: `Ui::pointer` from winit CursorMoved/MouseInput, `Ui::frame` + damage in the window loop of examples/dashboard/window.rs
+- Run: `cargo run --release -p glidepane --example gp_dashboard -- --bench 600`
+- Measured (CI, 600 frames): damage .gp 16.5% vs Rust 18.6% (only the RPM text box differs: 230 vs 290 px); `Ui::frame` median 0.019 / 0.041 ms, render 0.11 / 0.19 ms (x86_64 / arm64); last frame = full redraw, 1.4% px vs Rust (results/2026-12-09-gp-dashboard.json)
+- Decision: D-022 (split 04a/04b, runtime from the AST, flat scene nodes)
+- Open: ±1% damage target missed by −2 points (smaller box, see above); `if` keeps layout space; colour/element `animate` instant (06); repeat over a changing list; image, group opacity/clip/rotate not drawn; unknown screen name gives an empty Ui; gp_dashboard.png not looked at (image budget), guarded by the px diff vs Rust
 
 ### 03-layout-text — done (ccb0b2b)
 - What exists: crates/glidepane-layout (`Layout::add(parent, Kind::{Box,Row,Column,Grid,Text}, Style{at,w,h: Dim::{Auto,Px,Fill},grow,gap,padding,align,cell})`, `set_text`, `set_style`, `compute(root, w, h, measure)`, `frame(i)`); Fonts::measure / Fonts::fit (ellipsis) in glidepane-render text.rs; `glidepane::measure_with(&mut fonts)`; demo `SharedFonts` (unit position measured, value_width gone); tests/layout.rs (5 snapshots + numeric boxes); examples/layout_bench
@@ -33,11 +42,3 @@
 - Measured (CI, 2000 runs): dashboard load (read+parse+check+expand, 2 files, 3.9 KB, 54 elements) 0.22 ms x86_64 / 0.24 ms arm64 median (results/2026-12-09-gp-load.json)
 - Decision: D-020 (parser and loader design)
 - Open: property value types are checked in 04 (evaluator), not at load; declarations of all used files share one namespace
-
-### 01-language-design — done, approved by the user (ade5943)
-- What exists: docs/ui-language-v0.md (10 elements, values, bindings, events, animation, untrusted-input limits, errors, EBNF, not-in-v0 list; reference dashboard in v0 in §8); scripts/count_gp_lines.py
-- Next step uses: the EBNF of §11 and the examples of §1/§8 as parser test cases (crates/glidepane-lang)
-- Run: `python3 scripts/count_gp_lines.py`
-- Measured: dashboard in v0 89 lines (theme 5 + screen 84) vs dashboard.slint 212 = 0.42x (results/2026-12-09-language-v0-lines.json; design, not parsed)
-- Decision: D-018 (v0 syntax choices)
-- Decision: user approved the syntax and `.gp` (D-019); §13 added: agent loop, JSON errors and schema in 02

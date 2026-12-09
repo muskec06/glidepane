@@ -69,3 +69,11 @@
 - Run: `python3 scripts/gate_phase0.py`
 - Measured: gate PASSED; targets met: CPU 1.08x/1.17x Slint, binary 9.8/6.9 MB, CPU first frame 17.6 ms; not met: GPU vs Flutter only 1.5x (software Vulkan), GPU first frame 162 ms; animation look not measured; code 1.79x Slint (kill limit 2x)
 - Decision: D-016 (gate reading of §7/§10)
+
+### 01-language-design — done, approved by the user (ade5943)
+- What exists: docs/ui-language-v0.md (10 elements, values, bindings, events, animation, untrusted-input limits, errors, EBNF, not-in-v0 list; reference dashboard in v0 in §8); scripts/count_gp_lines.py
+- Next step uses: the EBNF of §11 and the examples of §1/§8 as parser test cases (crates/glidepane-lang)
+- Run: `python3 scripts/count_gp_lines.py`
+- Measured: dashboard in v0 89 lines (theme 5 + screen 84) vs dashboard.slint 212 = 0.42x (results/2026-12-09-language-v0-lines.json; design, not parsed)
+- Decision: D-018 (v0 syntax choices)
+- Decision: user approved the syntax and `.gp` (D-019); §13 added: agent loop, JSON errors and schema in 02
