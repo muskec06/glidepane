@@ -14,7 +14,7 @@
 | [06a-language-animation](steps/phase-1/06-animation-effects.md) | done | 4508b27 |
 | [06b-motion-effects](steps/phase-1/06-animation-effects.md) | done | 356eb21 |
 | [06c-page-transition](steps/phase-1/06-animation-effects.md) | done | ae9e0f9 |
-| [07a-animations-glidepane](steps/phase-1/07-reference-animations.md) | done | COMMIT |
+| [07a-animations-glidepane](steps/phase-1/07-reference-animations.md) | done | cf355f9 |
 | [07b-animations-compare](steps/phase-1/07-reference-animations.md) | pending | |
 | [08-gate](steps/phase-1/08-gate.md) | pending | |
 
@@ -22,7 +22,7 @@
 
 ## Handoff notes (last 3)
 
-### 07a-animations-glidepane — done (COMMIT)
+### 07a-animations-glidepane — done (cf355f9)
 - What exists: bench/animations/README.md (spec of 10 animations, `in step: int` +1 every 1500 ms), glidepane.gp (10 screens), run.py (Xvfb runs, wait4 CPU/RSS, frame dumps); dashboard example `--gp F --screen NAME`, `--png --at MS`, `ANIM_SECONDS` (gp.rs `Recorder`); tests/animations.rs + snapshots/refanim_*
 - Next step uses: same spec/README for Slint and Flutter apps; run.py output shape (`animations.<name>.{render_median_ms, interval_p99_ms, dropped, cpu_percent, peak_rss_mb}`); frames out/anim/<name>_tNNNN.png
 - Run: `xvfb-run -a python3 bench/animations/run.py --runs 3 --frames /tmp/anim`
