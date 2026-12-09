@@ -85,3 +85,11 @@
 - Measured (CI, 2000 runs): dashboard load (read+parse+check+expand, 2 files, 3.9 KB, 54 elements) 0.22 ms x86_64 / 0.24 ms arm64 median (results/2026-12-09-gp-load.json)
 - Decision: D-020 (parser and loader design)
 - Open: property value types are checked in 04 (evaluator), not at load; declarations of all used files share one namespace
+
+### 03-layout-text — done (ccb0b2b)
+- What exists: crates/glidepane-layout (`Layout::add(parent, Kind::{Box,Row,Column,Grid,Text}, Style{at,w,h: Dim::{Auto,Px,Fill},grow,gap,padding,align,cell})`, `set_text`, `set_style`, `compute(root, w, h, measure)`, `frame(i)`); Fonts::measure / Fonts::fit (ellipsis) in glidepane-render text.rs; `glidepane::measure_with(&mut fonts)`; demo `SharedFonts` (unit position measured, value_width gone); tests/layout.rs (5 snapshots + numeric boxes); examples/layout_bench
+- Next step uses: Node tree of glidepane-lang → `Layout` (Box for group/rect/screen/component roots, Row/Column/Grid, Text) + `frame(i)` → scene nodes; `Fonts::fit` for `lines`
+- Run: `cargo run --release -p glidepane --example layout_bench`
+- Measured (CI, 54 nodes, 2000 frames): per frame (4 texts change) p99 0.039 / 0.033 ms, max 0.10 / 0.09 ms; first full layout 0.23 / 0.22 ms median (x86_64 / arm64, results/2026-12-09-layout.json)
+- Decision: D-021 (layout design; the 0.2 ms target read per frame)
+- Open: reference_dashboard snapshot updated (unit text moved by measured width: 0.1% of pixels, only the three units); snapshots of this step were not looked at (image budget used), they are guarded by numeric box tests
