@@ -18,6 +18,9 @@ APPS = {
     # cargo build --release -p glidepane --features gpu --example dashboard
     "glidepane-cpu": {"cmd": [GLIDEPANE], "env": {}},
     "glidepane-gpu": {"cmd": [GLIDEPANE, "--gpu"], "env": {}},
+    # The same screen built in Rust (demo.rs) instead of examples/ui/dashboard.gp (phase-1/05).
+    "glidepane-rust-cpu": {"cmd": [GLIDEPANE, "--rust"], "env": {}},
+    "glidepane-rust-gpu": {"cmd": [GLIDEPANE, "--rust", "--gpu"], "env": {}},
 }
 
 
@@ -129,6 +132,7 @@ def main():
     out = {"date": time.strftime("%Y-%m-%d"), "machine": machine(), "size_bytes": sizes(), "apps": result,
            "warning": "Software OpenGL (llvmpipe) under Xvfb; compares the apps on this machine only."}
     out["screenshot_diff"] = screenshot_diff(shots)
+    out["gp_vs_rust"] = gp_vs_rust(result)
     json.dump(out, open(out_path, "w"), indent=1)
 
 
@@ -136,6 +140,25 @@ def rgb(path):
     """Decodes a PNG to raw RGB bytes with ffmpeg (no Python image library)."""
     return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                           capture_output=True, check=True).stdout
+
+
+def gp_vs_rust(result):
+    """phase-1/05: the .gp screen against the Rust-built one, as ratios (gp / rust)."""
+    out = {}
+    for kind in ("cpu", "gpu"):
+        gp, rust = result.get(f"glidepane-{kind}"), result.get(f"glidepane-rust-{kind}")
+        if not isinstance(gp, dict) or not isinstance(rust, dict):
+            out[kind] = "not measured"
+            continue
+        def frame(r):
+            f = r.get("frames")
+            return f["render"]["median_ms"] if isinstance(f, dict) else None
+        pairs = {"first_frame_ms": (gp["first_frame_ms"]["median"], rust["first_frame_ms"]["median"]),
+                 "rss_mb": (gp.get("rss_mb"), rust.get("rss_mb")),
+                 "cpu_percent_of_one_core": (gp.get("cpu_percent_of_one_core"), rust.get("cpu_percent_of_one_core")),
+                 "frame_render_median_ms": (frame(gp), frame(rust))}
+        out[kind] = {k: {"gp": a, "rust": b, "ratio": round(a / b, 3) if a and b else None} for k, (a, b) in pairs.items()}
+    return out
 
 
 def screenshot_diff(shots, ref="flutter"):

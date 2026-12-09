@@ -35,6 +35,9 @@ def main():
     runs = {
         "glidepane-cpu-dirty": ([dash, "--bench", FRAMES], {}),
         "glidepane-cpu-full": ([dash, "--bench", FRAMES, "--full"], {}),
+        # phase-1/05: the default screen is examples/ui/dashboard.gp; --rust is demo.rs
+        "glidepane-rust-cpu-dirty": ([dash, "--rust", "--bench", FRAMES], {}),
+        "glidepane-rust-cpu-full": ([dash, "--rust", "--bench", FRAMES, "--full"], {}),
         "glidepane-gpu-gl": ([dash, "--bench", FRAMES, "--gpu"], {"WGPU_BACKEND": "gl"}),
         "glidepane-gpu-vulkan": ([dash, "--bench", FRAMES, "--gpu"], {"WGPU_BACKEND": "vulkan"}),
         "slint-software-dirty": ([slint, "--bench", FRAMES], {"REPAINT": "dirty"}),

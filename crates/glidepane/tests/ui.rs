@@ -121,8 +121,8 @@ fn prop_animates_and_repeat_expands() {
     assert_eq!(draw(&ui).pixel(10 + 98, 10 + 14 + 5), [255, 255, 255, 255]);
 }
 
-/// The reference dashboard written in `.gp` next to the Rust one: a snapshot
-/// of its own, and the share of pixels that differ from the Rust version.
+/// The reference dashboard written in `.gp`: a snapshot of its own, and equal
+/// to the Rust-built one within `CROSS_RENDERER`.
 #[test]
 fn gp_dashboard_renders() {
     let sim = demo::Sim::default();
@@ -130,9 +130,10 @@ fn gp_dashboard_renders() {
         .unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>()));
     ui.set("rpm", sim.rpm());
     ui.set("samples", sim.samples.clone());
-    ui.set("temperature", "68.4");
-    ui.set("pressure", "4.2");
-    ui.set("output", "1 284");
+    let t = sim.tick as f32 * 0.033;
+    ui.set("temperature", format!("{:.1}", 68.0 + 1.5 * (t * 0.4).sin()));
+    ui.set("pressure", format!("{:.1}", 4.2 + 0.2 * (t * 0.9).sin()));
+    ui.set("output", format!("1 {}", 284 + sim.tick / 30));
     ui.frame(0.0);
     let pm = draw(&ui);
     assert_snapshot("gp_dashboard", &pm, ARCH);
@@ -147,4 +148,8 @@ fn gp_dashboard_renders() {
     CpuRenderer::new(Fonts::inter().unwrap(), 0).render(&scene, &mut rust, &[scene.full_rect()]);
     let (d, _) = compare(&pm, &rust).expect("same size");
     eprintln!("gp vs rust dashboard: {:.4} of pixels differ (noise > 2: {:.4})", d.differing_share(), d.share_above(2));
+    // phase-1/05: the .gp screen equals the Rust-built one within the
+    // tolerance used between renderers.
+    assert!(d.within(Tolerance::CROSS_RENDERER), "gp vs rust: {d:?}");
+    assert_snapshot("reference_dashboard", &pm, Tolerance::CROSS_RENDERER);
 }

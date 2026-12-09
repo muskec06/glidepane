@@ -1,0 +1,34 @@
+{
+ "glidepane_ui": {
+  "examples/ui/theme.gp": 5,
+  "examples/ui/dashboard.gp": 84
+ },
+ "glidepane_glue": {
+  "crates/glidepane/examples/dashboard/gp.rs": 81,
+  "crates/glidepane/src/demo.rs (Sim only)": 29
+ },
+ "glidepane_window_and_bench": {
+  "crates/glidepane/examples/dashboard/main.rs": 77,
+  "crates/glidepane/examples/dashboard/window.rs": 326
+ },
+ "slint": {
+  "dashboard.slint": 212,
+  "main.rs": 196
+ },
+ "ui_ratio": {
+  "glidepane": 89,
+  "slint": 212,
+  "ratio": 0.42
+ },
+ "ui_and_glue_ratio": {
+  "glidepane": 199,
+  "slint": 408,
+  "ratio": 0.49
+ },
+ "with_window_and_bench_ratio": {
+  "glidepane": 602,
+  "slint": 408,
+  "ratio": 1.48
+ },
+ "note": "glue = gp.rs (also selects the Rust screen) + the simulation; Slint's main.rs holds its simulation, window start and bench protocol, its window code comes from the library; Glidepane's window.rs (winit, softbuffer, wgpu) and main.rs (bench modes) are counted separately"
+}

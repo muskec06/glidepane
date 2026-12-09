@@ -1,5 +1,6 @@
-//! `dashboard --gp FILE` (phase-1/04b): a `.gp` screen in the window, fed by
-//! the simulation; kept apart from the Rust dashboard (phase-0 code count).
+//! The dashboard screen: examples/ui/dashboard.gp (default, phase-1/05) or
+//! another `.gp` file fed by the simulation, or the Rust-built one (`--rust`).
+//! Kept apart from window.rs and main.rs (phase-0 code count).
 
 use crate::window::Dash;
 use glidepane::core::scene::{IRect, Scene};
@@ -14,7 +15,19 @@ pub enum Screen {
     Gp(Box<GpDash>),
 }
 
+/// The reference dashboard in the UI language.
+pub const DEFAULT_GP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/ui/dashboard.gp");
+
 impl Screen {
+    /// `--rust`, `--gp FILE` or the default `.gp` dashboard.
+    pub fn from_args(rust: bool, gp: Option<&str>) -> Result<Screen, String> {
+        Ok(if rust {
+            Screen::Rust(Box::new(Dash::new()))
+        } else {
+            Screen::Gp(Box::new(GpDash::new(Path::new(gp.unwrap_or(DEFAULT_GP)))?))
+        })
+    }
+
     pub fn scene(&self) -> &Scene {
         match self {
             Screen::Rust(d) => &d.scene,
@@ -22,10 +35,11 @@ impl Screen {
         }
     }
 
-    pub fn advance(&mut self) -> Vec<IRect> {
+    /// Advances to `now` ms (None: the wall clock); returns the damage.
+    pub fn advance(&mut self, now: Option<f64>) -> Vec<IRect> {
         match self {
-            Screen::Rust(d) => d.advance(),
-            Screen::Gp(g) => g.advance(),
+            Screen::Rust(d) => d.advance(now),
+            Screen::Gp(g) => g.advance(now),
         }
     }
 }
@@ -56,8 +70,8 @@ impl GpDash {
         Ok(Self { ui, sim, start: Instant::now(), next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false })
     }
 
-    pub fn advance(&mut self) -> Vec<IRect> {
-        let now = self.start.elapsed().as_secs_f64() * 1e3;
+    pub fn advance(&mut self, now: Option<f64>) -> Vec<IRect> {
+        let now = now.unwrap_or_else(|| self.start.elapsed().as_secs_f64() * 1e3);
         while self.next_step <= now {
             self.sim.step();
             apply_sim(&mut self.ui, &self.sim);

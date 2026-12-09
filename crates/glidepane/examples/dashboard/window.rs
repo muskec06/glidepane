@@ -6,12 +6,11 @@
 //! `{"mode":"window",..}` and exit. The scene advances on a 60 Hz tick and a
 //! frame is drawn only when something changed.
 //!
-//! `--gp FILE` runs a `.gp` screen instead of the Rust one (phase-1/04b): the
-//! simulation sets its `in` values, the pointer goes to `Ui::pointer`, and each
+//! A `.gp` screen (gp.rs) gets the pointer through `Ui::pointer`; each
 //! emitted event is printed as `{"event":"name"}`; `toggle` flips `running`.
-//! After the first frame `{"ready":true}` is printed.
+//! After its first frame `{"ready":true}` is printed.
 
-use crate::gp::{GpDash, Screen};
+use crate::gp::Screen;
 use crate::stats;
 use glidepane::core::anim::Animator;
 use glidepane::core::reactive::Store;
@@ -19,7 +18,6 @@ use glidepane::core::scene::{IRect, Scene};
 use glidepane::demo::{DashSignals, Sim, reference_dashboard};
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
 use std::num::NonZeroU32;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
@@ -52,12 +50,13 @@ impl Dash {
         let mut last = sim.rpm();
         sig.apply(&mut st, &mut an, &sim, &mut last, 0.0);
         scene.update(&st);
+        scene.take_damage(4);
         Self { st, sim, scene, sig, an, last, start: Instant::now(), next_step: Sim::STEP_MS }
     }
 
-    /// Advances to the current time; returns the damaged regions.
-    pub fn advance(&mut self) -> Vec<IRect> {
-        let now = self.start.elapsed().as_secs_f64() * 1e3;
+    /// Advances to `now` ms (None: the wall clock); returns the damaged regions.
+    pub fn advance(&mut self, now: Option<f64>) -> Vec<IRect> {
+        let now = now.unwrap_or_else(|| self.start.elapsed().as_secs_f64() * 1e3);
         while self.next_step <= now {
             self.sim.step();
             self.sig.apply(&mut self.st, &mut self.an, &self.sim, &mut self.last, self.next_step);
@@ -325,7 +324,7 @@ impl ApplicationHandler for App {
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
         let now = Instant::now();
         if self.out.is_some() && now >= self.next_tick {
-            let damage = self.dash.advance();
+            let damage = self.dash.advance(None);
             if !damage.is_empty() {
                 self.pending.extend(damage);
                 if self.pending.len() > 4 {
@@ -350,11 +349,7 @@ fn since_launch_ms() -> Option<f64> {
     Some(now.checked_sub(launch)? as f64 / 1000.0)
 }
 
-pub fn run(gpu: bool, gp: Option<&Path>) -> Result<(), String> {
-    let dash = match gp {
-        Some(p) => Screen::Gp(Box::new(GpDash::new(p)?)),
-        None => Screen::Rust(Box::new(Dash::new())),
-    };
+pub fn run(gpu: bool, dash: Screen) -> Result<(), String> {
     let el = EventLoop::new().map_err(|e| e.to_string())?;
     let mut app = App {
         gpu,
