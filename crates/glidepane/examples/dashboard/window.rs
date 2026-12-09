@@ -5,6 +5,11 @@
 //! → after 30 warm-up frames and N measured ones, one line
 //! `{"mode":"window",..}` and exit. The scene advances on a 60 Hz tick and a
 //! frame is drawn only when something changed.
+//!
+//! `--gp FILE` runs a `.gp` screen instead of the Rust one (phase-1/04b): the
+//! simulation sets its `in` values, the pointer goes to `Ui::pointer`, and each
+//! emitted event is printed as `{"event":"name"}`; `toggle` flips `running`.
+//! After the first frame `{"ready":true}` is printed.
 
 use crate::stats;
 use glidepane::core::anim::Animator;
@@ -12,17 +17,88 @@ use glidepane::core::reactive::Store;
 use glidepane::core::scene::{IRect, Scene};
 use glidepane::demo::{DashSignals, Sim, reference_dashboard};
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
+use glidepane::ui::Ui;
 use std::num::NonZeroU32;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
-use winit::event::WindowEvent;
+use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
 const WARMUP: usize = 30;
 const TICK: Duration = Duration::from_micros(16_667);
+
+/// The screen shown in the window.
+enum Screen {
+    Rust(Box<Dash>),
+    Gp(Box<GpDash>),
+}
+
+impl Screen {
+    fn scene(&self) -> &Scene {
+        match self {
+            Screen::Rust(d) => &d.scene,
+            Screen::Gp(g) => g.ui.scene(),
+        }
+    }
+
+    fn advance(&mut self) -> Vec<IRect> {
+        match self {
+            Screen::Rust(d) => d.advance(),
+            Screen::Gp(g) => g.advance(),
+        }
+    }
+}
+
+/// A `.gp` screen fed by the simulation.
+struct GpDash {
+    ui: Ui,
+    sim: Sim,
+    start: Instant,
+    next_step: f64,
+    pointer: (f64, f64),
+    down: bool,
+}
+
+impl GpDash {
+    fn new(path: &Path) -> Result<Self, String> {
+        let fonts = glidepane::demo::shared_fonts()?;
+        let mut ui =
+            Ui::load(path, None, fonts).map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
+        ui.on("toggle", |ui| {
+            let running = !ui.get("running").is_some_and(|v| v.truthy());
+            ui.set("running", running);
+            println!("{{\"running\":{running}}}");
+        });
+        let sim = Sim::default();
+        crate::apply_sim(&mut ui, &sim);
+        ui.frame(0.0);
+        Ok(Self { ui, sim, start: Instant::now(), next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false })
+    }
+
+    fn advance(&mut self) -> Vec<IRect> {
+        let now = self.start.elapsed().as_secs_f64() * 1e3;
+        while self.next_step <= now {
+            self.sim.step();
+            crate::apply_sim(&mut self.ui, &self.sim);
+            self.next_step += Sim::STEP_MS;
+        }
+        self.ui.frame(now)
+    }
+
+    /// Sends the pointer state to the screen and prints emitted events.
+    fn pointer(&mut self) {
+        self.ui.pointer(self.pointer.0, self.pointer.1, self.down);
+        for e in self.ui.take_events() {
+            println!("{{\"event\":\"{e}\"}}");
+        }
+        use std::io::Write;
+        std::io::stdout().flush().ok();
+    }
+}
 
 /// The dashboard state, advanced by wall-clock time.
 struct Dash {
@@ -182,7 +258,7 @@ enum Out {
 
 struct App {
     gpu: bool,
-    dash: Dash,
+    dash: Screen,
     window: Option<Arc<Window>>,
     out: Option<Out>,
     pending: Vec<IRect>,
@@ -197,21 +273,21 @@ impl App {
     fn open(&mut self, el: &ActiveEventLoop) -> Result<(), String> {
         let attrs = Window::default_attributes()
             .with_title("Glidepane dashboard")
-            .with_inner_size(PhysicalSize::new(self.dash.scene.width, self.dash.scene.height))
+            .with_inner_size(PhysicalSize::new(self.dash.scene().width, self.dash.scene().height))
             .with_resizable(false);
         let window = Arc::new(el.create_window(attrs).map_err(|e| e.to_string())?);
         let fonts = Fonts::inter()?;
         let out = if self.gpu {
             #[cfg(feature = "gpu")]
             {
-                Out::Gpu(Box::new(GpuOut::new(el, &window, fonts, &self.dash.scene)?))
+                Out::Gpu(Box::new(GpuOut::new(el, &window, fonts, self.dash.scene())?))
             }
             #[cfg(not(feature = "gpu"))]
             return Err("built without --features gpu".into());
         } else {
-            Out::Cpu(Box::new(CpuOut::new(&window, fonts, &self.dash.scene)?))
+            Out::Cpu(Box::new(CpuOut::new(&window, fonts, self.dash.scene())?))
         };
-        self.pending = vec![self.dash.scene.full_rect()];
+        self.pending = vec![self.dash.scene().full_rect()];
         self.out = Some(out);
         window.request_redraw();
         self.window = Some(window);
@@ -226,14 +302,19 @@ impl App {
         }
         let t0 = Instant::now();
         let (render, _present) = match out {
-            Out::Cpu(c) => c.frame(&self.dash.scene, &regions)?,
+            Out::Cpu(c) => c.frame(self.dash.scene(), &regions)?,
             #[cfg(feature = "gpu")]
-            Out::Gpu(g) => g.frame(&self.dash.scene)?,
+            Out::Gpu(g) => g.frame(self.dash.scene())?,
         };
         let frame = t0.elapsed().as_secs_f64() * 1e3;
         if self.render.is_empty() {
             if let Some(ms) = since_launch_ms() {
                 println!("{{\"first_frame_ms\":{ms:.1},\"note\":\"after the first frame was presented\"}}");
+            }
+            if matches!(self.dash, Screen::Gp(_)) {
+                println!("{{\"ready\":true}}");
+                use std::io::Write;
+                std::io::stdout().flush().ok();
             }
         }
         self.render.push(render);
@@ -253,6 +334,22 @@ impl App {
             el.exit();
         }
         Ok(())
+    }
+
+    /// Pointer input for a `.gp` screen; the next tick draws the result.
+    fn pointer(&mut self, at: Option<(f64, f64)>, down: Option<bool>) {
+        let Screen::Gp(g) = &mut self.dash else { return };
+        if let Some(p) = at {
+            g.pointer = p;
+        }
+        if let Some(d) = down {
+            g.down = d;
+        }
+        g.pointer();
+        self.next_tick = Instant::now();
+        if let Some(w) = &self.window {
+            w.request_redraw();
+        }
     }
 
     fn fail(&mut self, el: &ActiveEventLoop, e: String) {
@@ -278,9 +375,14 @@ impl ApplicationHandler for App {
                     self.fail(el, e);
                 }
             }
+            WindowEvent::CursorMoved { position, .. } => self.pointer(Some((position.x, position.y)), None),
+            WindowEvent::CursorLeft { .. } => self.pointer(Some((-1.0, -1.0)), None),
+            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {
+                self.pointer(None, Some(state == ElementState::Pressed))
+            }
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 // fixed 800x480 scene: redraw everything into the same buffer size
-                self.pending = vec![self.dash.scene.full_rect()];
+                self.pending = vec![self.dash.scene().full_rect()];
                 if let Some(w) = &self.window {
                     w.request_redraw();
                 }
@@ -296,7 +398,7 @@ impl ApplicationHandler for App {
             if !damage.is_empty() {
                 self.pending.extend(damage);
                 if self.pending.len() > 4 {
-                    self.pending = vec![self.dash.scene.full_rect()];
+                    self.pending = vec![self.dash.scene().full_rect()];
                 }
                 if let Some(w) = &self.window {
                     w.request_redraw();
@@ -317,11 +419,15 @@ fn since_launch_ms() -> Option<f64> {
     Some(now.checked_sub(launch)? as f64 / 1000.0)
 }
 
-pub fn run(gpu: bool) -> Result<(), String> {
+pub fn run(gpu: bool, gp: Option<&Path>) -> Result<(), String> {
+    let dash = match gp {
+        Some(p) => Screen::Gp(Box::new(GpDash::new(p)?)),
+        None => Screen::Rust(Box::new(Dash::new())),
+    };
     let el = EventLoop::new().map_err(|e| e.to_string())?;
     let mut app = App {
         gpu,
-        dash: Dash::new(),
+        dash,
         window: None,
         out: None,
         pending: vec![],

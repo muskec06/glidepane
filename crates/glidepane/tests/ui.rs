@@ -71,6 +71,7 @@ fn headless_click_runs_handler_and_emits() {
     });
     // Press outside, release inside: no click.
     ui.pointer(5.0, 5.0, true);
+    ui.pointer(120.0, 60.0, true);
     ui.pointer(120.0, 60.0, false);
     assert_eq!(ui.get("clicks"), Some(Value::Num(0.0)));
     // Press shows `pressed`, release on the same element clicks.

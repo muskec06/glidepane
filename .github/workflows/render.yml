@@ -5,7 +5,7 @@ name: render
 on:
   push:
     branches: [main]
-    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", ".github/workflows/render.yml"]
+    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/window_click_test.py", ".github/workflows/render.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q fonts-inter libegl1 libegl-mesa0 libgl1-mesa-dri libgles2 mesa-vulkan-drivers \
-            libvulkan1 libfontconfig-dev libxkbcommon-dev
+            libvulkan1 libfontconfig-dev libxkbcommon-dev xvfb xdotool
       - name: Rust toolchain
         run: rustup update stable --no-self-update && rustup default stable
       - name: Build Slint dashboard (baseline)
@@ -46,6 +46,10 @@ jobs:
         run: cargo run --release --locked -q -p glidepane-lang --example gp_check -- --bench 2000 examples/ui/dashboard.gp > out/gp-load.json
       - name: .gp dashboard at run time (damage vs the Rust screen)
         run: cargo run --release --locked -q -p glidepane --example gp_dashboard -- --bench 600 > out/gp-dashboard.json
+      - name: Clicks in a real window under Xvfb (phase-1/04b)
+        run: |
+          cargo build --release --locked -q -p glidepane --example dashboard
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_click_test.py --out out/window-click.json
       - name: Layout time (phase-1/03)
         run: cargo run --release --locked -q -p glidepane --example layout_bench -- 2000 > out/layout.json
       - name: Phase 0 gate (phase-0/06)

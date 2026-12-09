@@ -1,6 +1,7 @@
 //! The reference dashboard on Glidepane, with the measurement modes of
 //! bench/slint-dash:
 //!   dashboard [--gpu]                      window (see window.rs)
+//!   dashboard --gp FILE [--gpu]            window with a .gp screen (pointer input)
 //!   dashboard --png out.png [--gpu]
 //!   dashboard --bench N [--gpu] [--full]   headless, N frames at 60 Hz
 //! `--gpu` needs `--features gpu`. Output: one JSON line on stdout.
@@ -44,6 +45,17 @@ fn renderer(gpu: bool, readback: bool) -> Result<Box<dyn Renderer>, String> {
     Ok(Box::new(CpuRenderer::new(fonts, 0)))
 }
 
+/// Writes the simulation into a `.gp` dashboard's `in` values (names the
+/// screen does not declare are ignored).
+pub fn apply_sim(ui: &mut glidepane::ui::Ui, sim: &Sim) {
+    let t = sim.tick as f32 * 0.033;
+    ui.set("rpm", sim.rpm());
+    ui.set("samples", sim.samples.clone());
+    ui.set("temperature", format!("{:.1}", 68.0 + 1.5 * (t * 0.4).sin()));
+    ui.set("pressure", format!("{:.1}", 4.2 + 0.2 * (t * 0.9).sin()));
+    ui.set("output", format!("1 {}", 284 + sim.tick / 30));
+}
+
 fn main() {
     if let Err(e) = run() {
         eprintln!("dashboard: {e}");
@@ -57,7 +69,7 @@ fn run() -> Result<(), String> {
     let val = |f: &str| args.iter().position(|a| a == f).and_then(|i| args.get(i + 1)).cloned();
     let gpu = has("--gpu");
     if val("--png").is_none() && val("--bench").is_none() {
-        return window::run(gpu);
+        return window::run(gpu, val("--gp").as_deref().map(std::path::Path::new));
     }
     let mut st = Store::new();
     let mut sim = Sim::default();

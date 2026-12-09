@@ -111,6 +111,8 @@ pub struct Ui {
     targets: Vec<Target>,
     hover: Option<usize>,
     press: Option<usize>,
+    /// Button state of the last `pointer` call.
+    down: bool,
     events: Vec<String>,
     callbacks: HashMap<String, Vec<Callback>>,
     laid_out: bool,
@@ -166,6 +168,7 @@ impl Ui {
             targets: vec![],
             hover: None,
             press: None,
+            down: false,
             events: vec![],
             callbacks: HashMap::new(),
             laid_out: false,
@@ -629,8 +632,9 @@ impl Ui {
             }
             self.hover = over;
         }
+        let was_down = std::mem::replace(&mut self.down, down);
         match (self.press, down) {
-            (None, true) => {
+            (None, true) if !was_down => {
                 if let Some(o) = over {
                     self.press = Some(o);
                     self.store.set(self.targets[o].env.pressed, Value::Bool(true));
