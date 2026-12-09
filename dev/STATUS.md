@@ -16,14 +16,14 @@
 | [06c-page-transition](steps/phase-1/06-animation-effects.md) | done | ae9e0f9 |
 | [07a-animations-glidepane](steps/phase-1/07-reference-animations.md) | done | cf355f9 |
 | [07b-animations-slint](steps/phase-1/07-reference-animations.md) | done | 40546d2 |
-| [07c-animations-flutter-videos](steps/phase-1/07-reference-animations.md) | done | COMMIT |
+| [07c-animations-flutter-videos](steps/phase-1/07-reference-animations.md) | done | 96f045d |
 | [08-gate](steps/phase-1/08-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
 
-### 07c-animations-flutter-videos — done (COMMIT)
+### 07c-animations-flutter-videos — done (96f045d)
 - What exists: bench/animations/flutter/ (lib/main.dart, build.sh; real springs), run.py `--videos DIR` (ffmpeg x11grab, hstack glidepane|slint|flutter, `rest_frame_diff_vs_glidepane`), bench.yml job `animations` builds all three, uploads animations-ci.json + videos/
 - Next step uses: results/2026-12-09-animations-ci.json (`summary.<toolkit>.<animation>`), artifact `animations` videos for the [SCREEN] check
 - Run: `xvfb-run -a python3 bench/animations/run.py --runs 3 --videos /tmp/v`
