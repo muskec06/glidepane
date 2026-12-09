@@ -1,13 +1,13 @@
 # Status
 
 **Phase:** 0 — Proof
-**Next step:** phase-0/03-render-spike
+**Next step:** phase-0/04-scene
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-landscape](steps/phase-0/01-landscape.md) | done | b0db2c3 |
 | [02-skeleton](steps/phase-0/02-skeleton.md) | done | 0de9651 |
-| [03-render-spike](steps/phase-0/03-render-spike.md) | pending | |
+| [03-render-spike](steps/phase-0/03-render-spike.md) | done | e8117dd |
 | [04-scene](steps/phase-0/04-scene.md) | pending | |
 | [05-dashboard](steps/phase-0/05-dashboard.md) | pending | |
 | [06-gate](steps/phase-0/06-gate.md) | pending | |
@@ -15,6 +15,13 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 03-render-spike — done (e8117dd)
+- What exists: spikes/render-spike (dash.rs display list of the reference screen + Sim; text.rs parley shaping; cpu.rs vello_cpu; vgpu.rs vello_gpu/wgpu headless; femto.rs femtovg/EGL surfaceless; `compare`), measure.py, .github/workflows/render.yml (x86_64 + arm64)
+- Next step uses: vello_common draw API (set_paint/fill_path/stroke_path/glyph_run, push_clip_layer, push_opacity_layer) behind glidepane-render's Renderer; vello_cpu `render_with` + RasterizerSettings.offset for dirty sub-rectangles; snapshot `dashboard_vello_cpu`
+- Measured (CI, no GPU, Mesa llvmpipe): full frame vello_cpu 0.61 ms x86_64 / 0.78 ms arm64 (3 threads 0.41/0.40), Slint software 0.96/0.85; vello_gpu 3.5/5.7 ms, femtovg 2.8/4.9 ms (software GL: not GPU speed); binary 3.8/3.0 MB (vello_cpu) vs Slint 13.9/12.4 MB (not like for like)
+- Decision: D-008 (vello_cpu + vello_gpu, femtovg fallback), D-009 (cross-renderer tolerance)
+- Open: GPU speed and vello_gpu stability on a real Pi 4/5 need a [DEVICE] step; GPU first frame includes shader compile (0.5–0.9 s cold)
 
 ### 02-skeleton — done (0de9651)
 - What exists: crates/glidepane-core (Scene, Node, Color, Rect, Property<T>), crates/glidepane-render (Renderer trait, Pixmap PNG encode/decode, ReferenceRenderer, snapshot::{assert_snapshot, compare, Tolerance}), crates/glidepane (facade, examples/hello)
@@ -29,9 +36,3 @@
 - Next step uses: renderer candidates femtovg + vello_gpu (GPU), vello_cpu (CPU) for 03; winit has no KMS (own backend later)
 - Decision: D-005 (vello compute dropped for devices; tiny-skia dropped)
 - Open: vello_cpu arm64 speed unpublished → 03 measures on the arm64 runner; no scripts/check.sh yet (02 adds it)
-
-### 00-baseline — done (before the repository existed)
-- What exists: bench/slint-dash, bench/flutter-dash (same 800x480 dashboard), bench/bench.py (Xvfb: first frame, frame times, RSS, CPU, screenshots)
-- Measured: results/2026-12-08-baseline-slint-flutter.json (cloud VM, no GPU)
-- Next step uses: the dashboard layout and simulation formulas in bench/slint-dash/src/main.rs (Sim) as the reference screen
-- Open: bench needs Flutter SDK + libgtk-3-dev and the Inter fonts copied to bench/flutter-dash/fonts (see pubspec.yaml); `flutter create --platforms=linux .` regenerates the runner; not yet in CI

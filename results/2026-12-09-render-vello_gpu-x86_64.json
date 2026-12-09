@@ -1,0 +1,84 @@
+{
+ "candidate": "vello_gpu",
+ "date": "2026-12-09",
+ "machine": {
+  "arch": "x86_64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 4,
+  "ci": true,
+  "runner": "GitHub Actions 1000009393",
+  "gpu": "none (Mesa llvmpipe / lavapipe software drivers)"
+ },
+ "binary_bytes": 7342640,
+ "binary_note": "release, LTO, stripped; this renderer only + parley text; fonts are files, not included",
+ "frames": 600,
+ "configs": {
+  "gl": {
+   "renderer": "vello-gpu",
+   "info": "vello_gpu on wgpu: llvmpipe (LLVM 20.1.2, 256 bits) (Gl, 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5)",
+   "frames": 600,
+   "display_list": {
+    "median_ms": 0.126,
+    "p99_ms": 0.158,
+    "max_ms": 0.281
+   },
+   "render": {
+    "median_ms": 3.483,
+    "p99_ms": 3.743,
+    "max_ms": 4.518
+   },
+   "max_rss_kb": 125320,
+   "first_frame_ms_runs": [
+    896.5,
+    485.2,
+    287.2,
+    72.7,
+    75.0
+   ],
+   "first_frame_ms_median": 287.2,
+   "diff_vs_vello_cpu": {
+    "a": "out/png/vello_cpu-cpu.png",
+    "b": "out/png/vello_gpu-gl.png",
+    "max_channel": 2,
+    "mean_channel": 0.033,
+    "differing_share": 0.0921,
+    "share_above_8": 0.0,
+    "within_cross_renderer": true
+   }
+  },
+  "vulkan": {
+   "renderer": "vello-gpu",
+   "info": "vello_gpu on wgpu: llvmpipe (LLVM 20.1.2, 256 bits) (Vulkan, Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2))",
+   "frames": 600,
+   "display_list": {
+    "median_ms": 0.14,
+    "p99_ms": 0.209,
+    "max_ms": 0.27
+   },
+   "render": {
+    "median_ms": 4.015,
+    "p99_ms": 4.693,
+    "max_ms": 5.223
+   },
+   "max_rss_kb": 139056,
+   "first_frame_ms_runs": [
+    498.9,
+    133.0,
+    135.1,
+    159.2,
+    135.6
+   ],
+   "first_frame_ms_median": 135.6,
+   "diff_vs_vello_cpu": {
+    "a": "out/png/vello_cpu-cpu.png",
+    "b": "out/png/vello_gpu-vulkan.png",
+    "max_channel": 2,
+    "mean_channel": 0.033,
+    "differing_share": 0.0921,
+    "share_above_8": 0.0,
+    "within_cross_renderer": true
+   }
+  }
+ },
+ "source": "GitHub Actions run 48259237575 (render.yml, commit e8117dd)"
+}

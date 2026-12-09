@@ -1,0 +1,84 @@
+{
+ "candidate": "vello_gpu",
+ "date": "2026-12-09",
+ "machine": {
+  "arch": "aarch64",
+  "cpu": "Neoverse-N2",
+  "cores": 4,
+  "ci": true,
+  "runner": "GitHub Actions 1000009395",
+  "gpu": "none (Mesa llvmpipe / lavapipe software drivers)"
+ },
+ "binary_bytes": 6362928,
+ "binary_note": "release, LTO, stripped; this renderer only + parley text; fonts are files, not included",
+ "frames": 600,
+ "configs": {
+  "gl": {
+   "renderer": "vello-gpu",
+   "info": "vello_gpu on wgpu: llvmpipe (LLVM 20.1.2, 128 bits) (Gl, 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5)",
+   "frames": 600,
+   "display_list": {
+    "median_ms": 0.146,
+    "p99_ms": 0.18,
+    "max_ms": 0.224
+   },
+   "render": {
+    "median_ms": 5.713,
+    "p99_ms": 6.739,
+    "max_ms": 8.666
+   },
+   "max_rss_kb": 126652,
+   "first_frame_ms_runs": [
+    943.9,
+    558.7,
+    324.4,
+    70.3,
+    70.8
+   ],
+   "first_frame_ms_median": 324.4,
+   "diff_vs_vello_cpu": {
+    "a": "out/png/vello_cpu-cpu.png",
+    "b": "out/png/vello_gpu-gl.png",
+    "max_channel": 2,
+    "mean_channel": 0.033,
+    "differing_share": 0.0921,
+    "share_above_8": 0.0,
+    "within_cross_renderer": true
+   }
+  },
+  "vulkan": {
+   "renderer": "vello-gpu",
+   "info": "vello_gpu on wgpu: llvmpipe (LLVM 20.1.2, 128 bits) (Vulkan, Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2))",
+   "frames": 600,
+   "display_list": {
+    "median_ms": 0.147,
+    "p99_ms": 0.175,
+    "max_ms": 0.206
+   },
+   "render": {
+    "median_ms": 6.339,
+    "p99_ms": 7.873,
+    "max_ms": 10.121
+   },
+   "max_rss_kb": 141964,
+   "first_frame_ms_runs": [
+    596.7,
+    143.9,
+    144.1,
+    145.2,
+    144.3
+   ],
+   "first_frame_ms_median": 144.3,
+   "diff_vs_vello_cpu": {
+    "a": "out/png/vello_cpu-cpu.png",
+    "b": "out/png/vello_gpu-vulkan.png",
+    "max_channel": 2,
+    "mean_channel": 0.033,
+    "differing_share": 0.0921,
+    "share_above_8": 0.0,
+    "within_cross_renderer": true
+   }
+  }
+ },
+ "source": "GitHub Actions run 48259237575 (render.yml, commit e8117dd)"
+}

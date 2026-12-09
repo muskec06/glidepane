@@ -1,0 +1,49 @@
+{
+ "candidate": "slint-software (baseline)",
+ "date": "2026-12-09",
+ "machine": {
+  "arch": "x86_64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 4,
+  "ci": true,
+  "runner": "GitHub Actions 1000009393",
+  "gpu": "none (Mesa llvmpipe / lavapipe software drivers)"
+ },
+ "binary_bytes": 13888880,
+ "binary_note": "bench/slint-dash: winit + femtovg + software renderer in one binary",
+ "full_repaint": {
+  "mode": "headless-software",
+  "repaint": "full",
+  "pixel": "rgb888",
+  "frames": 600,
+  "avg_dirty_share": 1.0,
+  "render": {
+   "median_ms": 0.958,
+   "p99_ms": 1.094,
+   "max_ms": 1.436
+  }
+ },
+ "dirty_repaint": {
+  "mode": "headless-software",
+  "repaint": "dirty",
+  "pixel": "rgb888",
+  "frames": 600,
+  "avg_dirty_share": 0.32,
+  "render": {
+   "median_ms": 0.332,
+   "p99_ms": 0.789,
+   "max_ms": 0.82
+  }
+ },
+ "diff_vs_vello_cpu": {
+  "a": "out/png/vello_cpu-cpu.png",
+  "b": "out/png/slint-software.png",
+  "max_channel": 211,
+  "mean_channel": 2.075,
+  "differing_share": 0.1406,
+  "share_above_8": 0.0424,
+  "within_cross_renderer": false
+ },
+ "diff_note": "different text layout and rounding: shows how close the screens are, not an error",
+ "source": "GitHub Actions run 48259237575 (render.yml, commit e8117dd)"
+}

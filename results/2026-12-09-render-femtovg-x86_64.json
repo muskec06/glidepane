@@ -1,0 +1,84 @@
+{
+ "candidate": "femtovg",
+ "date": "2026-12-09",
+ "machine": {
+  "arch": "x86_64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 4,
+  "ci": true,
+  "runner": "GitHub Actions 1000009393",
+  "gpu": "none (Mesa llvmpipe / lavapipe software drivers)"
+ },
+ "binary_bytes": 2809272,
+ "binary_note": "release, LTO, stripped; this renderer only + parley text; fonts are files, not included",
+ "frames": 600,
+ "configs": {
+  "gles2": {
+   "renderer": "femtovg",
+   "info": "femtovg on gles2: OpenGL ES 2.0 Mesa 25.2.8-0ubuntu0.24.04.5",
+   "frames": 600,
+   "display_list": {
+    "median_ms": 0.123,
+    "p99_ms": 0.2,
+    "max_ms": 0.265
+   },
+   "render": {
+    "median_ms": 2.833,
+    "p99_ms": 3.601,
+    "max_ms": 4.19
+   },
+   "max_rss_kb": 141572,
+   "first_frame_ms_runs": [
+    675.4,
+    180.1,
+    144.6,
+    136.0,
+    137.4
+   ],
+   "first_frame_ms_median": 144.6,
+   "diff_vs_vello_cpu": {
+    "a": "out/png/vello_cpu-cpu.png",
+    "b": "out/png/femtovg-gles2.png",
+    "max_channel": 237,
+    "mean_channel": 0.691,
+    "differing_share": 0.1059,
+    "share_above_8": 0.0183,
+    "within_cross_renderer": true
+   }
+  },
+  "gl": {
+   "renderer": "femtovg",
+   "info": "femtovg on gl: 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+   "frames": 600,
+   "display_list": {
+    "median_ms": 0.122,
+    "p99_ms": 0.169,
+    "max_ms": 0.209
+   },
+   "render": {
+    "median_ms": 2.835,
+    "p99_ms": 3.479,
+    "max_ms": 4.068
+   },
+   "max_rss_kb": 138600,
+   "first_frame_ms_runs": [
+    441.5,
+    124.8,
+    122.9,
+    126.9,
+    127.2
+   ],
+   "first_frame_ms_median": 126.9,
+   "diff_vs_vello_cpu": {
+    "a": "out/png/vello_cpu-cpu.png",
+    "b": "out/png/femtovg-gl.png",
+    "max_channel": 237,
+    "mean_channel": 0.691,
+    "differing_share": 0.1059,
+    "share_above_8": 0.0183,
+    "within_cross_renderer": true
+   }
+  }
+ },
+ "source": "GitHub Actions run 48259237575 (render.yml, commit e8117dd)"
+}

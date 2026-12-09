@@ -79,8 +79,8 @@ measurement in phase-0/03):
 
 | Part | Candidates |
 | --- | --- |
-| 2D rendering, GPU | femtovg 0.29 (GLES 2.0+), vello_gpu 0.5 (no compute); vello 0.12 dropped for devices (needs compute, D-005) |
-| 2D rendering, CPU | vello_cpu 0.5 (tiny-skia 0.12 lacks text, blur, layers) |
+| 2D rendering, GPU | **vello_gpu 0.5** on wgpu 30 (D-008); femtovg 0.29 fallback; vello 0.12 dropped (D-005) |
+| 2D rendering, CPU | **vello_cpu 0.5** (D-008) |
 | Text | parley 0.14, cosmic-text 0.19 |
 | Layout | taffy 0.16 (flexbox, grid) |
 | Window and input | winit (X11, Wayland; no KMS); own DRM/KMS + GBM + EGL + libinput backend on devices, or the cage kiosk compositor |
