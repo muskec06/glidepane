@@ -26,3 +26,11 @@
 - Measured (CI, no GPU, Mesa llvmpipe): full frame vello_cpu 0.61 ms x86_64 / 0.78 ms arm64 (3 threads 0.41/0.40), Slint software 0.96/0.85; vello_gpu 3.5/5.7 ms, femtovg 2.8/4.9 ms (software GL: not GPU speed); binary 3.8/3.0 MB (vello_cpu) vs Slint 13.9/12.4 MB (not like for like)
 - Decision: D-008 (vello_cpu + vello_gpu, femtovg fallback), D-009 (cross-renderer tolerance)
 - Open: GPU speed and vello_gpu stability on a real Pi 4/5 need a [DEVICE] step; GPU first frame includes shader compile (0.5–0.9 s cold)
+
+### 04-scene — done (f0416f8)
+- What exists: glidepane-core scene.rs (Scene, NodeKind Group/Rect/Path/Text/Image, bind/update, take_damage → IRect), reactive.rs (Store, Signal, Tracker), anim.rs (Clock, Easing, Animator tween/spring_to, Spring presets); glidepane-render CpuRenderer (vello_cpu, regions, text/image caches), Fonts (parley)
+- Next step uses: `glidepane::demo` (dashboard, gauge, kitchen_sink, motion) as the pattern; `scene.bind(node, |t, n| ...)`, `an.tween/spring_to`, `r.render(&scene, &mut pm, &scene.take_damage(4))`
+- Run: `cargo run --release -p glidepane --example gauge_bench`
+- Measured (CI, 600 frames): dirty share 10.6%; frame 0.16 ms dirty vs 0.78 ms full (x86_64 EPYC 7763 and arm64 Neoverse-N2 alike) — results/2026-12-09-scene-gauge-*.json
+- Decision: D-010 (render regions, bindings), D-011 (dirty redraw single-threaded)
+- Open: GPU renderer not wired to the scene yet; text is re-shaped when its string changes (cached per node otherwise); runner CPU model varies between runs (D-006 holds per run only)
