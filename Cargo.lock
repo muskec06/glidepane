@@ -557,13 +557,18 @@ dependencies = [
 [[package]]
 name = "glidepane-core"
 version = "0.0.0"
+dependencies = [
+ "kurbo",
+]
 
 [[package]]
 name = "glidepane-render"
 version = "0.0.0"
 dependencies = [
  "glidepane-core",
+ "parley",
  "png",
+ "vello_cpu",
 ]
 
 [[package]]

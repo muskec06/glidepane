@@ -30,6 +30,14 @@ jobs:
         run: cd bench/slint-dash && cargo build --release
       - name: Measure
         run: python3 spikes/render-spike/measure.py out out/png --slint bench/slint-dash/target/release/slint-dash
+      - name: Scene gauge (phase-0/04)
+        run: |
+          cargo build --release --locked -q -p glidepane --example gauge_bench
+          d=$(date +%F); a=$(uname -m); cpu=$(lscpu | sed -n 's/^Model name: *//p' | head -1)
+          { echo "{\"date\":\"$d\",\"arch\":\"$a\",\"cpu\":\"$cpu\",\"runner\":\"$RUNNER_NAME\",\"runs\":["
+            ./target/release/examples/gauge_bench; echo ","; ./target/release/examples/gauge_bench --threads 3; echo "]}"
+          } > out/$d-scene-gauge-$a.json
+          python3 -m json.tool out/$d-scene-gauge-$a.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

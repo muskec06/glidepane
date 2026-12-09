@@ -1,6 +1,7 @@
-//! Glidepane: a GUI toolkit for embedded Linux and the desktop (planned).
-//!
-//! Nothing usable yet. This facade re-exports the Phase 0 building blocks.
+//! Glidepane: a GUI toolkit for embedded Linux and the desktop (Phase 0:
+//! engine core only; no UI language yet).
 
 pub use glidepane_core as core;
 pub use glidepane_render as render;
+
+pub mod demo;

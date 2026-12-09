@@ -12,3 +12,5 @@ publish.workspace = true
 [dependencies]
 glidepane-core.workspace = true
 png.workspace = true
+vello_cpu = { version = "=0.5.0", features = ["multithreading"] }
+parley = { version = "=0.14.0", default-features = false, features = ["std"] }
