@@ -11,10 +11,10 @@ run() {
   if "$@" >>"$LOG" 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fail=1; fi
 }
 run fmt      cargo fmt --all -- --check
-run clippy   cargo clippy --workspace --all-targets --locked -- -D warnings
+run clippy   cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 run test     cargo test --workspace --locked
 run licences python3 scripts/licences.py
-run python   python3 -m py_compile scripts/licences.py scripts/progress.py bench/bench.py spikes/render-spike/measure.py
+run python   python3 -m py_compile scripts/licences.py scripts/progress.py bench/bench.py spikes/render-spike/measure.py spikes/render-spike/dashboard_measure.py
 if [ $fail -ne 0 ]; then
   echo "--- failures (from $LOG) ---"
   grep -E "^(error|warning)|FAILED|panicked|not permissive|^Diff in" "$LOG" | head -40

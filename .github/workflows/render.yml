@@ -38,6 +38,10 @@ jobs:
             ./target/release/examples/gauge_bench; echo ","; ./target/release/examples/gauge_bench --threads 3; echo "]}"
           } > out/$d-scene-gauge-$a.json
           python3 -m json.tool out/$d-scene-gauge-$a.json
+      - name: GPU renderer matches CPU snapshots
+        run: cargo test --release --locked -q -p glidepane --features gpu --test gpu
+      - name: Dashboard on Glidepane (phase-0/05)
+        run: python3 spikes/render-spike/dashboard_measure.py out out/png bench/slint-dash/target/release/slint-dash
       - uses: actions/upload-artifact@v4
         if: always()
         with:

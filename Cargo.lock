@@ -568,7 +568,10 @@ dependencies = [
  "glidepane-core",
  "parley",
  "png",
+ "pollster",
  "vello_cpu",
+ "vello_gpu",
+ "wgpu",
 ]
 
 [[package]]

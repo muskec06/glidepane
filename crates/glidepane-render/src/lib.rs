@@ -5,6 +5,9 @@
 use glidepane_core::scene::{IRect, Scene};
 
 pub mod cpu;
+#[cfg(feature = "gpu")]
+pub mod gpu;
+mod prep;
 pub mod text;
 pub use cpu::CpuRenderer;
 pub use text::Fonts;

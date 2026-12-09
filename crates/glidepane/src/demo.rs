@@ -174,3 +174,203 @@ pub fn motion(store: &mut Store) -> (Scene, Signal<f64>, Signal<f64>) {
     });
     (s, bar, dot)
 }
+
+/// The simulation of bench/slint-dash (same formulas), stepped at 30 Hz.
+pub struct Sim {
+    pub tick: u64,
+    pub samples: Vec<f32>,
+}
+
+impl Default for Sim {
+    fn default() -> Self {
+        let mut sim = Sim { tick: 0, samples: Vec::new() };
+        for _ in 0..120 {
+            sim.step();
+        }
+        sim
+    }
+}
+
+impl Sim {
+    pub const STEP_MS: f64 = 33.0;
+
+    pub fn step(&mut self) {
+        self.tick += 1;
+        let t = self.tick as f32 * 0.033;
+        let v = 0.5 + 0.28 * (t * 1.7).sin() + 0.14 * (t * 4.3).sin() + 0.06 * (t * 11.0).sin();
+        self.samples.push(v.clamp(0.02, 0.98));
+        if self.samples.len() > 120 {
+            self.samples.remove(0);
+        }
+    }
+
+    pub fn rpm(&self) -> f64 {
+        let k = (self.tick / 36) as f64;
+        0.5 + 0.42 * (k * 2.1).sin()
+    }
+}
+
+/// Signals of the reference dashboard.
+#[derive(Clone, Copy)]
+pub struct DashSignals {
+    /// Shown gauge value (animated toward the simulation's rpm).
+    pub shown: Signal<f64>,
+    pub samples: Signal<Vec<f32>>,
+    pub temperature: Signal<String>,
+    pub pressure: Signal<String>,
+    pub output: Signal<String>,
+    pub running: Signal<bool>,
+}
+
+impl DashSignals {
+    /// Writes the simulation into the signals; a new rpm target starts a 1 s
+    /// ease-in-out tween (Slint: `animate shown { duration: 1000ms; easing: ease-in-out; }`).
+    pub fn apply(
+        &self,
+        st: &mut Store,
+        an: &mut glidepane_core::anim::Animator,
+        sim: &Sim,
+        last_target: &mut f64,
+        now: f64,
+    ) {
+        let target = sim.rpm();
+        if target != *last_target {
+            an.tween(st, self.shown, target, 1000.0, glidepane_core::anim::Easing::EaseInOut, now);
+            *last_target = target;
+        }
+        st.set(self.samples, sim.samples.clone());
+        let t = sim.tick as f32 * 0.033;
+        st.set(self.temperature, format!("{:.1}", 68.0 + 1.5 * (t * 0.4).sin()));
+        st.set(self.pressure, format!("{:.1}", 4.2 + 0.2 * (t * 0.9).sin()));
+        st.set(self.output, format!("1 {}", 284 + sim.tick / 30));
+    }
+}
+
+/// Width of a 26 px semibold Inter value string (no layout engine yet).
+fn value_width(s: &str) -> f64 {
+    s.chars().map(|c| if c.is_ascii_digit() { 15.6 } else { 6.8 }).sum()
+}
+
+/// The full 800x480 reference screen of bench/ (Slint and Flutter versions).
+pub fn reference_dashboard(store: &mut Store, sim: &Sim) -> (Scene, DashSignals) {
+    let mut s = Scene::new(800, 480, BG);
+    let sig = DashSignals {
+        shown: store.signal(sim.rpm()),
+        samples: store.signal(sim.samples.clone()),
+        temperature: store.signal(String::new()),
+        pressure: store.signal(String::new()),
+        output: store.signal(String::new()),
+        running: store.signal(true),
+    };
+    let root = Scene::ROOT;
+    // status bar
+    s.add(root, text("Line 3 · Spindle A", 20.0, 14.0, 300.0, 16.0, 600.0, TEXT, Align::Start));
+    let pill = s.add(root, NodeKind::Rect { rect: rr(640.0, 11.0, 96.0, 26.0, 13.0), fill: None, border: None });
+    let running = sig.running;
+    s.bind(pill, move |t, n| {
+        let bg = if *t.get(running) { Color::hex(0x12352b) } else { Color::hex(0x3a2a12) };
+        n.kind = NodeKind::Rect { rect: rr(640.0, 11.0, 96.0, 26.0, 13.0), fill: Some(bg.into()), border: None };
+    });
+    let dot = s.add(root, NodeKind::Rect { rect: rr(650.0, 20.0, 8.0, 8.0, 4.0), fill: None, border: None });
+    s.bind(dot, move |t, n| {
+        let c = if *t.get(running) { ACCENT } else { WARN };
+        n.kind = NodeKind::Rect { rect: rr(650.0, 20.0, 8.0, 8.0, 4.0), fill: Some(c.into()), border: None };
+    });
+    let state = s.add(root, text("", 665.0, 16.0, 70.0, 12.0, 600.0, ACCENT, Align::Start));
+    s.bind(state, move |t, n| {
+        let (label, c) = if *t.get(running) { ("Running", ACCENT) } else { ("Paused", WARN) };
+        n.kind = text(label, 665.0, 16.0, 70.0, 12.0, 600.0, c, Align::Start);
+    });
+    s.add(root, text("14:32", 740.0, 15.0, 40.0, 14.0, 400.0, DIM, Align::End));
+    s.add(root, NodeKind::Rect { rect: rr(0.0, 47.0, 800.0, 1.0, 0.0), fill: Some(LINE.into()), border: None });
+
+    gauge(&mut s, sig.shown, 20.0, 64.0);
+
+    // tiles
+    for (x, w, label, value, unit, tone) in [
+        (326.0, 146.0, "Temperature", sig.temperature, "°C", TEXT),
+        (484.0, 146.0, "Pressure", sig.pressure, "bar", TEXT),
+        (642.0, 138.0, "Output", sig.output, "pcs", ACCENT),
+    ] {
+        s.add(root, panel(x, 64.0, w, 84.0, 14.0));
+        s.add(root, text(label, x + 14.0, 78.0, w - 28.0, 12.0, 500.0, DIM, Align::Start));
+        let v = s.add(root, text("", x + 14.0, 96.0, w - 28.0, 26.0, 600.0, tone, Align::Start));
+        s.bind(v, move |t, n| n.kind = text(t.get(value), x + 14.0, 96.0, w - 28.0, 26.0, 600.0, tone, Align::Start));
+        let u = s.add(root, text(unit, x + 14.0, 108.0, 40.0, 13.0, 400.0, DIM, Align::Start));
+        s.bind(u, move |t, n| {
+            let ux = x + 14.0 + value_width(t.get(value)) + 5.0;
+            n.kind = text(unit, ux, 108.0, 40.0, 13.0, 400.0, DIM, Align::Start);
+        });
+    }
+
+    // chart
+    let (cx, cy, cw, ch) = (326.0, 160.0, 454.0, 220.0);
+    s.add(root, panel(cx, cy, cw, ch, 14.0));
+    s.add(root, text("Vibration, last 60 s", cx + 16.0, cy + 12.0, 200.0, 12.0, 500.0, DIM, Align::Start));
+    s.add(root, text("mm/s", cx + cw - 116.0, cy + 12.0, 100.0, 12.0, 400.0, DIM, Align::End));
+    for i in 0..3 {
+        let y = cy + 62.0 + i as f64 * 48.0;
+        s.add(
+            root,
+            NodeKind::Rect { rect: rr(cx + 16.0, y, cw - 32.0, 1.0, 0.0), fill: Some(LINE.into()), border: None },
+        );
+    }
+    let (px, py, pw, ph) = (cx + 16.0, cy + 40.0, 422.0, 164.0);
+    let line_of = move |samples: &[f32]| {
+        let mut line = BezPath::new();
+        for (i, v) in samples.iter().enumerate() {
+            let p = Point::new(px + i as f64 * pw / 119.0, py + ph - *v as f64 * ph);
+            if i == 0 { line.move_to(p) } else { line.line_to(p) }
+        }
+        line
+    };
+    let fill = Paint::Linear {
+        start: Point::new(0.0, py),
+        end: Point::new(0.0, py + ph),
+        stops: vec![(0.0, ACCENT.with_alpha(0x55)), (1.0, ACCENT.with_alpha(0))],
+    };
+    let area = s.add(root, NodeKind::Path { path: BezPath::new(), fill: None, stroke: None });
+    let samples = sig.samples;
+    s.bind(area, move |t, n| {
+        let mut a = line_of(t.get(samples));
+        a.line_to((px + pw, py + ph));
+        a.line_to((px, py + ph));
+        a.close_path();
+        n.kind = NodeKind::Path { path: a, fill: Some(fill.clone()), stroke: None };
+    });
+    let line = s.add(root, NodeKind::Path { path: BezPath::new(), fill: None, stroke: None });
+    s.bind(line, move |t, n| {
+        n.kind = NodeKind::Path {
+            path: line_of(t.get(samples)),
+            fill: None,
+            stroke: Some(StrokeStyle { width: 2.0, color: ACCENT, round: true }),
+        };
+    });
+
+    // buttons
+    for (i, label, primary, tone) in [
+        (0, "Pause", true, ACCENT),
+        (1, "Recipe", false, ACCENT),
+        (2, "Alarms", false, ACCENT),
+        (3, "Stop", true, DANGER),
+    ] {
+        let x = 20.0 + i as f64 * 193.0;
+        if primary {
+            s.add(
+                root,
+                NodeKind::Rect { rect: rr(x, 396.0, 181.0, 64.0, 12.0), fill: Some(tone.into()), border: None },
+            );
+        } else {
+            s.add(root, panel(x, 396.0, 181.0, 64.0, 12.0));
+        }
+        let fg = if primary { Color::hex(0x06231a) } else { TEXT };
+        let b = s.add(root, text(label, x, 418.0, 181.0, 15.0, 600.0, fg, Align::Center));
+        if i == 0 {
+            s.bind(b, move |t, n| {
+                let l = if *t.get(running) { "Pause" } else { "Start" };
+                n.kind = text(l, x, 418.0, 181.0, 15.0, 600.0, fg, Align::Center);
+            });
+        }
+    }
+    (s, sig)
+}

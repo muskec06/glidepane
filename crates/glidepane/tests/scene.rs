@@ -72,3 +72,16 @@ fn dirty_regions_match_full_redraw() {
     }
     assert_snapshot("dashboard_gauge", &pm, ARCH);
 }
+
+/// The full reference screen (bench/ has the same in Slint and Flutter).
+#[test]
+fn reference_dashboard() {
+    let mut st = Store::new();
+    let sim = demo::Sim::default();
+    let (mut scene, sig) = demo::reference_dashboard(&mut st, &sim);
+    let mut an = Animator::new();
+    let mut last = sim.rpm();
+    sig.apply(&mut st, &mut an, &sim, &mut last, 0.0);
+    scene.update(&st);
+    assert_snapshot("reference_dashboard", &full(&scene, &mut renderer()), ARCH);
+}

@@ -1,0 +1,38 @@
+//! GPU renderer against the CPU snapshots (CROSS_RENDERER tolerance).
+//! Needs `--features gpu` and a GPU adapter (Mesa llvmpipe/lavapipe is fine);
+//! run by .github/workflows/render.yml.
+#![cfg(feature = "gpu")]
+
+use glidepane::core::anim::Animator;
+use glidepane::core::reactive::Store;
+use glidepane::demo;
+use glidepane::render::gpu::{GpuRenderer, wgpu};
+use glidepane::render::snapshot::{Tolerance, assert_snapshot};
+use glidepane::render::{Fonts, Pixmap, Renderer};
+
+fn gpu() -> GpuRenderer {
+    GpuRenderer::headless(Fonts::inter().expect("fonts"), wgpu::Backends::VULKAN | wgpu::Backends::GL)
+        .expect("GPU adapter")
+}
+
+fn draw(scene: &glidepane::core::scene::Scene) -> Pixmap {
+    let mut pm = Pixmap::new(scene.width, scene.height);
+    gpu().render(scene, &mut pm, &[scene.full_rect()]);
+    pm
+}
+
+#[test]
+fn gpu_reference_dashboard_matches_cpu_snapshot() {
+    let mut st = Store::new();
+    let sim = demo::Sim::default();
+    let (mut scene, sig) = demo::reference_dashboard(&mut st, &sim);
+    let mut last = sim.rpm();
+    sig.apply(&mut st, &mut Animator::new(), &sim, &mut last, 0.0);
+    scene.update(&st);
+    assert_snapshot("reference_dashboard", &draw(&scene), Tolerance::CROSS_RENDERER);
+}
+
+#[test]
+fn gpu_static_scene_matches_cpu_snapshot() {
+    assert_snapshot("scene_static", &draw(&demo::kitchen_sink()), Tolerance::CROSS_RENDERER);
+}
