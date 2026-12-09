@@ -1,20 +1,28 @@
 # Status
 
 **Phase:** 0 — Proof
-**Next step:** phase-0/04-scene
+**Next step:** phase-0/05-dashboard
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-landscape](steps/phase-0/01-landscape.md) | done | b0db2c3 |
 | [02-skeleton](steps/phase-0/02-skeleton.md) | done | 0de9651 |
 | [03-render-spike](steps/phase-0/03-render-spike.md) | done | e8117dd |
-| [04-scene](steps/phase-0/04-scene.md) | pending | |
+| [04-scene](steps/phase-0/04-scene.md) | done | f0416f8 |
 | [05-dashboard](steps/phase-0/05-dashboard.md) | pending | |
 | [06-gate](steps/phase-0/06-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 04-scene — done (f0416f8)
+- What exists: glidepane-core scene.rs (Scene, NodeKind Group/Rect/Path/Text/Image, bind/update, take_damage → IRect), reactive.rs (Store, Signal, Tracker), anim.rs (Clock, Easing, Animator tween/spring_to, Spring presets); glidepane-render CpuRenderer (vello_cpu, regions, text/image caches), Fonts (parley)
+- Next step uses: `glidepane::demo` (dashboard, gauge, kitchen_sink, motion) as the pattern; `scene.bind(node, |t, n| ...)`, `an.tween/spring_to`, `r.render(&scene, &mut pm, &scene.take_damage(4))`
+- Run: `cargo run --release -p glidepane --example gauge_bench`
+- Measured (CI, 600 frames): dirty share 10.6%; frame 0.16 ms dirty vs 0.78 ms full (x86_64 EPYC 7763 and arm64 Neoverse-N2 alike) — results/2026-12-09-scene-gauge-*.json
+- Decision: D-010 (render regions, bindings), D-011 (dirty redraw single-threaded)
+- Open: GPU renderer not wired to the scene yet; text is re-shaped when its string changes (cached per node otherwise); runner CPU model varies between runs (D-006 holds per run only)
 
 ### 03-render-spike — done (e8117dd)
 - What exists: spikes/render-spike (dash.rs display list of the reference screen + Sim; text.rs parley shaping; cpu.rs vello_cpu; vgpu.rs vello_gpu/wgpu headless; femto.rs femtovg/EGL surfaceless; `compare`), measure.py, .github/workflows/render.yml (x86_64 + arm64)
@@ -29,10 +37,3 @@
 - Next step uses: `impl Renderer` per candidate; `assert_snapshot(name, &pixmap, Tolerance::CROSS_RENDERER)`; snapshots/ at root, GLIDEPANE_UPDATE_SNAPSHOTS=1 writes
 - Measured (CI ubuntu-24.04, Xeon 6975P-C, llvmpipe): Slint femtovg 1.84 ms median frame, 97 ms first frame, 135 MB; Flutter 13.6 ms, 190 ms, 277 MB (results/2026-12-09-baseline-ci.json)
 - Decision: D-006 (CI runner is the reference machine), D-007 (licence allowlist)
-
-### 01-landscape — done
-- What exists: docs/landscape.md (competitor matrix for points a–e with sources; crate limits), results/2026-12-09-landscape.json
-- Result: no competitor meets all five points; nobody documents scene dump, layout lints or matching GPU/CPU output
-- Next step uses: renderer candidates femtovg + vello_gpu (GPU), vello_cpu (CPU) for 03; winit has no KMS (own backend later)
-- Decision: D-005 (vello compute dropped for devices; tiny-skia dropped)
-- Open: vello_cpu arm64 speed unpublished → 03 measures on the arm64 runner; no scripts/check.sh yet (02 adds it)

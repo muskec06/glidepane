@@ -1,0 +1,43 @@
+{
+ "date": "2026-12-09",
+ "arch": "aarch64",
+ "cpu": "Neoverse-N2",
+ "runner": "GitHub Actions 1000009490",
+ "runs": [
+  {
+   "scene": "dashboard 800x480, moving gauge",
+   "frames": 600,
+   "threads": 0,
+   "avg_dirty_share": 0.106,
+   "avg_regions": 0.84,
+   "frame_dirty": {
+    "median_ms": 0.163,
+    "p99_ms": 0.201,
+    "max_ms": 0.292
+   },
+   "frame_full": {
+    "median_ms": 0.789,
+    "p99_ms": 0.824,
+    "max_ms": 0.878
+   }
+  },
+  {
+   "scene": "dashboard 800x480, moving gauge",
+   "frames": 600,
+   "threads": 3,
+   "avg_dirty_share": 0.106,
+   "avg_regions": 0.84,
+   "frame_dirty": {
+    "median_ms": 0.23,
+    "p99_ms": 0.288,
+    "max_ms": 0.387
+   },
+   "frame_full": {
+    "median_ms": 0.469,
+    "p99_ms": 0.545,
+    "max_ms": 0.609
+   }
+  }
+ ],
+ "source": "GitHub Actions run 48265698730 (render.yml, commit f0416f8)"
+}
