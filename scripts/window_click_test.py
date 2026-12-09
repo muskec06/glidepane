@@ -42,6 +42,8 @@ def main():
         seen = [None] * len(wants)
         end = time.monotonic() + timeout
         while None in seen and time.monotonic() < end:
+            if proc.poll() is not None and lines.empty():
+                raise SystemExit(f"dashboard exited with {proc.returncode}")
             try:
                 line = json.loads(lines.get(timeout=max(0.01, end - time.monotonic())))
             except queue.Empty:

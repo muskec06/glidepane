@@ -23,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q fonts-inter libegl1 libegl-mesa0 libgl1-mesa-dri libgles2 mesa-vulkan-drivers \
-            libvulkan1 libfontconfig-dev libxkbcommon-dev xvfb xdotool
+            libvulkan1 libfontconfig-dev libxkbcommon-dev libxkbcommon-x11-0 xvfb xdotool
       - name: Rust toolchain
         run: rustup update stable --no-self-update && rustup default stable
       - name: Build Slint dashboard (baseline)
