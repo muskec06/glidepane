@@ -12,6 +12,7 @@ publish.workspace = true
 [dependencies]
 glidepane-core.workspace = true
 glidepane-render.workspace = true
+glidepane-layout.workspace = true
 
 [features]
 gpu = ["glidepane-render/gpu"]

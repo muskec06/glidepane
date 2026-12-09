@@ -44,12 +44,56 @@ impl Fonts {
         Self::from_files(&paths, "Inter").map_err(|e| format!("{e} (apt install fonts-inter, or set GLIDEPANE_FONTS)"))
     }
 
-    pub fn layout(&mut self, s: &str, width: f64, size: f32, weight: f32, align: Align) -> Vec<GlyphRun> {
+    fn build(&mut self, s: &str, size: f32, weight: f32) -> parley::Layout<()> {
         let mut b = self.layout_cx.ranged_builder(&mut self.font_cx, s, 1.0, true);
         b.push_default(StyleProperty::FontFamily(parley::FontFamily::named(&self.family)));
         b.push_default(StyleProperty::FontSize(size));
         b.push_default(StyleProperty::FontWeight(FontWeight::new(weight)));
-        let mut layout = b.build(s);
+        b.build(s)
+    }
+
+    /// Size of a text: (width of the widest line, height, lines). With
+    /// `max_width` it wraps; with `max_lines` the height stops after that many lines.
+    pub fn measure(
+        &mut self,
+        s: &str,
+        max_width: Option<f32>,
+        size: f32,
+        weight: f32,
+        max_lines: Option<u32>,
+    ) -> (f32, f32, usize) {
+        let mut layout = self.build(s, size, weight);
+        layout.break_all_lines(max_width);
+        let n = layout.len();
+        let keep = max_lines.map_or(n, |m| (m as usize).min(n));
+        let height: f32 = layout.lines().take(keep).map(|l| l.metrics().line_height).sum();
+        let width = layout.lines().take(keep).map(|l| l.metrics().advance).fold(0.0f32, f32::max);
+        (width.ceil(), height.ceil(), n)
+    }
+
+    /// The text cut so that it fits in `max_lines` lines of `width`, ending
+    /// with an ellipsis when something was cut.
+    pub fn fit(&mut self, s: &str, width: f32, size: f32, weight: f32, max_lines: u32) -> String {
+        let fits = |f: &mut Self, t: &str| f.measure(t, Some(width), size, weight, None).2 <= max_lines as usize;
+        if fits(self, s) {
+            return s.to_string();
+        }
+        let chars: Vec<char> = s.chars().collect();
+        let (mut lo, mut hi) = (0usize, chars.len());
+        while lo < hi {
+            let mid = (lo + hi).div_ceil(2);
+            let cand: String = chars[..mid].iter().collect::<String>().trim_end().to_string() + "…";
+            if fits(self, &cand) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        chars[..lo].iter().collect::<String>().trim_end().to_string() + "…"
+    }
+
+    pub fn layout(&mut self, s: &str, width: f64, size: f32, weight: f32, align: Align) -> Vec<GlyphRun> {
+        let mut layout = self.build(s, size, weight);
         let al = match align {
             Align::Start => Alignment::Start,
             Align::Center => Alignment::Center,

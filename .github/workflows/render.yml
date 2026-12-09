@@ -44,6 +44,8 @@ jobs:
         run: python3 spikes/render-spike/dashboard_measure.py out out/png bench/slint-dash/target/release/slint-dash
       - name: UI language load time (phase-1/02)
         run: cargo run --release --locked -q -p glidepane-lang --example gp_check -- --bench 2000 examples/ui/dashboard.gp > out/gp-load.json
+      - name: Layout time (phase-1/03)
+        run: cargo run --release --locked -q -p glidepane --example layout_bench -- 2000 > out/layout.json
       - name: Phase 0 gate (phase-0/06)
         run: python3 scripts/gate_phase0.py --out out/gate-phase0.json
       - uses: actions/upload-artifact@v4

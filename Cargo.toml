@@ -15,6 +15,7 @@ publish = false
 [workspace.dependencies]
 glidepane-core = { path = "crates/glidepane-core" }
 glidepane-render = { path = "crates/glidepane-render" }
+glidepane-layout = { path = "crates/glidepane-layout" }
 png = "=0.18.1"
 
 [profile.release]

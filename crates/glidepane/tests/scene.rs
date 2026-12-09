@@ -78,7 +78,7 @@ fn dirty_regions_match_full_redraw() {
 fn reference_dashboard() {
     let mut st = Store::new();
     let sim = demo::Sim::default();
-    let (mut scene, sig) = demo::reference_dashboard(&mut st, &sim);
+    let (mut scene, sig) = demo::reference_dashboard(&mut st, &sim, &demo::shared_fonts().unwrap());
     let mut an = Animator::new();
     let mut last = sim.rpm();
     sig.apply(&mut st, &mut an, &sim, &mut last, 0.0);

@@ -25,7 +25,7 @@ fn draw(scene: &glidepane::core::scene::Scene) -> Pixmap {
 fn gpu_reference_dashboard_matches_cpu_snapshot() {
     let mut st = Store::new();
     let sim = demo::Sim::default();
-    let (mut scene, sig) = demo::reference_dashboard(&mut st, &sim);
+    let (mut scene, sig) = demo::reference_dashboard(&mut st, &sim, &demo::shared_fonts().unwrap());
     let mut last = sim.rpm();
     sig.apply(&mut st, &mut Animator::new(), &sim, &mut last, 0.0);
     scene.update(&st);

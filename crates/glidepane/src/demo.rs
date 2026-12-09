@@ -1,5 +1,5 @@
 //! Scenes used by tests, examples and measurements. Positions are explicit
-//! (no layout engine yet). The gauge is the reference dashboard's gauge.
+//! (the layout engine, glidepane-layout, is used from the UI language). The gauge is the reference dashboard's gauge.
 
 use glidepane_core::Color;
 use glidepane_core::kurbo::{Affine, Arc, BezPath, Point, Rect, RoundedRect, Shape, Vec2};
@@ -246,13 +246,16 @@ impl DashSignals {
     }
 }
 
-/// Width of a 26 px semibold Inter value string (no layout engine yet).
-fn value_width(s: &str) -> f64 {
-    s.chars().map(|c| if c.is_ascii_digit() { 15.6 } else { 6.8 }).sum()
+/// Fonts shared by scene bindings that measure text (the renderer has its own).
+pub type SharedFonts = std::rc::Rc<std::cell::RefCell<glidepane_render::Fonts>>;
+
+/// Loads Inter for measuring (see `glidepane_render::Fonts::inter`).
+pub fn shared_fonts() -> Result<SharedFonts, String> {
+    Ok(std::rc::Rc::new(std::cell::RefCell::new(glidepane_render::Fonts::inter()?)))
 }
 
 /// The full 800x480 reference screen of bench/ (Slint and Flutter versions).
-pub fn reference_dashboard(store: &mut Store, sim: &Sim) -> (Scene, DashSignals) {
+pub fn reference_dashboard(store: &mut Store, sim: &Sim, fonts: &SharedFonts) -> (Scene, DashSignals) {
     let mut s = Scene::new(800, 480, BG);
     let sig = DashSignals {
         shown: store.signal(sim.rpm()),
@@ -297,8 +300,10 @@ pub fn reference_dashboard(store: &mut Store, sim: &Sim) -> (Scene, DashSignals)
         let v = s.add(root, text("", x + 14.0, 96.0, w - 28.0, 26.0, 600.0, tone, Align::Start));
         s.bind(v, move |t, n| n.kind = text(t.get(value), x + 14.0, 96.0, w - 28.0, 26.0, 600.0, tone, Align::Start));
         let u = s.add(root, text(unit, x + 14.0, 108.0, 40.0, 13.0, 400.0, DIM, Align::Start));
+        let fonts = fonts.clone();
         s.bind(u, move |t, n| {
-            let ux = x + 14.0 + value_width(t.get(value)) + 5.0;
+            let vw = fonts.borrow_mut().measure(t.get(value), None, 26.0, 600.0, None).0 as f64;
+            let ux = x + 14.0 + vw + 5.0;
             n.kind = text(unit, ux, 108.0, 40.0, 13.0, 400.0, DIM, Align::Start);
         });
     }

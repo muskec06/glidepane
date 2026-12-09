@@ -40,7 +40,7 @@ impl Dash {
     fn new() -> Self {
         let mut st = Store::new();
         let sim = Sim::default();
-        let (mut scene, sig) = reference_dashboard(&mut st, &sim);
+        let (mut scene, sig) = reference_dashboard(&mut st, &sim, &glidepane::demo::shared_fonts().expect("fonts"));
         let mut an = Animator::new();
         let mut last = sim.rpm();
         sig.apply(&mut st, &mut an, &sim, &mut last, 0.0);
