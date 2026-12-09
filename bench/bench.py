@@ -114,7 +114,7 @@ def main():
             t1, c1 = time.time(), cpu_ticks(p.pid)
             r["cpu_percent_of_one_core"] = round((c1 - c0) / hz / (t1 - t0) * 100, 1)
             r["rss_mb"] = round(rss_kb(p.pid) / 1024, 1)
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", "800x480", "-i", DISPLAY,
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "0", "-video_size", "800x480", "-i", DISPLAY,
                             "-frames:v", "1", os.path.join(shots, name + ".png")])
             p.kill(); p.wait()
             # frame times reported by the app
