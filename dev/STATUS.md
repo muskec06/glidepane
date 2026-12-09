@@ -15,7 +15,7 @@
 | [06b-motion-effects](steps/phase-1/06-animation-effects.md) | done | 356eb21 |
 | [06c-page-transition](steps/phase-1/06-animation-effects.md) | done | ae9e0f9 |
 | [07a-animations-glidepane](steps/phase-1/07-reference-animations.md) | done | cf355f9 |
-| [07b-animations-slint](steps/phase-1/07-reference-animations.md) | done | COMMIT |
+| [07b-animations-slint](steps/phase-1/07-reference-animations.md) | done | 40546d2 |
 | [07c-animations-flutter-videos](steps/phase-1/07-reference-animations.md) | pending | |
 | [08-gate](steps/phase-1/08-gate.md) | pending | |
 
@@ -23,7 +23,7 @@
 
 ## Handoff notes (last 3)
 
-### 07b-animations-slint — done (COMMIT)
+### 07b-animations-slint — done (40546d2)
 - What exists: bench/animations/slint/ (ui/anims.slint, `slint-anims --screen NAME`, ANIM_SECONDS → raw frames); run.py now runs toolkits glidepane/slint/flutter with one rule (frames in [k·1500, k·1500+window], interval > 25 ms = drop), raw `runs` + `summary`; Glidepane frames carry an idle flag; bench.yml job `animations`
 - Next step uses: same CLI contract for Flutter (`--screen NAME`, `step` +1 every 1500 ms, ANIM_SECONDS → `{"mode":"anim","frames":[[t,render],...]}`), binary path in run.py TOOLKITS["flutter"]
 - Run: `xvfb-run -a python3 bench/animations/run.py --toolkits glidepane,slint`
