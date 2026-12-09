@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 1 — Engine (Phase 0 gate passed; user chose to continue, D-017)
-**Next step:** phase-1/06-animation-effects
+**Next step:** phase-1/06b-motion-effects
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -11,13 +11,22 @@
 | [04a-bindings-events](steps/phase-1/04-bindings-events.md) | done | 63b0cf7 |
 | [04b-window-input](steps/phase-1/04-bindings-events.md) | done | 1b5f29b |
 | [05-dashboard-gp](steps/phase-1/05-dashboard-gp.md) | done | 9c61643 |
-| [06-animation-effects](steps/phase-1/06-animation-effects.md) | pending | |
+| [06a-language-animation](steps/phase-1/06-animation-effects.md) | done | 4508b27 |
+| [06b-motion-effects](steps/phase-1/06-animation-effects.md) | pending | |
 | [07-reference-animations](steps/phase-1/07-reference-animations.md) | pending | |
 | [08-gate](steps/phase-1/08-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 06a-language-animation — done (4508b27)
+- What exists: ui/mod.rs `Anim` (flatten/same_shape/unflatten: every number of a value on its own Animator signal), `animated_props` (element `animate`), `group` (scene group: opacity/rotate/scale/origin/clip + presence), `Presence` + `presence_pass` (enter/leave fade/slide/scale, CSS ease-out); lexer `!`; examples/ui/motion.gp; tests ui.rs (numbers + snapshots motion_t0000/0100/0250/1000), gpu.rs (same snapshots on the GPU)
+- Next step uses: `Animator` (core) for keyframes/sequence/stagger; `Scene` group node for shadow/blur; motion.gp pattern for new snapshots
+- Run: `cargo test -p glidepane --test ui motion` (GPU: `--features gpu --test gpu`)
+- Measured (CI, gp_dashboard 600 frames): damage 17.0% (was 16.5%: gauge tone now animates 300 ms as written); `Ui::frame` median 0.029 / 0.043 ms, render 0.16 / 0.20 ms (x86_64 / arm64)
+- Decision: D-023 (06 split; animation of composite values per number)
+- Open: enter/leave do not play at build or for repeat items (repeat is static); a hidden element still takes layout space; snapshots not looked at (guarded by pixel checks)
 
 ### 05-dashboard-gp — done (9c61643)
 - What exists: examples/dashboard runs examples/ui/dashboard.gp in every mode (`--rust` = demo.rs, `--gp FILE`); gp.rs `Screen::from_args`, `Screen::advance(Option<now>)`; tests/ui.rs .gp = Rust within CROSS_RENDERER (1.0% px); bench.py glidepane-rust-* + `gp_vs_rust`; `count_gp_lines.py --files`
@@ -26,19 +35,3 @@
 - Measured (CI, gp/rust): window x86 first frame 20.7/19.2 ms (1.08), RSS 22.0/21.4 MB, CPU 3.3/3.0 % (1.10), frame 0.377/0.348 ms (1.08); GPU all ≤1.01; headless dirty frame 0.116/0.112 ms x86, 0.226/0.207 arm (1.09); code: .gp 89 + glue 110 = 199 vs Slint 408 lines (0.49x) (results/2026-12-09-dashboard-gp-vs-rust.json, -dashboard-code.json)
 - Decision: bench entries glidepane-cpu/-gpu now measure the .gp screen (same flags); the Rust screen stays as glidepane-rust-*
 - Open: CPU % ratio exactly at the 10% bound (0.3 points of one core); with window.rs + main.rs counted the ratio is 1.48x (no window library yet)
-
-### 04b-window-input — done (e152125, fixes 521f546, 1b5f29b)
-- What exists: examples/dashboard `--gp FILE` (gp.rs: `Screen::{Rust,Gp}`, `GpDash`, `apply_sim(&mut Ui, &Sim)`; window.rs maps CursorMoved/CursorLeft/left MouseInput to `Ui::pointer`); events printed as `{"event":..}`, `{"ready":true}` after the first frame; scripts/window_click_test.py (xdotool) in render.yml
-- Next step uses: `GpDash` / `apply_sim` to make the .gp screen the dashboard example's default (05); bench.py flags unchanged
-- Run: `xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_click_test.py`
-- Measured (CI, Xvfb): 6 checks pass on x86_64 and arm64; xdotool mouseup → event line median 2.5 / 2.1 ms incl. the xdotool process (results/2026-12-09-window-click.json)
-- Decision: a press starts only when the button goes down (dragging onto an element is not a press); .gp window code kept out of the phase-0 code count (1.87x Slint, was 2.03x when inline)
-- Open: no keyboard input yet; hover cursor shape not set; GPU window path not tested with clicks
-
-### 04a-bindings-events — done (63b0cf7)
-- What exists: crates/glidepane/src/ui (`Ui::load(path, screen, fonts)`, `set`, `get`, `on(event, FnMut(&mut Ui))`, `pointer(x, y, down)`, `take_events`, `frame(now_ms) -> damage`, `scene`; value.rs `Value`, `eval`, built-ins); tests/ui.rs (4, snapshot gp_dashboard); examples/gp_dashboard
-- Next step uses: `Ui::pointer` from winit CursorMoved/MouseInput, `Ui::frame` + damage in the window loop of examples/dashboard/window.rs
-- Run: `cargo run --release -p glidepane --example gp_dashboard -- --bench 600`
-- Measured (CI, 600 frames): damage .gp 16.5% vs Rust 18.6% (only the RPM text box differs: 230 vs 290 px); `Ui::frame` median 0.019 / 0.041 ms, render 0.11 / 0.19 ms (x86_64 / arm64); last frame = full redraw, 1.4% px vs Rust (results/2026-12-09-gp-dashboard.json)
-- Decision: D-022 (split 04a/04b, runtime from the AST, flat scene nodes)
-- Open: ±1% damage target missed by −2 points (smaller box, see above); `if` keeps layout space; colour/element `animate` instant (06); repeat over a changing list; image, group opacity/clip/rotate not drawn; unknown screen name gives an empty Ui; gp_dashboard.png not looked at (image budget), guarded by the px diff vs Rust

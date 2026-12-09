@@ -93,3 +93,19 @@
 - Measured (CI, 54 nodes, 2000 frames): per frame (4 texts change) p99 0.039 / 0.033 ms, max 0.10 / 0.09 ms; first full layout 0.23 / 0.22 ms median (x86_64 / arm64, results/2026-12-09-layout.json)
 - Decision: D-021 (layout design; the 0.2 ms target read per frame)
 - Open: reference_dashboard snapshot updated (unit text moved by measured width: 0.1% of pixels, only the three units); snapshots of this step were not looked at (image budget used), they are guarded by numeric box tests
+
+### 04b-window-input — done (e152125, fixes 521f546, 1b5f29b)
+- What exists: examples/dashboard `--gp FILE` (gp.rs: `Screen::{Rust,Gp}`, `GpDash`, `apply_sim(&mut Ui, &Sim)`; window.rs maps CursorMoved/CursorLeft/left MouseInput to `Ui::pointer`); events printed as `{"event":..}`, `{"ready":true}` after the first frame; scripts/window_click_test.py (xdotool) in render.yml
+- Next step uses: `GpDash` / `apply_sim` to make the .gp screen the dashboard example's default (05); bench.py flags unchanged
+- Run: `xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_click_test.py`
+- Measured (CI, Xvfb): 6 checks pass on x86_64 and arm64; xdotool mouseup → event line median 2.5 / 2.1 ms incl. the xdotool process (results/2026-12-09-window-click.json)
+- Decision: a press starts only when the button goes down (dragging onto an element is not a press); .gp window code kept out of the phase-0 code count (1.87x Slint, was 2.03x when inline)
+- Open: no keyboard input yet; hover cursor shape not set; GPU window path not tested with clicks
+
+### 04a-bindings-events — done (63b0cf7)
+- What exists: crates/glidepane/src/ui (`Ui::load(path, screen, fonts)`, `set`, `get`, `on(event, FnMut(&mut Ui))`, `pointer(x, y, down)`, `take_events`, `frame(now_ms) -> damage`, `scene`; value.rs `Value`, `eval`, built-ins); tests/ui.rs (4, snapshot gp_dashboard); examples/gp_dashboard
+- Next step uses: `Ui::pointer` from winit CursorMoved/MouseInput, `Ui::frame` + damage in the window loop of examples/dashboard/window.rs
+- Run: `cargo run --release -p glidepane --example gp_dashboard -- --bench 600`
+- Measured (CI, 600 frames): damage .gp 16.5% vs Rust 18.6% (only the RPM text box differs: 230 vs 290 px); `Ui::frame` median 0.019 / 0.041 ms, render 0.11 / 0.19 ms (x86_64 / arm64); last frame = full redraw, 1.4% px vs Rust (results/2026-12-09-gp-dashboard.json)
+- Decision: D-022 (split 04a/04b, runtime from the AST, flat scene nodes)
+- Open: ±1% damage target missed by −2 points (smaller box, see above); `if` keeps layout space; colour/element `animate` instant (06); repeat over a changing list; image, group opacity/clip/rotate not drawn; unknown screen name gives an empty Ui; gp_dashboard.png not looked at (image budget), guarded by the px diff vs Rust
