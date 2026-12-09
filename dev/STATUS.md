@@ -26,7 +26,7 @@
 - What exists: bench/animations/README.md (spec of 10 animations, `in step: int` +1 every 1500 ms), glidepane.gp (10 screens), run.py (Xvfb runs, wait4 CPU/RSS, frame dumps); dashboard example `--gp F --screen NAME`, `--png --at MS`, `ANIM_SECONDS` (gp.rs `Recorder`); tests/animations.rs + snapshots/refanim_*
 - Next step uses: same spec/README for Slint and Flutter apps; run.py output shape (`animations.<name>.{render_median_ms, interval_p99_ms, dropped, cpu_percent, peak_rss_mb}`); frames out/anim/<name>_tNNNN.png
 - Run: `xvfb-run -a python3 bench/animations/run.py --runs 3 --frames /tmp/anim`
-- Measured: local container, Xvfb, 1 run x 5 s: 0 dropped frames in all 10; render median 0.09–1.49 ms; interval p99 ≤ 18.2 ms; CPU 0.9–2.3 %; RSS 19–21 MB (CI numbers in the render artifact)
+- Measured: CI Xvfb, 3 runs x 9 s, x86_64 and aarch64 (results/2026-12-09-animations-glidepane.json): 0 dropped frames in all 10; render median 0.05–1.23 ms; interval p99 ≤ 17.8 ms; CPU 0.5–2.1 %; peak RSS 17–21.5 MB
 - Decision: D-026 (07 split; cascade uses 8 literal durations because v0 durations must be literal)
 - Open: phase-0 code count now 1.83x Slint (limit 2x)
 
