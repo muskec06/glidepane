@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""phase-1/07: run the ten reference animations and measure them. Run under Xvfb:
+"""phase-1/07: run the ten reference animations in each toolkit and measure
+them the same way. Run under Xvfb:
 
     xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py [--runs N] [--seconds S]
-        [--bin PATH] [--out FILE] [--frames DIR]
+        [--toolkits glidepane,slint,flutter] [--out FILE] [--frames DIR]
 
-Each animation runs in its own window process for S seconds (default 9: six
-steps). The program reports frame time ("render": scene draw into the window
-buffer), frame interval and dropped frames (interval > 25 ms while
-something moves); CPU % of one core and peak RSS come from the OS (wait4) and
-include start-up. With --frames, headless frame dumps at fixed times after
-the first step (1500 ms) are written to DIR. Prints one JSON document.
+Every app takes `--screen NAME`, increments `step` every 1500 ms from its
+start and, with ANIM_SECONDS set, prints one JSON line with every frame it drew
+as [ms since start, render ms(, 1 if nothing changed before it)] before it exits. This script applies one rule to
+all toolkits: a frame is "while moving" if it falls in [k*1500, k*1500 + D] for
+a step k, D being the animation's timing from README.md; the interval between
+two consecutive frames inside the same window is a frame interval, and one
+above 25 ms is a dropped frame. "render" is each toolkit's own draw time and is
+not the same quantity everywhere (see RENDER_NOTE). CPU % of one core and peak
+RSS come from the OS (wait4) and include start-up. A toolkit whose binary is
+missing is reported as not built. With --frames, Glidepane writes headless
+frame dumps at fixed times after the first step to DIR. Prints one JSON document.
 """
 import json
 import os
@@ -20,85 +26,133 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-GP = ROOT / "bench/animations/glidepane.gp"
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+GP = HERE / "glidepane.gp"
 SCREENS = ["Gauge", "List", "Page", "Card", "Spring", "Cascade", "Ring", "Toast", "Chart", "Theme"]
-# ms after the first step (1500 ms): start, early, middle, end of the longest timings
-DUMP_AT = [0, 100, 250, 500, 1000]
+# Motion window after each step (ms): the timing in README.md; springs get
+# their settling time.
+WINDOW_MS = {"Gauge": 800, "List": 300, "Page": 400, "Card": 600, "Spring": 1000, "Cascade": 620,
+             "Ring": 1000, "Toast": 250, "Chart": 400, "Theme": 300}
+STEP_MS = 1500
+DROPPED_MS = 25.0
+DUMP_AT = [0, 100, 250, 500, 1000]  # ms after the first step
+TOOLKITS = {
+    "glidepane": {"bin": ROOT / "target/release/examples/dashboard", "args": ["--gp", str(GP)], "env": {}},
+    "slint": {"bin": HERE / "slint/target/release/slint-anims", "args": [], "env": {"SLINT_BACKEND": "winit-femtovg"}},
+    "flutter": {"bin": HERE / "flutter/build/linux/x64/release/bundle/flutter_anims", "args": [], "env": {}},
+}
+RENDER_NOTE = {
+    "glidepane": "CPU draw of the damaged regions into the window buffer (vello_cpu), without present",
+    "slint": "rendering notifier BeforeRendering -> AfterRendering (femtovg on GL; Mesa llvmpipe under Xvfb)",
+    "flutter": "FrameTiming build + raster duration (Impeller/Skia on GL; Mesa llvmpipe under Xvfb)",
+}
 
 
 def arg(name, default):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 
 
-def run_window(binary, screen, seconds):
-    env = dict(os.environ, ANIM_SECONDS=str(seconds))
+def run_measured(tk, screen, seconds):
+    """Runs one window and returns its frames plus CPU and RSS from wait4."""
+    cfg = TOOLKITS[tk]
+    env = dict(os.environ, ANIM_SECONDS=str(seconds), **cfg["env"])
     t0 = time.monotonic()
-    proc = subprocess.Popen(
-        [binary, "--gp", str(GP), "--screen", screen], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env
-    )
+    proc = subprocess.Popen([str(cfg["bin"]), *cfg["args"], "--screen", screen],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     out = proc.stdout.read().decode()
     err = proc.stderr.read().decode()
     _, status, ru = os.wait4(proc.pid, 0)
     wall = time.monotonic() - t0
-    proc.returncode = os.waitstatus_to_exitcode(status)
+    code = os.waitstatus_to_exitcode(status)
     line = next((l for l in out.splitlines() if '"mode":"anim"' in l), None)
-    if proc.returncode != 0 or line is None:
-        raise RuntimeError(f"{screen}: exit {proc.returncode}\n{out[-1000:]}\n{err[-1000:]}")
-    r = json.loads(line)
-    r["cpu_percent"] = round(100.0 * (ru.ru_utime + ru.ru_stime) / wall, 1)
-    r["peak_rss_mb"] = round(ru.ru_maxrss / 1024.0, 1)  # Linux: KiB
-    return r
+    if code != 0 or line is None:
+        raise RuntimeError(f"{tk} {screen}: exit {code}\n{out[-500:]}\n{err[-1000:]}")
+    frames = json.loads(line)["frames"]
+    return frames, round(100.0 * (ru.ru_utime + ru.ru_stime) / wall, 1), round(ru.ru_maxrss / 1024.0, 1)
 
 
-def dump_frames(binary, screen, out_dir):
+def analyse(frames, screen, seconds):
+    """The common rule: intervals and render times inside the motion windows."""
+    win = WINDOW_MS[screen]
+    by_step = {}
+    for f in frames:
+        t = f[0]
+        k = int(t // STEP_MS)
+        if k >= 1 and t - k * STEP_MS <= win and t <= seconds * 1000:
+            by_step.setdefault(k, []).append(f)
+    intervals, render = [], []
+    for fs in by_step.values():
+        render += [f[1] for f in fs]
+        # a third field set to 1 means the toolkit had nothing to draw before
+        # this frame (Glidepane skips ticks without damage): not a drop
+        intervals += [b[0] - a[0] for a, b in zip(fs, fs[1:]) if not (len(b) > 2 and b[2])]
+    return intervals, render
+
+
+def pct(v, q):
+    v = sorted(v)
+    return round(v[round((len(v) - 1) * q)], 3) if v else None
+
+
+def dump_frames(screen, out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
+    cfg = TOOLKITS["glidepane"]
     for ms in DUMP_AT:
         png = out_dir / f"{screen.lower()}_t{ms:04d}.png"
-        subprocess.run(
-            [binary, "--gp", str(GP), "--screen", screen, "--png", str(png), "--at", str(1500 + ms)],
-            check=True,
-            capture_output=True,
-            timeout=60,
-        )
-
-
-def summary(runs):
-    med = lambda k: round(statistics.median(r[k] for r in runs), 3)
-    return {
-        "runs": len(runs),
-        "render_median_ms": round(statistics.median(r["render"]["median_ms"] for r in runs), 3),
-        "render_p99_ms": round(max(r["render"]["p99_ms"] for r in runs), 3),
-        "interval_median_ms": round(statistics.median(r["interval"]["median_ms"] for r in runs), 3),
-        "interval_p99_ms": round(max(r["interval"]["p99_ms"] for r in runs), 3),
-        "moving_frames": sum(r["moving_frames"] for r in runs),
-        "dropped": sum(r["dropped"] for r in runs),
-        "cpu_percent": med("cpu_percent"),
-        "peak_rss_mb": med("peak_rss_mb"),
-    }
+        subprocess.run([str(cfg["bin"]), *cfg["args"], "--screen", screen, "--png", str(png),
+                        "--at", str(STEP_MS + ms)], check=True, capture_output=True, timeout=60)
 
 
 def main():
-    binary = arg("--bin", str(ROOT / "target/release/examples/dashboard"))
     runs, seconds = int(arg("--runs", "1")), float(arg("--seconds", "9"))
-    frames = arg("--frames", None)
+    frames_dir = arg("--frames", None)
+    wanted = arg("--toolkits", ",".join(TOOLKITS)).split(",")
     result = {
-        "toolkit": "glidepane",
-        "renderer": "cpu (vello_cpu) into a softbuffer window",
+        "step": "phase-1/07",
         "display": "Xvfb" if "DISPLAY" in os.environ else "none",
         "machine": f"{platform.machine()}, {os.cpu_count()} cpus",
         "seconds": seconds,
-        "step_ms": 1500,
-        "dropped_over_ms": 25,
-        "note": "cpu_percent and peak_rss_mb include start-up; render is the CPU draw, without present",
-        "animations": {},
+        "step_ms": STEP_MS,
+        "window_ms": WINDOW_MS,
+        "dropped_over_ms": DROPPED_MS,
+        "rule": "intervals between consecutive frames inside [k*step, k*step + window]; same for every toolkit",
+        "render_note": {tk: RENDER_NOTE[tk] for tk in wanted},
+        "note": "cpu_percent and peak_rss_mb include start-up",
+        "not_built": [],
+        "runs": [],
+        "summary": {},
     }
-    for screen in SCREENS:
-        raw = [run_window(binary, screen, seconds) for _ in range(runs)]
-        result["animations"][screen.lower()] = summary(raw)
-        if frames:
-            dump_frames(binary, screen, Path(frames))
-    result["dropped_total"] = sum(a["dropped"] for a in result["animations"].values())
+    for tk in wanted:
+        if not TOOLKITS[tk]["bin"].exists():
+            result["not_built"].append(tk)
+            continue
+        summary = result["summary"].setdefault(tk, {})
+        for screen in SCREENS:
+            ints, rends, cpus, rss, moving = [], [], [], [], 0
+            for n in range(runs):
+                frames, cpu, peak = run_measured(tk, screen, seconds)
+                i, r = analyse(frames, screen, seconds)
+                result["runs"].append({
+                    "toolkit": tk, "animation": screen.lower(), "run": n + 1, "frames": len(frames),
+                    "moving_frames": len(r), "dropped": sum(x > DROPPED_MS for x in i),
+                    "interval_median_ms": pct(i, 0.5), "interval_max_ms": pct(i, 1.0),
+                    "render_median_ms": pct(r, 0.5), "render_p99_ms": pct(r, 0.99),
+                    "cpu_percent": cpu, "peak_rss_mb": peak,
+                })
+                ints += i
+                rends += r
+                cpus.append(cpu)
+                rss.append(peak)
+                moving += len(r)
+            summary[screen.lower()] = {
+                "runs": runs, "moving_frames": moving, "dropped": sum(x > DROPPED_MS for x in ints),
+                "interval_median_ms": pct(ints, 0.5), "interval_p99_ms": pct(ints, 0.99),
+                "render_median_ms": pct(rends, 0.5), "render_p99_ms": pct(rends, 0.99),
+                "cpu_percent": statistics.median(cpus), "peak_rss_mb": statistics.median(rss),
+            }
+            if tk == "glidepane" and frames_dir:
+                dump_frames(screen, Path(frames_dir))
     json.dump(result, sys.stdout, indent=1)
     print()
 

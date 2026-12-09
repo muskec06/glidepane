@@ -24,3 +24,22 @@ accent #2fd6a3, warn #ffb547. Easing names are CSS ones.
 Measured per animation and toolkit (bench/animations/run.py): frame time,
 frame interval and dropped frames (interval > 25 ms while moving), CPU % of
 one core, RSS; Glidepane also writes frame dumps at fixed times.
+
+## Toolkits
+
+| Toolkit | App | Renderer in the measurement |
+| --- | --- | --- |
+| Glidepane | `glidepane.gp`, run by `examples/dashboard --gp glidepane.gp --screen NAME` | vello_cpu into a softbuffer window |
+| Slint 1.19 | `slint/` (`ui/anims.slint`) | femtovg on GL (Mesa llvmpipe under Xvfb): the software renderer has no rendering notifier, so its frames cannot be timed in a window |
+| Flutter | `flutter/` (phase-1/07c) | Flutter's own (GL, Mesa llvmpipe under Xvfb) |
+
+Slint has no spring animation: card uses `ease-out-back` 500 ms and spring
+uses `ease-out-elastic` 1000 ms, its closest built-in curves. Its `if` has no
+enter/leave animation, so the list's new row and the toast stay in the tree
+and animate opacity and y.
+
+`run.py` applies one rule to every toolkit (see its docstring): frames inside
+the motion window after each step, interval > 25 ms = dropped. A Glidepane
+tick with nothing to draw is skipped and not counted as a drop. The "render"
+column is each toolkit's own draw time and is not the same quantity across
+toolkits.

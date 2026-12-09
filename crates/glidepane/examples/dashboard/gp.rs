@@ -92,11 +92,16 @@ pub struct Recorder {
     pub last: Option<Instant>,
     /// No damage since the last frame: the next interval is not "while moving".
     pub idle: bool,
+    /// Every frame: (ms since start, render ms, 1 if a tick with nothing to
+    /// draw came before it); bench/animations/run.py applies the same rule to
+    /// every toolkit from these.
+    pub frames: Vec<(f64, f64, u8)>,
 }
 
 impl Recorder {
     fn frame(&mut self, render_ms: f64, screen: &str) -> bool {
         let now = Instant::now();
+        self.frames.push((now.duration_since(self.start).as_secs_f64() * 1e3, render_ms, self.idle as u8));
         if let (Some(last), false) = (self.last, self.idle) {
             self.interval.push(now.duration_since(last).as_secs_f64() * 1e3);
             self.render.push(render_ms);
@@ -113,9 +118,10 @@ impl Recorder {
             (crate::stats(&mut self.render.clone()), crate::stats(&mut self.interval.clone()))
         };
         println!(
-            "{{\"mode\":\"anim\",\"screen\":\"{screen}\",\"seconds\":{},\"moving_frames\":{},\"dropped\":{dropped},\"dropped_over_ms\":{DROPPED_MS},\"render\":{render},\"interval\":{interval}}}",
+            "{{\"mode\":\"anim\",\"screen\":\"{screen}\",\"seconds\":{},\"moving_frames\":{},\"dropped\":{dropped},\"dropped_over_ms\":{DROPPED_MS},\"render\":{render},\"interval\":{interval},\"frames\":[{}]}}",
             self.seconds,
-            self.interval.len()
+            self.interval.len(),
+            self.frames.iter().map(|(t, r, i)| format!("[{t:.3},{r:.3},{i}]")).collect::<Vec<_>>().join(",")
         );
         true
     }
@@ -134,16 +140,17 @@ impl GpDash {
         let sim = Sim::default();
         apply_sim(&mut ui, &sim);
         ui.frame(0.0);
+        let start = Instant::now();
         let rec = std::env::var("ANIM_SECONDS").ok().and_then(|v| v.parse().ok()).map(|seconds| Recorder {
-            start: Instant::now(),
+            start,
             seconds,
             render: vec![],
             interval: vec![],
             last: None,
             idle: true,
+            frames: vec![],
         });
         let screen = ui.current_screen().to_string();
-        let start = Instant::now();
         Ok(Self { ui, sim, start, next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false, screen, step: 0, rec })
     }
 

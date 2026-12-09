@@ -49,3 +49,25 @@ jobs:
           path: |
             baseline-ci.json
             shots
+  animations:
+    # phase-1/07: the ten reference animations per toolkit on one machine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages
+        run: bash scripts/setup.sh --bench
+      - name: Build Slint animations
+        run: cd bench/animations/slint && cargo build --release
+      - name: Build Glidepane dashboard
+        run: cargo build --release --locked -p glidepane --example dashboard
+      - name: Run animations (3 runs x 9 s each)
+        run: |
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 \
+            --toolkits glidepane,slint > animations-ci.json
+          python3 -c "import json; d = json.load(open('animations-ci.json')); print({t: sum(a['dropped'] for a in s.values()) for t, s in d['summary'].items()})"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: animations
+          path: animations-ci.json

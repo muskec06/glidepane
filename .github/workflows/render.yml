@@ -51,7 +51,7 @@ jobs:
           cargo build --release --locked -q -p glidepane --example dashboard
           xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_click_test.py --out out/window-click.json
       - name: Ten reference animations under Xvfb (phase-1/07)
-        run: xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 --frames out/anim > out/animations.json
+        run: xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 --toolkits glidepane --frames out/anim > out/animations.json
       - name: Layout time (phase-1/03)
         run: cargo run --release --locked -q -p glidepane --example layout_bench -- 2000 > out/layout.json
       - name: Phase 0 gate (phase-0/06)

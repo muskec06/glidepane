@@ -1,0 +1,190 @@
+// The ten reference animations of bench/animations/README.md in Slint.
+// Slint has no spring animation: card uses ease-out-back 500 ms, spring uses
+// ease-out-elastic 1000 ms (closest built-in curves; Glidepane and Flutter
+// run real springs). The `if` element has no enter/leave animation, so the
+// list's new row and the toast are always there and animate opacity / y.
+
+global C {
+    out property <color> bg: #0c0f14;
+    out property <color> panel: #151a22;
+    out property <color> line: #232a35;
+    out property <color> text: #e8ecf2;
+    out property <color> accent: #2fd6a3;
+}
+
+// An arc of the circle (cx, cy, r) from a0 to a1 degrees (screen angles, clockwise).
+component Arc inherits Path {
+    in property <float> cx;
+    in property <float> cy;
+    in property <float> r;
+    in property <float> a0;
+    in property <float> a1;
+    width: 800px;
+    height: 480px;
+    viewbox-width: 800;
+    viewbox-height: 480;
+    fill: transparent;
+    stroke-line-cap: round;
+    visible: a1 - a0 > 0.01;
+    MoveTo {
+        x: cx + r * cos(a0 * 1deg);
+        y: cy + r * sin(a0 * 1deg);
+    }
+    ArcTo {
+        x: cx + r * cos(a1 * 1deg);
+        y: cy + r * sin(a1 * 1deg);
+        radius-x: r;
+        radius-y: r;
+        large-arc: a1 - a0 > 180;
+        sweep: true;
+    }
+}
+
+component Gauge {
+    in property <int> step;
+    property <float> v: Math.mod(step, 2) == 1 ? 0.9 : 0.1;
+    animate v { duration: 800ms; easing: ease-in-out; }
+    Arc { cx: 400; cy: 240; r: 150; a0: 135; a1: 404.99; stroke: C.line; stroke-width: 20px; }
+    Arc { cx: 400; cy: 240; r: 150; a0: 135; a1: 135 + v * 270; stroke: C.accent; stroke-width: 20px; }
+}
+
+component List {
+    in property <int> step;
+    property <bool> odd: Math.mod(step, 2) == 1;
+    property <float> shift: odd ? 60 : 0;
+    animate shift { duration: 300ms; easing: ease-out; }
+    property <float> fresh: odd ? 1 : 0;
+    animate fresh { duration: 300ms; easing: ease-out; }
+    Rectangle {
+        x: 40px; y: (70 - 20 * (1 - fresh)) * 1px; width: 720px; height: 50px;
+        border-radius: 8px; background: C.accent; opacity: fresh;
+    }
+    for i in 6: Rectangle {
+        x: 40px; y: (70 + i * 60 + shift) * 1px; width: 720px; height: 50px;
+        border-radius: 8px; background: C.panel;
+    }
+}
+
+component Page {
+    in property <int> step;
+    property <float> px: Math.mod(step, 2) == 1 ? -800 : 0;
+    animate px { duration: 400ms; easing: ease-in-out; }
+    Rectangle { x: px * 1px; y: 0; width: 800px; height: 480px; background: C.panel; }
+    Rectangle { x: (px + 800) * 1px; y: 0; width: 800px; height: 480px; background: C.accent; }
+}
+
+component Card {
+    in property <int> step;
+    property <float> w: Math.mod(step, 2) == 1 ? 600 : 200;
+    property <float> h: Math.mod(step, 2) == 1 ? 320 : 120;
+    animate w, h { duration: 500ms; easing: ease-out-back; }
+    Rectangle {
+        x: 100px; y: 80px; width: w * 1px; height: h * 1px; border-radius: 16px;
+        background: C.panel; border-width: 1px; border-color: C.line;
+    }
+}
+
+component Spring {
+    in property <int> step;
+    property <float> px: Math.mod(step, 2) == 1 ? 640 : 100;
+    animate px { duration: 1000ms; easing: ease-out-elastic; }
+    Rectangle { x: px * 1px; y: 210px; width: 60px; height: 60px; border-radius: 30px; background: C.accent; }
+}
+
+component Cascade {
+    in property <int> step;
+    for i in 8: Rectangle {
+        property <float> a: Math.mod(root.step, 2) == 1 ? 1 : 0;
+        animate a { duration: 200ms + i * 60ms; easing: linear; }
+        x: (40 + i * 92) * 1px; y: 200px; width: 80px; height: 80px; border-radius: 12px;
+        background: C.accent.with-alpha(a);
+    }
+}
+
+component Ring {
+    in property <int> step;
+    property <float> p: Math.mod(step, 2) == 1 ? 1 : 0;
+    animate p { duration: 1000ms; easing: linear; }
+    Arc { cx: 400; cy: 240; r: 120; a0: 0; a1: 180; stroke: C.line; stroke-width: 16px; stroke-line-cap: butt; }
+    Arc { cx: 400; cy: 240; r: 120; a0: 180; a1: 360; stroke: C.line; stroke-width: 16px; stroke-line-cap: butt; }
+    // a full turn is two half arcs
+    Arc { cx: 400; cy: 240; r: 120; a0: 270; a1: 270 + min(p, 0.5) * 360; stroke: C.accent; stroke-width: 16px; }
+    Arc { cx: 400; cy: 240; r: 120; a0: 450; a1: 450 + max(p - 0.5, 0) * 360; stroke: C.accent; stroke-width: 16px; }
+}
+
+component Toast {
+    in property <int> step;
+    t := Rectangle {
+        x: 220px; y: 440px; width: 360px; height: 56px; border-radius: 12px; opacity: 0;
+        background: C.panel; border-width: 1px; border-color: C.line;
+        Text {
+            x: 20px; height: parent.height; vertical-alignment: center;
+            text: "Saved"; color: C.text; font-size: 16px; font-weight: 600;
+        }
+    }
+    states [
+        shown when Math.mod(step, 2) == 1: {
+            t.opacity: 1;
+            t.y: 400px;
+            in {
+                animate t.opacity, t.y { duration: 250ms; easing: ease-out; }
+            }
+            out {
+                animate t.opacity { duration: 200ms; easing: ease-out; }
+                // leave is a fade in place: y snaps back once it is invisible
+                animate t.y { delay: 200ms; duration: 0ms; }
+            }
+        }
+    ]
+}
+
+component Chart {
+    in property <int> step;
+    for i in 12: Rectangle {
+        property <float> bh: 20 + 300 * abs(sin((root.step * 37 + i * 53) * 1deg));
+        animate bh { duration: 400ms; easing: ease-in-out; }
+        x: (60 + i * 58) * 1px; y: (420 - bh) * 1px; width: 40px; height: bh * 1px;
+        border-radius: 4px; background: C.accent;
+    }
+}
+
+component Theme {
+    in property <int> step;
+    property <bool> light: Math.mod(step, 2) == 1;
+    Rectangle {
+        width: 800px; height: 480px;
+        background: light ? #f4f6fa : #0c0f14;
+        animate background { duration: 300ms; easing: linear; }
+        for i in 6: Rectangle {
+            x: (40 + Math.mod(i, 3) * 250) * 1px; y: (60 + floor(i / 3) * 190) * 1px;
+            width: 220px; height: 160px; border-radius: 14px;
+            background: light ? #ffffff : #151a22;
+            animate background { duration: 300ms; easing: linear; }
+            Text {
+                x: 20px; y: 20px; text: "Panel \{i + 1}"; font-size: 18px; font-weight: 600;
+                color: light ? #0c0f14 : #e8ecf2;
+                animate color { duration: 300ms; easing: linear; }
+            }
+        }
+    }
+}
+
+export component Anims inherits Window {
+    in property <int> step;
+    in property <int> screen;
+    width: 800px;
+    height: 480px;
+    title: "Slint animations";
+    background: C.bg;
+    default-font-family: "Inter";
+    if screen == 0: Gauge { step: root.step; }
+    if screen == 1: List { step: root.step; }
+    if screen == 2: Page { step: root.step; }
+    if screen == 3: Card { step: root.step; }
+    if screen == 4: Spring { step: root.step; }
+    if screen == 5: Cascade { step: root.step; }
+    if screen == 6: Ring { step: root.step; }
+    if screen == 7: Toast { step: root.step; }
+    if screen == 8: Chart { step: root.step; }
+    if screen == 9: Theme { step: root.step; }
+}
