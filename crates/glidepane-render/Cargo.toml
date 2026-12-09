@@ -1,0 +1,14 @@
+[package]
+name = "glidepane-render"
+description = "Glidepane renderer trait, pixmaps and snapshot testing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+glidepane-core.workspace = true
+png.workspace = true

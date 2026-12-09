@@ -1,0 +1,127 @@
+//! PNG snapshot tests with a tolerance.
+//!
+//! `assert_snapshot("name", &pixmap, Tolerance::EXACT)` compares against
+//! `snapshots/name.png` at the workspace root. Set `GLIDEPANE_UPDATE_SNAPSHOTS=1`
+//! to (re)write the reference. On failure the actual image and a difference
+//! image go to `target/snapshot-failures/`.
+
+use crate::Pixmap;
+use std::path::PathBuf;
+
+/// How different two images may be and still match.
+#[derive(Clone, Copy, Debug)]
+pub struct Tolerance {
+    /// Largest allowed difference of one channel of one pixel (0–255).
+    pub max_channel: u8,
+    /// Largest allowed share of pixels that differ at all (0.0–1.0).
+    pub max_differing: f64,
+}
+
+impl Tolerance {
+    pub const EXACT: Self = Self { max_channel: 0, max_differing: 0.0 };
+    /// For comparing two different renderers (CPU against GPU).
+    pub const CROSS_RENDERER: Self = Self { max_channel: 24, max_differing: 0.02 };
+}
+
+/// Result of comparing two images of the same size.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Diff {
+    pub max_channel: u8,
+    pub mean_channel: f64,
+    pub differing_pixels: usize,
+    pub total_pixels: usize,
+}
+
+impl Diff {
+    pub fn differing_share(&self) -> f64 {
+        if self.total_pixels == 0 { 0.0 } else { self.differing_pixels as f64 / self.total_pixels as f64 }
+    }
+
+    pub fn within(&self, t: Tolerance) -> bool {
+        self.max_channel <= t.max_channel && self.differing_share() <= t.max_differing
+    }
+}
+
+/// Compares two pixmaps; `None` if their sizes differ.
+pub fn compare(a: &Pixmap, b: &Pixmap) -> Option<(Diff, Pixmap)> {
+    if (a.width, a.height) != (b.width, b.height) {
+        return None;
+    }
+    let mut image = Pixmap::new(a.width, a.height);
+    let (mut max, mut sum, mut differing) = (0u8, 0u64, 0usize);
+    for ((pa, pb), out) in a.data.chunks(4).zip(b.data.chunks(4)).zip(image.data.chunks_mut(4)) {
+        let d = pa.iter().zip(pb).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
+        sum += pa.iter().zip(pb).map(|(x, y)| x.abs_diff(*y) as u64).sum::<u64>();
+        max = max.max(d);
+        if d > 0 {
+            differing += 1;
+            out.copy_from_slice(&[255, 0, 255, 255]);
+        } else {
+            out.copy_from_slice(&[pa[0] / 4, pa[1] / 4, pa[2] / 4, 255]);
+        }
+    }
+    let total = a.width as usize * a.height as usize;
+    let mean = if total == 0 { 0.0 } else { sum as f64 / (total * 4) as f64 };
+    Some((Diff { max_channel: max, mean_channel: mean, differing_pixels: differing, total_pixels: total }, image))
+}
+
+fn workspace_root() -> PathBuf {
+    // CARGO_MANIFEST_DIR of this crate is <root>/crates/glidepane-render.
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    root.canonicalize().unwrap_or(root)
+}
+
+/// Panics with a readable message if `actual` does not match the stored snapshot.
+pub fn assert_snapshot(name: &str, actual: &Pixmap, tolerance: Tolerance) {
+    assert!(
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
+        "snapshot name must be [A-Za-z0-9_-]+: {name:?}"
+    );
+    let root = workspace_root();
+    let path = root.join("snapshots").join(format!("{name}.png"));
+    let update = std::env::var_os("GLIDEPANE_UPDATE_SNAPSHOTS").is_some_and(|v| v == "1");
+    let encoded = actual.encode_png().expect("encode PNG");
+    if update || !path.exists() {
+        if !update {
+            panic!("missing snapshot {}; run with GLIDEPANE_UPDATE_SNAPSHOTS=1 to create it", path.display());
+        }
+        std::fs::create_dir_all(path.parent().unwrap()).expect("create snapshots/");
+        std::fs::write(&path, encoded).expect("write snapshot");
+        return;
+    }
+    let expected = Pixmap::decode_png(&std::fs::read(&path).expect("read snapshot")).expect("decode snapshot");
+    let fail_dir = root.join("target/snapshot-failures");
+    let fail = |msg: String, diff: Option<&Pixmap>| -> ! {
+        std::fs::create_dir_all(&fail_dir).ok();
+        std::fs::write(fail_dir.join(format!("{name}.actual.png")), &encoded).ok();
+        if let Some(d) = diff {
+            std::fs::write(fail_dir.join(format!("{name}.diff.png")), d.encode_png().unwrap_or_default()).ok();
+        }
+        panic!("snapshot {name}: {msg}; images in {}", fail_dir.display());
+    };
+    match compare(&expected, actual) {
+        None => fail(
+            format!("size {}x{} != stored {}x{}", actual.width, actual.height, expected.width, expected.height),
+            None,
+        ),
+        Some((diff, image)) if !diff.within(tolerance) => fail(format!("{diff:?} exceeds {tolerance:?}"), Some(&image)),
+        Some(_) => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compare_counts_differences() {
+        let a = Pixmap::new(2, 1);
+        let mut b = a.clone();
+        b.data[0] = 10;
+        let (d, _) = compare(&a, &b).unwrap();
+        assert_eq!((d.max_channel, d.differing_pixels), (10, 1));
+        assert!(!d.within(Tolerance::EXACT));
+        assert!(d.within(Tolerance { max_channel: 10, max_differing: 0.5 }));
+        assert!(compare(&a, &Pixmap::new(1, 1)).is_none());
+    }
+}

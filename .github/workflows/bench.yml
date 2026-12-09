@@ -1,0 +1,45 @@
+# Builds and runs the Slint/Flutter baseline (bench/) under Xvfb on the same
+# runner type every time, so later Glidepane numbers compare on one machine.
+name: bench
+on:
+  push:
+    branches: [main]
+    paths: ["bench/**", ".github/workflows/bench.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  FLUTTER_VERSION: 3.50.2
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages
+        run: bash scripts/setup.sh --bench
+      - name: Flutter SDK
+        run: |
+          curl -sSfL -o /tmp/flutter.tar.xz \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          tar -xf /tmp/flutter.tar.xz -C "$HOME"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build Slint dashboard
+        run: cd bench/slint-dash && cargo build --release
+      - name: Build Flutter dashboard
+        run: |
+          cd bench/flutter-dash
+          mkdir -p fonts
+          cp /usr/share/fonts/opentype/inter/Inter-{Regular,Medium,SemiBold,Bold}.otf fonts/
+          flutter --disable-analytics >/dev/null
+          flutter create --platforms=linux --project-name flutter_dash .
+          git checkout -- lib pubspec.yaml
+          flutter build linux --release
+      - name: Run baseline
+        run: python3 bench/bench.py "baseline-ci.json" shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline
+          path: |
+            baseline-ci.json
+            shots

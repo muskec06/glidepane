@@ -4,3 +4,4 @@ build/
 *.lock
 !Cargo.lock
 /tmp/
+__pycache__/

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kadran spike: the same dashboard in Slint and Flutter, measured under Xvfb.
+"""Baseline: the same dashboard in Slint and Flutter, measured under Xvfb.
 
 Software OpenGL (llvmpipe) on a cloud VM: no GPU. Numbers compare the two on
 this machine; they do not predict a Raspberry Pi.
@@ -118,7 +118,24 @@ def main():
             print(name, json.dumps(r))
     finally:
         xvfb.terminate()
-    json.dump(result, open(out_path, "w"), indent=1)
+    out = {"date": time.strftime("%Y-%m-%d"), "machine": machine(), "size_bytes": sizes(), "apps": result,
+           "warning": "Software OpenGL (llvmpipe) under Xvfb; compares the apps on this machine only."}
+    json.dump(out, open(out_path, "w"), indent=1)
+
+
+def machine():
+    cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "unknown")
+    return {"arch": os.uname().machine, "cpu": cpu, "cores": os.cpu_count(),
+            "ci": bool(os.environ.get("GITHUB_ACTIONS")), "runner": os.environ.get("RUNNER_NAME", "local")}
+
+
+def sizes():
+    def tree(path):
+        return sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(path) for f in fs)
+    slint = APPS["slint-femtovg"]["cmd"][0]
+    flutter = os.path.dirname(APPS["flutter"]["cmd"][0])
+    return {"slint_binary": os.path.getsize(slint) if os.path.exists(slint) else None,
+            "flutter_bundle_total": tree(flutter) if os.path.isdir(flutter) else None}
 
 
 if __name__ == "__main__":

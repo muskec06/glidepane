@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# The one check: fmt, clippy, tests, dependency licences, Python syntax.
+# Full log: /tmp/glidepane-check.log; the screen shows a summary.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+LOG=/tmp/glidepane-check.log
+: > "$LOG"
+fail=0
+run() {
+  local name=$1; shift
+  if "$@" >>"$LOG" 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fail=1; fi
+}
+run fmt      cargo fmt --all -- --check
+run clippy   cargo clippy --workspace --all-targets --locked -- -D warnings
+run test     cargo test --workspace --locked
+run licences python3 scripts/licences.py
+run python   python3 -m py_compile scripts/licences.py scripts/progress.py bench/bench.py
+if [ $fail -ne 0 ]; then
+  echo "--- failures (from $LOG) ---"
+  grep -E "^(error|warning)|FAILED|panicked|not permissive|^Diff in" "$LOG" | head -40
+  exit 1
+fi
+grep -E "^test result:" "$LOG" | awk '{p+=$4; f+=$6} END {print "tests: " p " passed, " f " failed"}'
+grep "^licences:" "$LOG"
