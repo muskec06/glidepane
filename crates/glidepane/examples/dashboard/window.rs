@@ -249,6 +249,9 @@ impl App {
         }
         self.render.push(render);
         self.frame.push(frame);
+        if self.dash.on_frame(render) {
+            el.exit();
+        }
         if self.bench_frames > 0 && self.render.len() == self.bench_frames + WARMUP {
             let name = match out {
                 Out::Cpu(c) => c.r.name(),

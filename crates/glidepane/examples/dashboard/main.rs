@@ -1,9 +1,9 @@
 //! The reference dashboard on Glidepane, with the measurement modes of
 //! bench/slint-dash:
 //!   dashboard [--gpu]                      window (see window.rs)
-//!   dashboard --png out.png [--gpu]
+//!   dashboard --png out.png [--at MS] [--gpu]
 //!   dashboard --bench N [--gpu] [--full]   headless, N frames at 60 Hz
-//! The screen is examples/ui/dashboard.gp; `--gp FILE` another `.gp` file,
+//! The screen is examples/ui/dashboard.gp; `--gp FILE [--screen NAME]` another,
 //! `--rust` the Rust-built one (demo.rs). `--gpu` needs `--features gpu`.
 //! Output: JSON lines on stdout.
 
@@ -56,7 +56,10 @@ fn run() -> Result<(), String> {
     let has = |f: &str| args.iter().any(|a| a == f);
     let val = |f: &str| args.iter().position(|a| a == f).and_then(|i| args.get(i + 1)).cloned();
     let gpu = has("--gpu");
-    let mut screen = gp::Screen::from_args(has("--rust"), val("--gp").as_deref())?;
+    let mut screen = gp::Screen::from_args(has("--rust"), val("--gp").as_deref(), val("--screen").as_deref())?;
+    if let Some(at) = val("--at") {
+        screen.seek(at.parse().map_err(|e| format!("--at: {e}"))?);
+    }
     if val("--png").is_none() && val("--bench").is_none() {
         return window::run(gpu, screen);
     }

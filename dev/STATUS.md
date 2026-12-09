@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 1 — Engine (Phase 0 gate passed; user chose to continue, D-017)
-**Next step:** phase-1/07-reference-animations
+**Next step:** phase-1/07b-reference-animations (Slint + Flutter versions, 30 runs, videos)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -14,12 +14,21 @@
 | [06a-language-animation](steps/phase-1/06-animation-effects.md) | done | 4508b27 |
 | [06b-motion-effects](steps/phase-1/06-animation-effects.md) | done | 356eb21 |
 | [06c-page-transition](steps/phase-1/06-animation-effects.md) | done | ae9e0f9 |
-| [07-reference-animations](steps/phase-1/07-reference-animations.md) | pending | |
+| [07a-animations-glidepane](steps/phase-1/07-reference-animations.md) | done | COMMIT |
+| [07b-animations-compare](steps/phase-1/07-reference-animations.md) | pending | |
 | [08-gate](steps/phase-1/08-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 07a-animations-glidepane — done (COMMIT)
+- What exists: bench/animations/README.md (spec of 10 animations, `in step: int` +1 every 1500 ms), glidepane.gp (10 screens), run.py (Xvfb runs, wait4 CPU/RSS, frame dumps); dashboard example `--gp F --screen NAME`, `--png --at MS`, `ANIM_SECONDS` (gp.rs `Recorder`); tests/animations.rs + snapshots/refanim_*
+- Next step uses: same spec/README for Slint and Flutter apps; run.py output shape (`animations.<name>.{render_median_ms, interval_p99_ms, dropped, cpu_percent, peak_rss_mb}`); frames out/anim/<name>_tNNNN.png
+- Run: `xvfb-run -a python3 bench/animations/run.py --runs 3 --frames /tmp/anim`
+- Measured: local container, Xvfb, 1 run x 5 s: 0 dropped frames in all 10; render median 0.09–1.49 ms; interval p99 ≤ 18.2 ms; CPU 0.9–2.3 %; RSS 19–21 MB (CI numbers in the render artifact)
+- Decision: D-026 (07 split; cascade uses 8 literal durations because v0 durations must be literal)
+- Open: phase-0 code count now 1.83x Slint (limit 2x)
 
 ### 06c-page-transition — done (ae9e0f9)
 - What exists: ui `ScreenState` (env, layout root, scene group with pos/alpha signals, own background), `Ui::show(name, Transition::{None,Fade,Slide,SlideBack})`, `current_screen()`; `set` writes every built screen; scene `to_pixels` overflow fix; examples/ui/pages.gp; tests motion.rs `page_transition_slide_and_fade`, gpu.rs

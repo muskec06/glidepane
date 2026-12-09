@@ -1,5 +1,9 @@
 //! The dashboard screen: examples/ui/dashboard.gp (default, phase-1/05) or
 //! another `.gp` file fed by the simulation, or the Rust-built one (`--rust`).
+//! `--screen NAME` picks a screen of the file; a screen that declares
+//! `in step: int` gets step + 1 every 1500 ms (bench/animations, phase-1/07).
+//! With `ANIM_SECONDS` set, the window records frames while something moves
+//! and prints one JSON line before it exits.
 //! Kept apart from window.rs and main.rs (phase-0 code count).
 
 use crate::window::Dash;
@@ -20,12 +24,29 @@ pub const DEFAULT_GP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../example
 
 impl Screen {
     /// `--rust`, `--gp FILE` or the default `.gp` dashboard.
-    pub fn from_args(rust: bool, gp: Option<&str>) -> Result<Screen, String> {
+    pub fn from_args(rust: bool, gp: Option<&str>, screen: Option<&str>) -> Result<Screen, String> {
         Ok(if rust {
             Screen::Rust(Box::new(Dash::new()))
         } else {
-            Screen::Gp(Box::new(GpDash::new(Path::new(gp.unwrap_or(DEFAULT_GP)))?))
+            Screen::Gp(Box::new(GpDash::new(Path::new(gp.unwrap_or(DEFAULT_GP)), screen)?))
         })
+    }
+
+    /// Advances from 0 to `at` ms in 60 Hz steps (headless frame dumps).
+    pub fn seek(&mut self, at: f64) {
+        let mut t = 0.0;
+        while t < at {
+            t = (t + 1000.0 / 60.0).min(at);
+            self.advance(Some(t));
+        }
+    }
+
+    /// Called by the window after each drawn frame; true: time to exit.
+    pub fn on_frame(&mut self, render_ms: f64) -> bool {
+        match self {
+            Screen::Gp(g) => g.rec.as_mut().is_some_and(|r| r.frame(render_ms, &g.screen)),
+            Screen::Rust(_) => false,
+        }
     }
 
     pub fn scene(&self) -> &Scene {
@@ -52,13 +73,59 @@ pub struct GpDash {
     pub next_step: f64,
     pub pointer: (f64, f64),
     pub down: bool,
+    pub screen: String,
+    pub step: i64,
+    pub rec: Option<Recorder>,
+}
+
+/// The step interval of bench/animations.
+pub const ANIM_STEP_MS: f64 = 1500.0;
+/// A frame interval above this while something moves counts as dropped.
+pub const DROPPED_MS: f64 = 25.0;
+
+/// Frame records of a window run (`ANIM_SECONDS`).
+pub struct Recorder {
+    pub start: Instant,
+    pub seconds: f64,
+    pub render: Vec<f64>,
+    pub interval: Vec<f64>,
+    pub last: Option<Instant>,
+    /// No damage since the last frame: the next interval is not "while moving".
+    pub idle: bool,
+}
+
+impl Recorder {
+    fn frame(&mut self, render_ms: f64, screen: &str) -> bool {
+        let now = Instant::now();
+        if let (Some(last), false) = (self.last, self.idle) {
+            self.interval.push(now.duration_since(last).as_secs_f64() * 1e3);
+            self.render.push(render_ms);
+        }
+        self.last = Some(now);
+        self.idle = false;
+        if now.duration_since(self.start).as_secs_f64() < self.seconds {
+            return false;
+        }
+        let dropped = self.interval.iter().filter(|&&i| i > DROPPED_MS).count();
+        let (render, interval) = if self.interval.is_empty() {
+            ("null".into(), "null".into())
+        } else {
+            (crate::stats(&mut self.render.clone()), crate::stats(&mut self.interval.clone()))
+        };
+        println!(
+            "{{\"mode\":\"anim\",\"screen\":\"{screen}\",\"seconds\":{},\"moving_frames\":{},\"dropped\":{dropped},\"dropped_over_ms\":{DROPPED_MS},\"render\":{render},\"interval\":{interval}}}",
+            self.seconds,
+            self.interval.len()
+        );
+        true
+    }
 }
 
 impl GpDash {
-    pub fn new(path: &Path) -> Result<Self, String> {
+    pub fn new(path: &Path, screen: Option<&str>) -> Result<Self, String> {
         let fonts = glidepane::demo::shared_fonts()?;
-        let mut ui =
-            Ui::load(path, None, fonts).map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
+        let mut ui = Ui::load(path, screen, fonts)
+            .map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
         ui.on("toggle", |ui| {
             let running = !ui.get("running").is_some_and(|v| v.truthy());
             ui.set("running", running);
@@ -67,7 +134,17 @@ impl GpDash {
         let sim = Sim::default();
         apply_sim(&mut ui, &sim);
         ui.frame(0.0);
-        Ok(Self { ui, sim, start: Instant::now(), next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false })
+        let rec = std::env::var("ANIM_SECONDS").ok().and_then(|v| v.parse().ok()).map(|seconds| Recorder {
+            start: Instant::now(),
+            seconds,
+            render: vec![],
+            interval: vec![],
+            last: None,
+            idle: true,
+        });
+        let screen = ui.current_screen().to_string();
+        let start = Instant::now();
+        Ok(Self { ui, sim, start, next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false, screen, step: 0, rec })
     }
 
     pub fn advance(&mut self, now: Option<f64>) -> Vec<IRect> {
@@ -77,7 +154,15 @@ impl GpDash {
             apply_sim(&mut self.ui, &self.sim);
             self.next_step += Sim::STEP_MS;
         }
-        self.ui.frame(now)
+        while (self.step + 1) as f64 * ANIM_STEP_MS <= now {
+            self.step += 1;
+            self.ui.set("step", self.step);
+        }
+        let damage = self.ui.frame(now);
+        if let (Some(r), true) = (self.rec.as_mut(), damage.is_empty()) {
+            r.idle = true;
+        }
+        damage
     }
 
     /// Sends the pointer state to the screen and prints emitted events.
