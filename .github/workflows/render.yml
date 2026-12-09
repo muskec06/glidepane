@@ -5,7 +5,7 @@ name: render
 on:
   push:
     branches: [main]
-    paths: ["spikes/**", "crates/**", "scripts/gate_phase0.py", ".github/workflows/render.yml"]
+    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", ".github/workflows/render.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,6 +42,8 @@ jobs:
         run: cargo test --release --locked -q -p glidepane --features gpu --test gpu
       - name: Dashboard on Glidepane (phase-0/05)
         run: python3 spikes/render-spike/dashboard_measure.py out out/png bench/slint-dash/target/release/slint-dash
+      - name: UI language load time (phase-1/02)
+        run: cargo run --release --locked -q -p glidepane-lang --example gp_check -- --bench 2000 examples/ui/dashboard.gp > out/gp-load.json
       - name: Phase 0 gate (phase-0/06)
         run: python3 scripts/gate_phase0.py --out out/gate-phase0.json
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,546 @@
+//! Loads a screen file and the files it `use`s, inside the allowed folders
+//! and the limits of docs/ui-language-v0.md §9, checks everything and expands
+//! each screen into a tree of elements (components inlined).
+
+use crate::ast::*;
+use crate::check::{ComponentSig, Ctx, child_span};
+use crate::error::{Error, Kind, Source, Span};
+use crate::parser::parse_file;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub file_bytes: u64,
+    pub files: usize,
+    pub elements: usize,
+    pub repeat: usize,
+    pub depth: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self { file_bytes: 1 << 20, files: 256, elements: 20_000, repeat: 10_000, depth: crate::parser::MAX_DEPTH }
+    }
+}
+
+pub struct Loader {
+    pub(crate) allowed: Vec<PathBuf>,
+    pub limits: Limits,
+}
+
+/// One element of an expanded screen.
+#[derive(Clone, Debug)]
+pub struct Node {
+    /// Index into `Program::files` of the file the node comes from.
+    pub file: usize,
+    pub kind: NodeKind,
+    /// The element's properties (from the component body, then the instance's).
+    pub props: Vec<Property>,
+    pub children: Vec<Node>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug)]
+pub enum NodeKind {
+    Element {
+        name: String,
+        arg: Option<Expr>,
+    },
+    /// The root of an inlined component: `params` are the instance's
+    /// parameter values; the component body is the node's only child.
+    Instance {
+        component: String,
+        params: Vec<Property>,
+        file_of_params: usize,
+    },
+    /// Children are repeated for each item; the count is a literal or an app list.
+    Repeat {
+        var: String,
+        over: Expr,
+    },
+    If {
+        cond: Expr,
+    },
+}
+
+pub struct Program {
+    pub files: Vec<File>,
+    /// Screens by name: (file index, expanded tree).
+    pub screens: Vec<(String, usize, Node)>,
+    /// Token names (equal in every theme).
+    pub tokens: Vec<String>,
+    /// Number of elements after expansion (a repeat over a list counts once).
+    pub elements: usize,
+}
+
+impl Program {
+    pub fn screen(&self, name: &str) -> Option<&Node> {
+        self.screens.iter().find(|s| s.0 == name).map(|s| &s.2)
+    }
+}
+
+impl Loader {
+    /// `allowed`: folders the loader may read (`use`, `image`). They must exist.
+    pub fn new(allowed: &[impl AsRef<Path>]) -> Result<Self, Error> {
+        let mut out = vec![];
+        for a in allowed {
+            let p = a.as_ref();
+            out.push(
+                p.canonicalize()
+                    .map_err(|e| Error::bare(Kind::File, &p.display().to_string(), format!("allowed folder: {e}")))?,
+            );
+        }
+        Ok(Self { allowed: out, limits: Limits::default() })
+    }
+
+    /// A loader that may read only the folder of `screen_file`.
+    pub fn for_file(screen_file: &Path) -> Result<Self, Error> {
+        let dir = screen_file.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        Self::new(&[dir])
+    }
+
+    fn check_path(&self, raw: &str, base_dir: &Path, src: &Arc<Source>, span: Span) -> Result<PathBuf, Error> {
+        if raw.contains("://") || raw.starts_with("//") {
+            return Err(Error::new(Kind::File, src, span, "URLs are not allowed").hint("use a file path"));
+        }
+        let joined = base_dir.join(raw);
+        let canon = joined
+            .canonicalize()
+            .map_err(|e| Error::new(Kind::File, src, span, format!("cannot open `{raw}`: {e}")))?;
+        if !self.allowed.iter().any(|a| canon.starts_with(a)) {
+            return Err(Error::new(Kind::File, src, span, format!("`{raw}` is outside the allowed folders"))
+                .hint("the app decides which folders a screen may read"));
+        }
+        Ok(canon)
+    }
+
+    fn read(&self, path: &Path, shown: &str, from: Option<(&Arc<Source>, Span)>) -> Result<Arc<Source>, Error> {
+        let fail = |kind: Kind, msg: String| match from {
+            Some((src, span)) => Error::new(kind, src, span, msg),
+            None => Error::bare(kind, shown, msg),
+        };
+        let meta = std::fs::metadata(path).map_err(|e| fail(Kind::File, format!("cannot open `{shown}`: {e}")))?;
+        if meta.len() > self.limits.file_bytes {
+            return Err(fail(Kind::Limit, format!("`{shown}` is larger than {} bytes", self.limits.file_bytes)));
+        }
+        let text =
+            std::fs::read_to_string(path).map_err(|e| fail(Kind::File, format!("cannot read `{shown}`: {e}")))?;
+        Ok(Source::new(shown, text))
+    }
+
+    /// Loads, checks and expands. Errors are all errors found (at least one).
+    pub fn load(&self, path: &Path) -> Result<Program, Vec<Error>> {
+        let shown = path.display().to_string();
+        let root =
+            path.canonicalize().map_err(|e| vec![Error::bare(Kind::File, &shown, format!("cannot open: {e}"))])?;
+        if !self.allowed.iter().any(|a| root.starts_with(a)) {
+            return Err(vec![Error::bare(Kind::File, &shown, "outside the allowed folders")]);
+        }
+        let src = self.read(&root, &shown, None).map_err(|e| vec![e])?;
+        let mut files = vec![parse_file(&src).map_err(|e| vec![e])?];
+        let mut dirs = vec![root.parent().map(Path::to_path_buf).unwrap_or_default()];
+        let mut seen: HashSet<PathBuf> = HashSet::from([root]);
+        let mut errors = vec![];
+        let mut i = 0;
+        while i < files.len() {
+            let uses = files[i].uses.clone();
+            let fsrc = files[i].source.clone();
+            for u in uses {
+                let p = match self.check_path(&u.path, &dirs[i], &fsrc, u.span) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        errors.push(e);
+                        continue;
+                    }
+                };
+                if !seen.insert(p.clone()) {
+                    continue;
+                }
+                if files.len() >= self.limits.files {
+                    errors.push(Error::new(
+                        Kind::Limit,
+                        &fsrc,
+                        u.span,
+                        format!("more than {} files", self.limits.files),
+                    ));
+                    break;
+                }
+                match self.read(&p, &u.path, Some((&fsrc, u.span))).and_then(|s| parse_file(&s)) {
+                    Ok(f) => {
+                        dirs.push(p.parent().map(Path::to_path_buf).unwrap_or_default());
+                        files.push(f);
+                    }
+                    Err(e) => errors.push(e),
+                }
+            }
+            i += 1;
+        }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+        self.check_program(files, &dirs)
+    }
+
+    /// Checks parsed files (the first is the root) and expands the screens.
+    pub fn check_program(&self, files: Vec<File>, dirs: &[PathBuf]) -> Result<Program, Vec<Error>> {
+        let mut errors = vec![];
+        // declarations
+        let mut comps: HashMap<String, (usize, usize)> = HashMap::new();
+        let mut names: HashMap<String, Span> = HashMap::new();
+        for (fi, f) in files.iter().enumerate() {
+            let decl_names = f
+                .themes
+                .iter()
+                .map(|t| &t.name)
+                .chain(f.components.iter().map(|c| &c.name))
+                .chain(f.screens.iter().map(|s| &s.name));
+            for n in decl_names {
+                if names.insert(n.text.clone(), n.span).is_some() {
+                    errors.push(Error::new(Kind::Duplicate, &f.source, n.span, format!("`{}` defined twice", n.text)));
+                }
+            }
+            for (ci, c) in f.components.iter().enumerate() {
+                comps.insert(c.name.text.clone(), (fi, ci));
+            }
+        }
+        // themes: same tokens everywhere
+        let mut tokens: Option<(Vec<String>, String)> = None;
+        for f in &files {
+            for t in &f.themes {
+                let mut set: Vec<String> = t.tokens.iter().map(|p| p.name.text.clone()).collect();
+                let mut dup = HashSet::new();
+                for p in &t.tokens {
+                    if !dup.insert(&p.name.text) {
+                        errors.push(Error::new(
+                            Kind::Duplicate,
+                            &f.source,
+                            p.name.span,
+                            format!("token `{}` defined twice", p.name.text),
+                        ));
+                    }
+                }
+                set.sort();
+                set.dedup();
+                match &tokens {
+                    None => tokens = Some((set, t.name.text.clone())),
+                    Some((first, first_name)) if *first != set => {
+                        let missing: Vec<&String> = first
+                            .iter()
+                            .filter(|x| !set.contains(x))
+                            .chain(set.iter().filter(|x| !first.contains(x)))
+                            .collect();
+                        errors.push(
+                            Error::new(
+                                Kind::Rule,
+                                &f.source,
+                                t.name.span,
+                                format!("theme `{}` and theme `{first_name}` define different tokens", t.name.text),
+                            )
+                            .hint(format!(
+                                "differs in: {}",
+                                missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+                            )),
+                        );
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let tokens = tokens.map(|t| t.0).unwrap_or_default();
+        let token_set: HashSet<String> = tokens.iter().cloned().collect();
+        let sigs: HashMap<String, ComponentSig> = comps
+            .iter()
+            .map(|(n, (fi, ci))| {
+                let c = &files[*fi].components[*ci];
+                (
+                    n.clone(),
+                    ComponentSig {
+                        params: c.params.iter().map(|p| p.name.text.clone()).collect(),
+                        base: c.base.text.clone(),
+                    },
+                )
+            })
+            .collect();
+        let mut ctx = Ctx { components: &sigs, tokens: &token_set, errors: vec![] };
+        for f in &files {
+            for c in &f.components {
+                ctx.component(&f.source, c);
+            }
+            for s in &f.screens {
+                ctx.screen(&f.source, s);
+            }
+        }
+        errors.append(&mut ctx.errors);
+        // images: inside the allowed folders
+        for (fi, f) in files.iter().enumerate() {
+            let mut check =
+                |b: &Block| self.images(b, &f.source, &dirs[fi.min(dirs.len().saturating_sub(1))], &mut errors);
+            f.components.iter().for_each(|c| check(&c.body));
+            f.screens.iter().for_each(|s| check(&s.body));
+        }
+        // component cycles
+        for (name, (fi, ci)) in &comps {
+            let c = &files[*fi].components[*ci];
+            let mut path = vec![name.clone()];
+            if let Some(cycle) = cycle(&files, &comps, &c.body, &mut path) {
+                errors.push(
+                    Error::new(Kind::Cycle, &files[*fi].source, c.name.span, format!("component `{name}` uses itself"))
+                        .hint(cycle.join(" → ")),
+                );
+            }
+        }
+        if !errors.is_empty() {
+            errors.sort_by_key(|e| (e.file().to_string(), e.span.start));
+            errors.dedup_by(|a, b| a.span == b.span && a.message == b.message && a.file() == b.file());
+            return Err(errors);
+        }
+        // expansion
+        let mut ex = Expander { files: &files, comps: &comps, limits: self.limits, count: 0, errors: vec![] };
+        let mut screens = vec![];
+        for (fi, f) in files.iter().enumerate() {
+            for s in &f.screens {
+                let mut root = Node {
+                    file: fi,
+                    kind: NodeKind::Element { name: "screen".into(), arg: None },
+                    props: vec![],
+                    children: vec![],
+                    span: s.name.span.to(s.body.span),
+                };
+                ex.count += 1;
+                ex.fill(&mut root, fi, &s.body, 1);
+                if depth(&root) > self.limits.depth {
+                    ex.errors.push(
+                        Error::new(
+                            Kind::Limit,
+                            &f.source,
+                            s.name.span,
+                            format!("nesting deeper than {} after expanding components", self.limits.depth),
+                        )
+                        .hint("flatten the screen or its components"),
+                    );
+                }
+                screens.push((s.name.text.clone(), fi, root));
+            }
+        }
+        if !ex.errors.is_empty() {
+            return Err(ex.errors);
+        }
+        let elements = ex.count;
+        Ok(Program { files, screens, tokens, elements })
+    }
+
+    fn images(&self, block: &Block, src: &Arc<Source>, dir: &Path, errors: &mut Vec<Error>) {
+        for item in &block.items {
+            if let Item::Child(c) = item {
+                match c {
+                    Child::Element { name, arg, block } => {
+                        if name.text == "image" {
+                            if let Some(a) = arg {
+                                match a.plain_str() {
+                                    Some(p) => {
+                                        if let Err(e) = self.check_path(p, dir, src, a.span) {
+                                            errors.push(e);
+                                        }
+                                    }
+                                    None => {
+                                        // a computed path is checked when it is opened (runtime)
+                                    }
+                                }
+                            }
+                        }
+                        self.images(block, src, dir, errors);
+                    }
+                    Child::Instance { block, .. } | Child::Repeat { block, .. } | Child::If { block, .. } => {
+                        self.images(block, src, dir, errors)
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn cycle(
+    files: &[File],
+    comps: &HashMap<String, (usize, usize)>,
+    block: &Block,
+    path: &mut Vec<String>,
+) -> Option<Vec<String>> {
+    for item in &block.items {
+        let Item::Child(c) = item else { continue };
+        let found = match c {
+            Child::Instance { name, block } => {
+                if path.contains(&name.text) {
+                    let mut p = path.clone();
+                    p.push(name.text.clone());
+                    return Some(p);
+                }
+                let mut r = None;
+                if let Some((fi, ci)) = comps.get(&name.text) {
+                    path.push(name.text.clone());
+                    r = cycle(files, comps, &files[*fi].components[*ci].body, path);
+                    path.pop();
+                }
+                r.or_else(|| cycle(files, comps, block, path))
+            }
+            Child::Element { block, .. } | Child::Repeat { block, .. } | Child::If { block, .. } => {
+                cycle(files, comps, block, path)
+            }
+        };
+        if found.is_some() {
+            return found;
+        }
+    }
+    None
+}
+
+struct Expander<'a> {
+    files: &'a [File],
+    comps: &'a HashMap<String, (usize, usize)>,
+    limits: Limits,
+    count: usize,
+    errors: Vec<Error>,
+}
+
+impl Expander<'_> {
+    /// Adds `block`'s properties and children to `node`. `mult`: how many
+    /// times this block exists (literal repeat counts multiply).
+    fn fill(&mut self, node: &mut Node, fi: usize, block: &Block, mult: usize) {
+        let src = self.files[fi].source.clone();
+        for item in &block.items {
+            match item {
+                Item::Property(p) => node.props.push(p.clone()),
+                Item::Child(c) => {
+                    if !self.errors.is_empty() {
+                        return;
+                    }
+                    let child = self.child(fi, c, mult, &src);
+                    if let Some(child) = child {
+                        node.children.push(child);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn bump(&mut self, src: &Arc<Source>, span: Span, mult: usize) -> bool {
+        self.count += mult;
+        if self.count > self.limits.elements {
+            self.errors.push(
+                Error::new(
+                    Kind::Limit,
+                    src,
+                    span,
+                    format!("more than {} elements after expansion", self.limits.elements),
+                )
+                .hint("components and literal repeat counts multiply"),
+            );
+            return false;
+        }
+        true
+    }
+
+    fn child(&mut self, fi: usize, c: &Child, mult: usize, src: &Arc<Source>) -> Option<Node> {
+        let span = child_span(c);
+        match c {
+            Child::Element { name, arg, block } => {
+                if !self.bump(src, span, mult) {
+                    return None;
+                }
+                let mut n = Node {
+                    file: fi,
+                    kind: NodeKind::Element { name: name.text.clone(), arg: arg.clone() },
+                    props: vec![],
+                    children: vec![],
+                    span,
+                };
+                self.fill(&mut n, fi, block, mult);
+                Some(n)
+            }
+            Child::Instance { name, block } => {
+                let (cfi, ci) = *self.comps.get(&name.text)?;
+                let comp = &self.files[cfi].components[ci];
+                let mut body = Node {
+                    file: cfi,
+                    kind: NodeKind::Element { name: comp.base.text.clone(), arg: None },
+                    props: vec![],
+                    children: vec![],
+                    span: comp.name.span.to(comp.body.span),
+                };
+                if !self.bump(src, span, mult) {
+                    return None;
+                }
+                self.fill(&mut body, cfi, &comp.body.clone(), mult);
+                // instance properties that are not parameters override the base element's
+                let params: HashSet<&str> = comp.params.iter().map(|p| p.name.text.as_str()).collect();
+                let mut values = vec![];
+                for item in &block.items {
+                    if let Item::Property(p) = item {
+                        if params.contains(p.name.text.as_str()) {
+                            values.push(p.clone());
+                        } else {
+                            body.props.retain(|q| q.name.text != p.name.text);
+                            body.props.push(p.clone());
+                        }
+                    }
+                }
+                Some(Node {
+                    file: fi,
+                    kind: NodeKind::Instance { component: name.text.clone(), params: values, file_of_params: fi },
+                    props: vec![],
+                    children: vec![body],
+                    span,
+                })
+            }
+            Child::Repeat { var, over, block, .. } => {
+                let times = match &over.kind {
+                    ExprKind::Number(v, _) => {
+                        if *v < 0.0 || v.fract() != 0.0 {
+                            self.errors.push(Error::new(
+                                Kind::Rule,
+                                src,
+                                over.span,
+                                "repeat count must be a whole number",
+                            ));
+                            return None;
+                        }
+                        if *v as usize > self.limits.repeat {
+                            self.errors.push(Error::new(
+                                Kind::Limit,
+                                src,
+                                over.span,
+                                format!("repeat count above {}", self.limits.repeat),
+                            ));
+                            return None;
+                        }
+                        (*v as usize).max(1)
+                    }
+                    ExprKind::List(items) => items.len().max(1),
+                    _ => 1, // an app list: capped at run time
+                };
+                let mut n = Node {
+                    file: fi,
+                    kind: NodeKind::Repeat { var: var.text.clone(), over: over.clone() },
+                    props: vec![],
+                    children: vec![],
+                    span,
+                };
+                self.fill(&mut n, fi, block, mult.saturating_mul(times));
+                Some(n)
+            }
+            Child::If { cond, block, .. } => {
+                let mut n =
+                    Node { file: fi, kind: NodeKind::If { cond: cond.clone() }, props: vec![], children: vec![], span };
+                self.fill(&mut n, fi, block, mult);
+                Some(n)
+            }
+        }
+    }
+}
+
+/// Depth of an expanded tree (screen = 1).
+pub fn depth(n: &Node) -> usize {
+    1 + n.children.iter().map(depth).max().unwrap_or(0)
+}

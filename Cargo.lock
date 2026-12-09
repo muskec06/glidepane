@@ -844,6 +844,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "glidepane-lang"
+version = "0.0.0"
+
+[[package]]
 name = "glidepane-render"
 version = "0.0.0"
 dependencies = [

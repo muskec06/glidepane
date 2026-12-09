@@ -107,7 +107,7 @@ screen Dashboard {
   out selected: int = 0         // set by the screen, read by the app
   prop shown: float = rpm       // local; follows rpm
   event toggle, recipe          // events the screen may send
-  ...
+  // elements of the screen follow
 }
 ```
 
@@ -137,8 +137,8 @@ rect { on click: { selected = 2; emit select } }
 prop shown: float = value
 animate shown: 1000ms ease-in-out      // a tween on every change
 animate fill: 120ms
-animate x: spring(snappy)              // snappy, bouncy, smooth, or spring(stiffness, damping)
-if open { card { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
+animate at: spring(snappy)             // snappy, bouncy, smooth, or spring(stiffness, damping)
+if open { rect { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
 ```
 
 - `animate prop: timing` makes every change of `prop` a transition.
