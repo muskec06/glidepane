@@ -11,7 +11,7 @@
 | [04-scene](steps/phase-0/04-scene.md) | done | f0416f8 |
 | [05a-dashboard](steps/phase-0/05-dashboard.md) | done | 99c4f0e |
 | [05b-dashboard-window](steps/phase-0/05-dashboard.md) | done | bf7b6aa |
-| [06-gate](steps/phase-0/06-gate.md) | done, waiting for the user's decision | GATE_HASH |
+| [06-gate](steps/phase-0/06-gate.md) | done, waiting for the user's decision | 4bf5c64 |
 
 **Phase 1 — Engine (prepared, starts after the decision)**
 
@@ -30,7 +30,7 @@
 
 ## Handoff notes (last 3)
 
-### 06-gate — done, waiting for the user's decision (GATE_HASH)
+### 06-gate — done, waiting for the user's decision (4bf5c64)
 - What exists: scripts/gate_phase0.py (runs CPU/GPU dashboard snapshot tests, reads results, prints §7 targets and §10 kill criteria; `--no-tests`, `--out`), step in render.yml; dev/reports/2026-12-09-phase-0-final.md (+ img/); dev/steps/phase-1/01..08
 - Next step uses: dev/steps/phase-1/01-language-design.md (design doc first, STOP for syntax and extension review)
 - Run: `python3 scripts/gate_phase0.py`
