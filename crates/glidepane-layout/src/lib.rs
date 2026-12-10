@@ -68,6 +68,8 @@ pub struct Style {
     pub align: (Al, Al),
     /// Grid child: column, row (0-based), columns, rows spanned.
     pub cell: Option<(u16, u16, u16, u16)>,
+    /// Out of the layout (a false `if`): no space, no box.
+    pub gone: bool,
 }
 
 impl Default for Style {
@@ -81,6 +83,7 @@ impl Default for Style {
             padding: [0.0; 4],
             align: (Al::Start, Al::Fill),
             cell: None,
+            gone: false,
         }
     }
 }
@@ -314,6 +317,9 @@ fn taffy_style(kind: &Kind, s: &Style, parent: Option<&Kind>) -> taffy::Style {
             t.grid_template_columns = vec![repeat(RepetitionCount::Count((*columns).max(1)), vec![fr(1.0)])];
             t.grid_auto_rows = vec![auto()];
         }
+    }
+    if s.gone {
+        t.display = Display::None;
     }
     match parent {
         Some(p @ (Kind::Row | Kind::Column)) => {

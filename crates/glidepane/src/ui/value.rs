@@ -29,6 +29,44 @@ pub enum Value {
     Frame([f64; 4]),
     /// Named fields: the `event` of a handler (`event.x`, `event.value`).
     Record(Rc<Vec<(String, Value)>>),
+    /// Item `i` of a repeat over a changing list, read when used (only as a
+    /// local of the repeat's scopes).
+    Item(Rc<ItemRef>),
+}
+
+/// The list expression of a repeat, its scope and an index.
+pub struct ItemRef {
+    pub over: Expr,
+    pub scope: Rc<Scope>,
+    pub i: usize,
+}
+
+impl PartialEq for ItemRef {
+    fn eq(&self, o: &Self) -> bool {
+        Rc::ptr_eq(&self.scope, &o.scope) && self.i == o.i
+    }
+}
+
+impl std::fmt::Debug for ItemRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "item {}", self.i)
+    }
+}
+
+/// Item `i` of `over` (a list, or a count: then `i` itself).
+pub fn item_of(over: &Value, i: usize) -> Value {
+    match over {
+        Value::List(l) => l.get(i).cloned().unwrap_or_default(),
+        _ => Value::Num(i as f64),
+    }
+}
+
+/// How many items a repeat over `over` has.
+pub fn count_of(over: &Value) -> usize {
+    match over {
+        Value::List(l) => l.len(),
+        v => v.num().max(0.0) as usize,
+    }
 }
 
 impl Value {
@@ -168,6 +206,8 @@ pub struct Env {
     pub hovered: Signal<Value>,
     /// Keyboard focus is on this instance's focusable element.
     pub focused: Signal<Value>,
+    /// Frame time in ms, for `loop(..)`.
+    pub clock: Signal<Value>,
     pub tokens: Rc<HashMap<String, Value>>,
     /// Events the owner declared.
     pub events: Vec<String>,
@@ -235,6 +275,10 @@ pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
             let b = eval(base, sc, r);
             frame_field(&b, &f.text)
         }
+        ExprKind::Index(list, i) => match (eval(list, sc, r), eval(i, sc, r).num()) {
+            (Value::List(l), i) if i >= 0.0 => l.get(i as usize).cloned().unwrap_or_default(),
+            _ => Value::None,
+        },
         ExprKind::List(items) => Value::List(Rc::new(items.iter().map(|i| eval(i, sc, r)).collect())),
         ExprKind::Unary(op, x) => {
             let v = eval(x, sc, r);
@@ -269,6 +313,11 @@ pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
                 eval(b, sc, r)
             }
         }
+        // 0 → 1 every `ms`, repeating (busy indicators)
+        ExprKind::Call(f, args) if f.text == "loop" => {
+            let ms = args.first().map_or(1000.0, |a| eval(a, sc, r).num()).max(1.0);
+            Value::Num(r.read(sc.env.clock).num().rem_euclid(ms) / ms)
+        }
         ExprKind::Call(f, args) => {
             let a: Vec<Value> = args.iter().map(|x| eval(x, sc, r)).collect();
             call(&f.text, &a)
@@ -278,6 +327,9 @@ pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
 
 fn name(n: &str, sc: &Scope, r: &dyn Read) -> Value {
     if let Some((_, v)) = sc.locals.iter().rev().find(|(k, _)| k == n) {
+        if let Value::Item(it) = v {
+            return item_of(&eval(&it.over, &it.scope, r), it.i);
+        }
         return v.clone();
     }
     let env = &sc.env;
@@ -355,6 +407,8 @@ fn call(f: &str, a: &[Value]) -> Value {
         "clamp" => Value::Num(n(0).clamp(n(1).min(n(2)), n(2).max(n(1)))),
         "sin" => Value::Num(n(0).to_radians().sin()),
         "cos" => Value::Num(n(0).to_radians().cos()),
+        // internal: the condition of a repeat slot (no `.gp` name has `#`)
+        "#count" => Value::Num(a.first().map_or(0, count_of) as f64),
         "len" => Value::Num(match a.first() {
             Some(Value::List(l)) => l.len() as f64,
             Some(Value::Str(s)) => s.chars().count() as f64,

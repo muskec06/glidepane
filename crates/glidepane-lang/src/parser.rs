@@ -371,13 +371,19 @@ impl<'a> Parser<'a> {
             "repeat" => {
                 let start = self.next().span;
                 let var = self.name("a loop variable")?;
+                let index = if self.is_punct(",") {
+                    self.next();
+                    Some(self.name("an index variable")?)
+                } else {
+                    None
+                };
                 if !self.is_ident("in") {
                     return Err(self.error("`in`").hint("repeat i in 3 { ... } or repeat item in list { ... }"));
                 }
                 self.next();
                 let over = self.expr()?;
                 let block = self.block()?;
-                Ok(Item::Child(Child::Repeat { var, over, span: start.to(block.span), block }))
+                Ok(Item::Child(Child::Repeat { var, index, over, span: start.to(block.span), block }))
             }
             "if" => {
                 let start = self.next().span;
@@ -467,10 +473,16 @@ impl<'a> Parser<'a> {
                 let end = self.expect_punct(")")?;
                 Some(Easing::Cubic(args, start.to(end)))
             }
-            Tok::Ident(_) => Some(Easing::Named(self.name("an easing")?)),
+            Tok::Ident(w) if w != "delay" => Some(Easing::Named(self.name("an easing")?)),
             _ => None,
         };
-        Ok(Timing::Tween { duration, easing })
+        let delay = if self.is_ident("delay") {
+            self.next();
+            Some(self.expr()?)
+        } else {
+            None
+        };
+        Ok(Timing::Tween { duration, easing, delay })
     }
 
     // ---- values and expressions ----------------------------------------
@@ -544,13 +556,28 @@ impl<'a> Parser<'a> {
             }
         }
         let mut e = self.primary()?;
-        while self.is_punct(".") {
-            self.next();
-            let field = self.name("a field name")?;
-            let span = e.span.to(field.span);
-            e = Expr { kind: ExprKind::Field(Box::new(e), field), span };
+        loop {
+            if self.is_punct(".") {
+                self.next();
+                let field = self.name("a field name")?;
+                let span = e.span.to(field.span);
+                e = Expr { kind: ExprKind::Field(Box::new(e), field), span };
+            } else if self.is_punct("[") && self.peek().span.start == e.span.end {
+                // `list[i]` only without a space: `a [1, 2]` stays two values
+                self.next();
+                self.parens += 1;
+                let i = self.expr();
+                self.parens -= 1;
+                let i = i?;
+                if !self.is_punct("]") {
+                    return Err(self.error("`]`"));
+                }
+                let span = e.span.to(self.next().span);
+                e = Expr { kind: ExprKind::Index(Box::new(e), Box::new(i)), span };
+            } else {
+                return Ok(e);
+            }
         }
-        Ok(e)
     }
 
     fn list(&mut self, close: &str) -> Result<(Vec<Expr>, Span), Error> {

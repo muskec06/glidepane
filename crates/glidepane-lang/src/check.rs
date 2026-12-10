@@ -305,11 +305,12 @@ impl Ctx<'_> {
                 }
                 self.block(src, block, Place::Instance(&name.text), parent, owner, scope);
             }
-            Child::Repeat { var, over, block, .. } => {
+            Child::Repeat { var, index, over, block, .. } => {
                 self.expr(src, over, owner, scope);
                 scope.push(var.text.clone());
+                scope.extend(index.iter().map(|i| i.text.clone()));
                 self.block(src, block, Place::Control, parent, owner, scope);
-                scope.pop();
+                scope.truncate(scope.len() - 1 - index.is_some() as usize);
             }
             Child::If { cond, block, .. } => {
                 self.expr(src, cond, owner, scope);
@@ -347,7 +348,10 @@ impl Ctx<'_> {
 
     fn timing(&mut self, src: &Arc<Source>, t: &Timing, owner: &Owner, scope: &[String]) {
         match t {
-            Timing::Tween { duration, easing } => {
+            Timing::Tween { duration, easing, delay } => {
+                if let Some(d) = delay {
+                    self.expr(src, d, owner, scope);
+                }
                 if !matches!(duration.kind, ExprKind::Number(_, crate::lexer::Unit::Ms | crate::lexer::Unit::S)) {
                     self.err(Kind::Rule, src, duration.span, "a transition needs a duration").hint =
                         Some("e.g. `animate fill: 120ms` or `spring(snappy)`".into());

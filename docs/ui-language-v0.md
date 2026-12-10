@@ -56,7 +56,7 @@ lower-case letter. A component may not use itself, directly or indirectly.
 | `image` | the file path | no | `fit` (`contain`, `cover`, `fill`) |
 | `row`, `column` | — | yes | `gap`, `padding`, `align`; children may set `grow` |
 | `grid` | — | yes | `columns`, `rows`, `gap`, `padding`; children may set `cell` |
-| `repeat` | `i in 3` or `item in list` | yes | — (its children are repeated) |
+| `repeat` | `i in 3`, `item in list` or `item, i in list` (i: index) | yes | — (its children are repeated) |
 | `if` | a condition | yes | — (children exist only while the condition is true) |
 
 Every element also has `at: x, y`, `size: w, h` (or `w`, `h`), `visible`,
@@ -88,7 +88,7 @@ Text without `color` or a family uses the theme tokens `text` and
 | `duration` | `120ms`, `1.5s` | |
 | `percent` | `25%` | only as a function argument |
 | `path` | from functions only: `arc`, `line`, `polyline`, `plot`, `plot_area`, `svg("M0 0 L10 10")` | |
-| `list<T>` | `[1, 2, 3]` | from the app or literals; no list operations in v0 besides `len` and `repeat` |
+| `list<T>` | `[1, 2, 3]` | from the app or literals; no list operations in v0 besides `len`, `repeat` and `list[i]` (nothing past the end) |
 
 **Expressions:** `+ - * / %`, comparison, `&& || !`, `c ? a : b`,
 property access `a.b`, calls of built-in functions only. Built-ins:
@@ -140,7 +140,8 @@ rect { on click: { selected = 2; emit select } }
   `Toggle { on: pump; on change: pump = event.value }`; unhandled ones are
   dropped.
 - `input: false` keeps an element drawn but out of pointer input (disabled
-  controls).
+  controls); `input: true` written out makes an element without handlers
+  take the pointer, so `hovered` and `pressed` work on it (phase-2/03a).
 - `pressed` and `hovered` are true on the element under the pointer and its
   ancestors up to the nearest component root.
 - Keyboard (phase-2/02b): `focusable: true` lets an element take the focus,
@@ -182,10 +183,22 @@ if open { rect { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
   They play when the element's conditions change (not when the screen is
   built), with CSS `ease-out`; `slide` starts (enter) or ends (leave) at
   the offset, `scale` around the element's centre.
+- `delay 40ms` among the `enter` / `leave` effects, or after a tween
+  (`animate fill: 120ms ease-out delay 30ms`), starts it later; staggers:
+  `enter: fade 200ms, delay i * 40ms` in a `repeat item, i in list`.
+- `loop(1200ms)` is 0 → 1 every 1200 ms, repeating (busy indicators). The
+  screen redraws every frame while something reads it.
+- A motion starts with the first frame that sees the change.
+- `repeat` over a list that can change (it reads an `in`, `out`, `prop` or
+  parameter) builds slots, at least 32 and twice the first length (most
+  1000); slot `i` shows while `i < len(list)`, so items `enter` and `leave`
+  as the list grows and shrinks (by position, not by identity).
+- The children of a false `if` (and hidden repeat slots) take no layout
+  space; `visible: false` keeps it. An element that leaves keeps its last box.
 - Time is the engine clock: headless tests step it exactly (Phase 0).
 - Screens of the same files change with the app's `ui.show("Settings",
   Transition::Slide(300.0))` (also `Fade`, `SlideBack`, `None`); keyframes,
-  sequences and staggers are Rust API (`Animator`) in v0.
+  sequences are Rust API (`Animator`) in v0.
 
 ## 8. The reference dashboard in v0
 
@@ -364,7 +377,7 @@ value       = term { [ "," ] term } ;
 term        = expr ;                                 (* juxtaposed terms: see §4 *)
 child       = ELEMENT [ expr ] [ block ]
             | UIDENT [ block ]
-            | "repeat" IDENT "in" expr block
+            | "repeat" IDENT [ "," IDENT ] "in" expr block
             | "if" expr block ;
 type        = "float" | "int" | "bool" | "string" | "color" | "brush"
             | "angle" | "duration" | "path" | "list" "<" type ">" ;
@@ -375,7 +388,7 @@ cmp         = sum [ ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) sum ] ;
 sum         = prod { ( "+" | "-" ) prod } ;
 prod        = unary { ( "*" | "/" | "%" ) unary } ;
 unary       = [ "!" | "-" ] postfix ;
-postfix     = primary { "." IDENT } ;
+postfix     = primary { "." IDENT | "[" expr "]" } ;   (* "[" right after the value, no space *)
 primary     = NUMBER [ UNIT ] | STRING | COLOR | "true" | "false"
             | "$" IDENT | IDENT [ "(" [ expr { "," expr } ] ")" ]
             | "[" [ expr { "," expr } ] "]" | "(" expr ")" ;

@@ -291,3 +291,16 @@ fn field_element() {
     one("screen S { size: 1, 1\n field \"x\" { rect { } } }", Kind::Rule, "no children");
     one("screen S { size: 1, 1\n rect { on submit: emit x } }", Kind::Unknown, "submit");
 }
+
+#[test]
+fn repeat_index_list_index_delay_loop() {
+    let ok = "screen S { size: 1, 1\n in names: list<string> = [\"a\", \"b\"]\n out sel: int = 0\n\
+              column { repeat n, i in names { text n { color: i == sel ? #ffffffff : #888888ff\n\
+              enter: fade 200ms delay i * 40ms\n animate color: 120ms ease-out delay 30ms } } }\n\
+              text names[sel] { at: loop(1200ms) * 100, 0 } }";
+    if let Err(e) = check_source("t.gp", ok) {
+        panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+    one("screen S { size: 1, 1\n repeat a, b in 3 { text c { } } }", Kind::Unknown, "`c`");
+    one("screen S { size: 1, 1\n text [1][0 { } }", Kind::Syntax, "`]`");
+}

@@ -33,7 +33,7 @@ use glidepane_lang::{Error, Loader};
 use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
-use value::{Env, Read, Scope, eval};
+use value::{Env, ItemRef, Read, Scope, count_of, eval, item_of};
 
 type Deps = Vec<(usize, u64)>;
 type Callback = Box<dyn FnMut(&mut Ui)>;
@@ -107,6 +107,9 @@ struct LBind {
     arg: Option<(Expr, Rc<Scope>)>,
     frame: Signal<Value>,
     deps: Deps,
+    /// `Vis::layout` of the element; `gone` is its last value negated.
+    conds: Conds,
+    gone: bool,
 }
 
 type Conds = Rc<Vec<(Expr, Rc<Scope>)>>;
@@ -118,16 +121,21 @@ type Conds = Rc<Vec<(Expr, Rc<Scope>)>>;
 struct Vis {
     draw: Conds,
     hit: Conds,
+    /// Conditions of `if`s (and repeat slots): false takes the element out
+    /// of the layout; `visible: false` keeps its space.
+    layout: Conds,
 }
 
 impl Vis {
-    fn with(&self, e: Expr, sc: Rc<Scope>) -> Vis {
+    /// `cond: false` hides; `in_layout`: it also frees the layout space.
+    fn with(&self, e: Expr, sc: Rc<Scope>, in_layout: bool) -> Vis {
         let push = |c: &Conds| {
             let mut v = c.as_ref().clone();
             v.push((e.clone(), sc.clone()));
             Rc::new(v)
         };
-        Vis { draw: push(&self.draw), hit: push(&self.hit) }
+        let layout = if in_layout { push(&self.layout) } else { self.layout.clone() };
+        Vis { draw: push(&self.draw), hit: push(&self.hit), layout }
     }
 }
 
@@ -141,14 +149,21 @@ enum Effect {
     Fade(f64),
     Slide(f64, f64, f64),
     Scale(f64, f64),
+    /// `delay 40ms`: the effects start that much later.
+    Delay(f64),
 }
 
 impl Effect {
     fn duration(&self) -> f64 {
         match self {
             Effect::Fade(d) | Effect::Slide(_, _, d) | Effect::Scale(_, d) => *d,
+            Effect::Delay(_) => 0.0,
         }
     }
+}
+
+fn delay_of(effects: &[Effect]) -> f64 {
+    effects.iter().map(|e| if let Effect::Delay(d) = e { d.max(0.0) } else { 0.0 }).sum()
 }
 
 /// `fade 200ms, slide 0 20 200ms` → effects (commas are not needed).
@@ -171,6 +186,7 @@ fn effects(values: &[Value]) -> Vec<Effect> {
             ("fade", 1..) => out.push(Effect::Fade(at(0))),
             ("slide", 3..) => out.push(Effect::Slide(at(0), at(1), at(2))),
             ("scale", 2..) => out.push(Effect::Scale(at(0), at(1))),
+            ("delay", 1..) => out.push(Effect::Delay(at(0))),
             _ => {}
         }
     }
@@ -204,6 +220,7 @@ fn presence_state(p: f64, shown: bool, enter: &[Effect], leave: &[Effect]) -> (f
             Effect::Fade(_) => opacity *= a,
             Effect::Slide(dx, dy, _) => offset = (offset.0 + dx * (1.0 - a), offset.1 + dy * (1.0 - a)),
             Effect::Scale(s, _) => scale *= s + (1.0 - s) * a,
+            Effect::Delay(_) => {}
         }
     }
     if effects.is_empty() && !shown {
@@ -327,12 +344,15 @@ pub struct Ui {
     callbacks: HashMap<String, Vec<Callback>>,
     laid_out: bool,
     now: f64,
+    /// `now` for `loop(..)`; set every frame.
+    clock: Signal<Value>,
 }
 
 /// What a screen is built from.
 struct Builder<'a> {
     components: HashMap<&'a str, &'a Component>,
     tokens: Rc<HashMap<String, Value>>,
+    clock: Signal<Value>,
 }
 
 impl Ui {
@@ -352,6 +372,7 @@ impl Ui {
 
     fn new(files: Vec<File>, fonts: SharedFonts) -> Ui {
         let mut store = Store::new();
+        let clock = store.signal(Value::Num(0.0));
         // Tokens of the first theme.
         let mut tokens = HashMap::new();
         if let Some(theme) = files.iter().flat_map(|f| f.themes.iter()).next() {
@@ -389,6 +410,7 @@ impl Ui {
             callbacks: HashMap::new(),
             laid_out: false,
             now: 0.0,
+            clock,
         }
     }
 
@@ -402,6 +424,7 @@ impl Ui {
         let b = Builder {
             components: files.iter().flat_map(|f| f.components.iter()).map(|c| (c.name.text.as_str(), c)).collect(),
             tokens: self.tokens.clone(),
+            clock: self.clock,
         };
         let sc = files.iter().flat_map(|f| f.screens.iter()).find(|s| s.name.text == name)?;
         let first = self.screens.is_empty();
@@ -502,11 +525,11 @@ impl Ui {
         defaults: HashMap<String, Expr>,
         b: &Builder,
     ) -> Env {
-        let mut env = empty_env(&mut self.store, b.tokens.clone());
+        let mut env = empty_env(&mut self.store, b.tokens.clone(), b.clock);
         env.params = params;
         env.defaults = defaults;
         let tmp = Rc::new(Scope {
-            env: Rc::new(empty_env(&mut self.store, b.tokens.clone())),
+            env: Rc::new(empty_env(&mut self.store, b.tokens.clone(), b.clock)),
             locals: vec![],
             frame: env.pressed,
             parent_frame: env.pressed,
@@ -570,25 +593,41 @@ impl Ui {
                     self.element(el, props, arg, handlers, vec![(block, sc)], lparent, vis, b);
                 }
                 Child::Instance { name, block } => self.instance(&name.text, block, scope, lparent, pframe, vis, b),
-                Child::Repeat { var, over, block, .. } => {
-                    let items = match eval(over, scope, &self.store) {
-                        Value::List(l) => l.as_ref().clone(),
-                        v => (0..v.num().max(0.0) as usize).map(|i| Value::Num(i as f64)).collect(),
-                    };
-                    for it in items {
+                Child::Repeat { var, index, over, block, span } => {
+                    let t = Tracker::new(&self.store);
+                    let now = eval(over, scope, &t);
+                    // a list that can change gets slots shown while `i < count`
+                    let changing = !t.into_deps().is_empty();
+                    let n = count_of(&now);
+                    let slots =
+                        if changing { n.max(REPEAT_SLOTS).max(2 * n).min(MAX_REPEAT) } else { n.min(MAX_REPEAT) };
+                    for i in 0..slots {
                         let mut locals = scope.locals.clone();
+                        let it = if changing {
+                            Value::Item(Rc::new(ItemRef { over: over.clone(), scope: scope.clone(), i }))
+                        } else {
+                            item_of(&now, i)
+                        };
                         locals.push((var.text.clone(), it));
+                        if let Some(ix) = index {
+                            locals.push((ix.text.clone(), Value::Num(i as f64)));
+                        }
                         let sc = Rc::new(Scope {
                             env: scope.env.clone(),
                             locals,
                             frame: scope.frame,
                             parent_frame: scope.parent_frame,
                         });
-                        self.children(block, &sc, lparent, pframe, vis, b);
+                        let vis = if changing {
+                            vis.with(slot_cond(over, i, *span), scope.clone(), true)
+                        } else {
+                            vis.clone()
+                        };
+                        self.children(block, &sc, lparent, pframe, &vis, b);
                     }
                 }
                 Child::If { cond, block, .. } => {
-                    self.children(block, scope, lparent, pframe, &vis.with(cond.clone(), scope.clone()), b);
+                    self.children(block, scope, lparent, pframe, &vis.with(cond.clone(), scope.clone(), true), b);
                 }
             }
         }
@@ -678,9 +717,19 @@ impl Ui {
             _ => LKind::Box,
         };
         let node = self.layout.add(Some(lparent), kind, Style::default());
-        self.lbinds.push(LBind { node, el, props: props.clone(), arg: arg.clone(), frame, deps: vec![] });
+        let conds = vis.layout.clone();
+        self.lbinds.push(LBind {
+            node,
+            el,
+            props: props.clone(),
+            arg: arg.clone(),
+            frame,
+            deps: vec![],
+            conds,
+            gone: false,
+        });
         let mut vis = match props.get("visible") {
-            Some((p, sc)) if !p.values.is_empty() => vis.with(p.values[0].clone(), sc.clone()),
+            Some((p, sc)) if !p.values.is_empty() => vis.with(p.values[0].clone(), sc.clone(), false),
             _ => vis.clone(),
         };
         if let Some((p, sc)) = props.get("input").filter(|(p, _)| !p.values.is_empty()) {
@@ -701,7 +750,9 @@ impl Ui {
             .get("focusable")
             .filter(|(p, _)| !p.values.is_empty())
             .map(|(p, sc)| (p.values[0].clone(), sc.clone()));
-        if !handlers.is_empty() || focusable.is_some() || field.is_some() {
+        // `input: ..` written out also makes an element without handlers hoverable
+        let input = props.get("input").is_some();
+        if !handlers.is_empty() || focusable.is_some() || field.is_some() || input {
             self.targets.push(Target {
                 screen: self.building,
                 frame,
@@ -836,10 +887,12 @@ impl Ui {
             self.store.set(pr.shown, Value::Bool(target));
             let effects = if target { &pr.enter } else { &pr.leave };
             let d = effects.iter().map(Effect::duration).fold(0.0, f64::max);
+            let delay = delay_of(effects);
             let to = if target { 1.0 } else { 0.0 };
-            self.animator.tween(&self.store, pr.p, to, d, AnimEasing::Linear, self.now);
-            if d == 0.0 {
+            if d == 0.0 && delay == 0.0 {
                 self.store.set(pr.p, to);
+            } else {
+                self.animator.tween_after(&self.store, pr.p, to, delay, d.max(1e-3), AnimEasing::Linear, self.now);
             }
         }
     }
@@ -1086,10 +1139,12 @@ impl Ui {
                 continue;
             }
             let t = Tracker::new(&self.store);
-            let (style, text) = style_of(l, &t);
+            let (mut style, text) = style_of(l, &t);
+            style.gone = !visible(&l.conds, &t);
             let deps = t.into_deps();
             let node = l.node;
             self.lbinds[i].deps = deps;
+            self.lbinds[i].gone = style.gone;
             self.layout.set_style(node, style);
             if let Some(ts) = text {
                 self.layout.set_text_style(node, ts);
@@ -1109,7 +1164,8 @@ impl Ui {
             }
         }
         let mut changed = false;
-        for l in &self.lbinds {
+        // an element out of the layout keeps its last box (for `leave`)
+        for l in self.lbinds.iter().filter(|l| !l.gone) {
             let f = self.layout.frame(l.node);
             let v = Value::Frame([f.x as f64, f.y as f64, f.w as f64, f.h as f64]);
             if *self.store.get(l.frame) != v {
@@ -1123,6 +1179,7 @@ impl Ui {
     /// Advances to `now_ms`: animations, bindings, layout. Returns the damage.
     pub fn frame(&mut self, now_ms: f64) -> Vec<IRect> {
         self.now = now_ms;
+        self.store.set(self.clock, Value::Num(now_ms));
         // Animated values change only while the Animator has motions.
         let moving = self.animator.is_active();
         self.animator.tick(&mut self.store, now_ms);
@@ -1433,8 +1490,9 @@ impl Ui {
 
 fn start_anim(an: &mut Animator, st: &Store, aux: Signal<f64>, target: f64, timing: &Timing, sc: &Scope, now: f64) {
     match timing {
-        Timing::Tween { duration, easing } => {
+        Timing::Tween { duration, easing, delay } => {
             let d = eval(duration, sc, st).num();
+            let delay = delay.as_ref().map_or(0.0, |x| eval(x, sc, st).num());
             let e = match easing {
                 Some(Easing::Named(n)) => match n.text.as_str() {
                     "ease-in" => AnimEasing::EaseIn,
@@ -1453,7 +1511,7 @@ fn start_anim(an: &mut Animator, st: &Store, aux: Signal<f64>, target: f64, timi
                 }
                 None => AnimEasing::EaseOut,
             };
-            an.tween(st, aux, target, d, e, now);
+            an.tween_after(st, aux, target, delay, d, e, now);
         }
         Timing::Spring { args, .. } => {
             let v: Vec<Value> = args.iter().map(|x| eval(x, sc, st)).collect();
@@ -1471,7 +1529,7 @@ fn start_anim(an: &mut Animator, st: &Store, aux: Signal<f64>, target: f64, timi
     }
 }
 
-fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Env {
+fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>, clock: Signal<Value>) -> Env {
     Env {
         decls: HashMap::new(),
         params: HashMap::new(),
@@ -1479,10 +1537,24 @@ fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Env {
         pressed: st.signal(Value::Bool(false)),
         hovered: st.signal(Value::Bool(false)),
         focused: st.signal(Value::Bool(false)),
+        clock,
         tokens,
         events: vec![],
         relay: HashMap::new(),
     }
+}
+
+/// Slots a repeat over a changing list gets at least (06 lints longer lists).
+const REPEAT_SLOTS: usize = 32;
+/// Most items any repeat shows.
+const MAX_REPEAT: usize = 1000;
+
+/// `i < count(over)`: repeat slot `i` is shown.
+fn slot_cond(over: &Expr, i: usize, span: glidepane_lang::Span) -> Expr {
+    use glidepane_lang::ast::{ExprKind as K, Name};
+    let e = |kind| Expr { kind, span };
+    let count = e(K::Call(Name { text: "#count".into(), span }, vec![over.clone()]));
+    e(K::Binary("<", Box::new(e(K::Number(i as f64, glidepane_lang::lexer::Unit::None))), Box::new(count)))
 }
 
 /// `sc` with the local `event` set.
@@ -1493,7 +1565,8 @@ fn with_event(sc: &Rc<Scope>, ev: Value) -> Rc<Scope> {
 }
 
 fn empty_scope(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Scope {
-    let env = Rc::new(empty_env(st, tokens));
+    let clock = st.signal(Value::Num(0.0));
+    let env = Rc::new(empty_env(st, tokens, clock));
     let f = env.pressed;
     Scope { env, locals: vec![], frame: f, parent_frame: f }
 }

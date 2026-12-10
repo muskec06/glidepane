@@ -84,10 +84,28 @@ pub struct Property {
 
 #[derive(Clone, Debug)]
 pub enum Child {
-    Element { name: Name, arg: Option<Expr>, block: Block },
-    Instance { name: Name, block: Block },
-    Repeat { var: Name, over: Expr, block: Block, span: Span },
-    If { cond: Expr, block: Block, span: Span },
+    Element {
+        name: Name,
+        arg: Option<Expr>,
+        block: Block,
+    },
+    Instance {
+        name: Name,
+        block: Block,
+    },
+    /// `repeat item in list`, `repeat item, i in list` (i: the index).
+    Repeat {
+        var: Name,
+        index: Option<Name>,
+        over: Expr,
+        block: Block,
+        span: Span,
+    },
+    If {
+        cond: Expr,
+        block: Block,
+        span: Span,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -100,8 +118,16 @@ pub enum Stmt {
 
 #[derive(Clone, Debug)]
 pub enum Timing {
-    Tween { duration: Expr, easing: Option<Easing> },
-    Spring { args: Vec<Expr>, span: Span },
+    /// `300ms ease-out delay 40ms` (delay: phase-2/03a).
+    Tween {
+        duration: Expr,
+        easing: Option<Easing>,
+        delay: Option<Expr>,
+    },
+    Spring {
+        args: Vec<Expr>,
+        span: Span,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -164,6 +190,8 @@ pub enum ExprKind {
     Call(Name, Vec<Expr>),
     List(Vec<Expr>),
     Field(Box<Expr>, Name),
+    /// `list[i]` (phase-2/03a): the item, or nothing past the end.
+    Index(Box<Expr>, Box<Expr>),
     Unary(&'static str, Box<Expr>),
     Binary(&'static str, Box<Expr>, Box<Expr>),
     Cond(Box<Expr>, Box<Expr>, Box<Expr>),
@@ -183,7 +211,7 @@ impl Expr {
             }
             ExprKind::Call(_, args) | ExprKind::List(args) => args.iter().for_each(|a| a.walk(f)),
             ExprKind::Field(e, _) | ExprKind::Unary(_, e) => e.walk(f),
-            ExprKind::Binary(_, a, b) => {
+            ExprKind::Binary(_, a, b) | ExprKind::Index(a, b) => {
                 a.walk(f);
                 b.walk(f);
             }
