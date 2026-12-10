@@ -38,3 +38,11 @@
 - Decision: fixed in 07b's Slint app: screens were centred at (400,240) (component without size), so 07b's Slint numbers were wrong and the file was removed; Slint now exits on a timer (a still screen draws no frames)
 - Open: "render" differs in meaning per toolkit; video start offsets differ by start-up time
 
+
+### 08-gate — done, waiting for the user's decision (410a8e7)
+- What exists: scripts/gate_phase1.py (tests + .gp dashboard CPU/GPU snapshot, 30 animation summaries, targets per animation, code ratio), run in bench.yml job `animations`; tests/gpu.rs `gpu_gp_dashboard_matches_cpu_snapshot`; dashboard example anim.rs (Recorder moved out of gp.rs); dev/steps/phase-2/01..09; report dev/reports/2026-12-10-phase-1-final.md
+- Next step uses: docs/ui-language-v0.md, examples/ui/*.gp, the kit list in phase-2/01
+- Run: `python3 scripts/gate_phase1.py --anim results/2026-12-09-animations-ci.json`
+- Measured: gate PASSED in CI (bench run 48458706181, gate-phase1.json): 22 of 23 targets met, the last is the user's look check; dropped 0 / 0 / 9; RSS 19–21 / 122–130 / 233–243 MB
+- Decision: D-028 (gate compares frame interval p99, not draw time; Phase 2 plan)
+- Open: draw time is not comparable across toolkits; real GPU/device not measured

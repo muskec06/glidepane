@@ -1,13 +1,14 @@
 # Status
 
 **Phase:** 2 — Kit and tools (Phase 1 gate passed; user chose to continue, D-029; Phase 1 table in dev/history/phase-1.md)
-**Next step:** phase-2/02b-text-focus (L1 focus and keys, L3 `input`, TextField; xdotool slider drag and typing under Xvfb)
+**Next step:** phase-2/02c-text-field (L3 `field` element: one line of editable text, `event.text`; TextField; xdotool slider drag, Tab and typing under Xvfb)
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-kit-design](steps/phase-2/01-kit-design.md) | done (approved, D-030) | eae9c88 |
 | [02a-input-components](steps/phase-2/02-components-a.md) | done | 5729ca7 |
-| [02b-text-focus](steps/phase-2/02-components-a.md) | pending | |
+| [02b-focus-keys](steps/phase-2/02-components-a.md) | done | aa6185d |
+| [02c-text-field](steps/phase-2/02-components-a.md) | pending | |
 | [03-components-b](steps/phase-2/03-components-b.md) | pending | |
 | [04-themes](steps/phase-2/04-themes.md) | pending | |
 | [05-hot-reload](steps/phase-2/05-hot-reload.md) | pending | |
@@ -19,6 +20,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 02b-focus-keys — done (aa6185d)
+- What exists: language: common `focusable`, builtin `focused`, handlers `on key` (`event.key`), `on focus`, `on blur`; ui/mod.rs `Ui::key` (Tab order, Enter/Space click), `set_focus`, `can_focus`; handlers run `prop_pass` first; kit focus rings + slider keys; dashboard window.rs maps winit keys
+- Next step uses: `Ui::key(name)`, `focused`, `on key` for the caret/editing of `field`
+- Run: `cargo test -p glidepane --test controls`
+- Measured: —
+- Decision: D-032 (text element named `field`; ring shows on click focus too; key names)
+- Open: slider track/knob were not drawn in 02a (children used own `w`); fixed, a lint for own-size self reference goes to 06; real-window keys not yet checked (02c xdotool)
 
 ### 02a-input-components — done (5729ca7)
 - What exists: examples/ui/kit/input.gp (Icon, Button, IconButton, Toggle, Checkbox, Radio, Slider), examples/ui/controls.gp; language: `emit name(value)`, `event.x/.y/.value`, `on drag`, component `event` relayed to `on name` where used (Env.relay), common property `input`; tests/controls.rs (pointer + 4 snapshots), lang test
@@ -35,11 +44,3 @@
 - Measured: —
 - Decision: keyframes/sequences stay Rust (no kit need); mock-ups use a `state` parameter to force looks
 - Open: pictures not looked at by me (image budget); user checks the sheet
-
-### 08-gate — done, waiting for the user's decision (410a8e7)
-- What exists: scripts/gate_phase1.py (tests + .gp dashboard CPU/GPU snapshot, 30 animation summaries, targets per animation, code ratio), run in bench.yml job `animations`; tests/gpu.rs `gpu_gp_dashboard_matches_cpu_snapshot`; dashboard example anim.rs (Recorder moved out of gp.rs); dev/steps/phase-2/01..09; report dev/reports/2026-12-10-phase-1-final.md
-- Next step uses: docs/ui-language-v0.md, examples/ui/*.gp, the kit list in phase-2/01
-- Run: `python3 scripts/gate_phase1.py --anim results/2026-12-09-animations-ci.json`
-- Measured: gate PASSED in CI (bench run 48458706181, gate-phase1.json): 22 of 23 targets met, the last is the user's look check; dropped 0 / 0 / 9; RSS 19–21 / 122–130 / 233–243 MB
-- Decision: D-028 (gate compares frame interval p99, not draw time; Phase 2 plan)
-- Open: draw time is not comparable across toolkits; real GPU/device not measured
