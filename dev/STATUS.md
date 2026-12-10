@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 2 — Kit and tools (Phase 1 gate passed; user chose to continue, D-029; Phase 1 table in dev/history/phase-1.md)
-**Next step:** phase-2/05-hot-reload
+**Next step:** phase-2/06-scene-dump-lints
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | [03b-overlays](steps/phase-2/03-components-b.md) | done | 8f77223 |
 | [03c-scroll-bench](steps/phase-2/03-components-b.md) | done | 9c40916 |
 | [04-themes](steps/phase-2/04-themes.md) | done | baa9002 |
-| [05-hot-reload](steps/phase-2/05-hot-reload.md) | pending | |
+| [05-hot-reload](steps/phase-2/05-hot-reload.md) | done | e057d1b |
 | [06-scene-dump-lints](steps/phase-2/06-scene-dump-lints.md) | pending | |
 | [07-mcp-server](steps/phase-2/07-mcp-server.md) | pending | |
 | [08-docs](steps/phase-2/08-docs.md) | pending | |
@@ -22,6 +22,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 05-hot-reload — done (e057d1b)
+- What exists: ui/reload.rs (Watch: mtime+size of Program.paths; Ui::files_changed, Ui::reload(now) -> Reloaded {ms, kept, files}); keeps in/out of same type, built screens, current screen, theme, callbacks; errors keep the old UI; gp_dashboard polls every 250 ms and prints {"reload":..}; fix: callbacks ran again for untaken events (Ui.dispatched); tests/reload.rs, scripts/window_reload_test.py (render.yml), examples/reload_bench.rs
+- Next step uses: Program.paths, Loader errors (errors_json) for lint output; Ui::counts for the scene dump
+- Run: `cargo run --release -p glidepane --example reload_bench -- 200`
+- Measured: reload median/p99 dashboard 2.2/3.7 ms, gallery 3.9/7.7 ms; with full CPU render 4.2/6.9 and 7.7/13.5 ms (Xeon 2.1 GHz, results/2026-12-10-reload-x86_64.json); window test 7/7 under Xvfb
+- Decision: D-035 (std polling, no watcher crate; whole-UI rebuild)
+- Open: prop values, focus and scroll offsets reset on reload; a changed screen size changes the scene size (window not resized)
 
 ### 04-themes — done (baa9002)
 - What exists: tokens are signals (value::Tokens); Ui::set_theme(name, ms), Ui::themes, Ui::theme (ThemeAnim: colours linear, others at once; screen fill follows); `animate x: $token` allowed; 0 ms tween = no motion; theme.gp: dark, light, contrast (23 tokens); kit uses colour/radius/gap/pad/type/motion tokens; examples/ui/gallery.gp; tests/themes.rs (3 snapshots, switch tests); GP_THEME and `emit next_theme` in the gp_dashboard example
@@ -38,11 +46,3 @@
 - Measured: kit screen vs dashboard, ui_frame p99 0.27 / 0.18 ms, CPU render p99 4.2 / 0.6 ms (CI x86_64); GPU on CI software Vulkan only (results/2026-12-10-kit-bench-*.json)
 - Decision: page stack = Rust Transition::Push/Pop (no new syntax); offset placed in the layout so drawing and input agree
 - Open: no overscroll bounce; kit p99 render is the busy band over a larger area; nothing looked at (pixel counts only)
-
-### 03b-overlays — done (8f77223)
-- What exists: `layer: overlay` (per-screen overlay group raised last, `Target.overlay` hit first), `on outside` (Zone: element box + its overlays), builtin `root`, `find(list, v)`, `Scene::raise`; kit/overlay.gp (Dialog, Toast, Dropdown), Tooltip + IconButton `tip` in kit/input.gp; examples/ui/overlays.gp; tests/overlays.rs (5 snapshots)
-- Next step uses: overlay group per screen; `on outside`; ScrollView should clip normal children but not overlays
-- Run: `cargo test -p glidepane --test overlays`
-- Measured: —
-- Decision: overlays keep their parents' `if` conditions but not their transforms or fades; tooltip/toast timeouts are the app's
-- Open: Toast `seconds` (auto-dismiss) not in the language; Dialog has no Escape; nothing looked at (pixel counts only)
