@@ -11,7 +11,7 @@ Görünüşü sen yan yana videolardan değerlendireceksin; karar senin.
 | 07a | 10 animasyon Glidepane'de, ölçüm düzeneği, kare dökümleri | cf355f9 |
 | 07b | Slint sürümü, üç araca ortak ölçüm kuralı | 40546d2 |
 | 07c | Flutter sürümü, yan yana videolar, Slint yerleşim hatası düzeltildi | 96f045d |
-| 08 | Kapı betiği (CI), GPU'da `.gp` panel testi, Faz 2 adımları | (bu push) |
+| 08 | Kapı betiği (CI), GPU'da `.gp` panel testi, Faz 2 adımları | 410a8e7 |
 
 ## Ölçümler (CI x86_64, Xvfb, animasyon başına 3 × 9 sn; Glidepane / Slint / Flutter)
 - Düşen kare (>25 ms, hareket sırasında): 0 / 0 / 11 (yaklaşık 5000 karede).

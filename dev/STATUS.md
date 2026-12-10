@@ -19,7 +19,7 @@
 
 ## Handoff notes (last 3)
 
-### 08-gate — done, waiting for the user's decision (COMMIT)
+### 08-gate — done, waiting for the user's decision (410a8e7)
 - What exists: scripts/gate_phase1.py (tests + .gp dashboard CPU/GPU snapshot, 30 animation summaries, targets per animation, code ratio), run in bench.yml job `animations`; tests/gpu.rs `gpu_gp_dashboard_matches_cpu_snapshot`; dashboard example anim.rs (Recorder moved out of gp.rs); dev/steps/phase-2/01..09; report dev/reports/2026-12-10-phase-1-final.md
 - Next step uses: docs/ui-language-v0.md, examples/ui/*.gp, the kit list in phase-2/01
 - Run: `python3 scripts/gate_phase1.py --anim results/2026-12-09-animations-ci.json`
