@@ -121,6 +121,13 @@ screen Dashboard {
 - `in` properties are written by the app only; `out` and `prop` by the
   screen's handlers; `out` is readable by the app.
 - A cycle between bindings is a load error with the cycle printed.
+- Hot reload (phase-2/05): `Ui::files_changed` compares the stamps (time,
+  size) of every file read; `Ui::reload` checks the files again and rebuilds
+  the UI. It keeps the `in` and `out` values whose type did not change, the
+  built screens, the current screen, the theme and the app's callbacks;
+  `prop` values, focus and scroll offsets start again. A file with errors
+  keeps the old UI and returns the errors. The window example checks every
+  250 ms.
 
 ## 6. Events
 

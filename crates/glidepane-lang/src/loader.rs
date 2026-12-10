@@ -73,6 +73,9 @@ pub struct Program {
     pub tokens: Vec<String>,
     /// Number of elements after expansion (a repeat over a list counts once).
     pub elements: usize,
+    /// The files read, root first (canonical paths; empty from
+    /// `check_program`). Hot reload watches them.
+    pub paths: Vec<PathBuf>,
 }
 
 impl Program {
@@ -141,6 +144,7 @@ impl Loader {
         let src = self.read(&root, &shown, None).map_err(|e| vec![e])?;
         let mut files = vec![parse_file(&src).map_err(|e| vec![e])?];
         let mut dirs = vec![root.parent().map(Path::to_path_buf).unwrap_or_default()];
+        let mut paths = vec![root.clone()];
         let mut seen: HashSet<PathBuf> = HashSet::from([root]);
         let mut errors = vec![];
         let mut i = 0;
@@ -170,6 +174,7 @@ impl Loader {
                 match self.read(&p, &u.path, Some((&fsrc, u.span))).and_then(|s| parse_file(&s)) {
                     Ok(f) => {
                         dirs.push(p.parent().map(Path::to_path_buf).unwrap_or_default());
+                        paths.push(p.clone());
                         files.push(f);
                     }
                     Err(e) => errors.push(e),
@@ -180,7 +185,9 @@ impl Loader {
         if !errors.is_empty() {
             return Err(errors);
         }
-        self.check_program(files, &dirs)
+        let mut program = self.check_program(files, &dirs)?;
+        program.paths = paths;
+        Ok(program)
     }
 
     /// Checks parsed files (the first is the root) and expands the screens.
@@ -338,7 +345,7 @@ impl Loader {
             return Err(ex.errors);
         }
         let elements = ex.count;
-        Ok(Program { files, screens, tokens, elements })
+        Ok(Program { files, screens, tokens, elements, paths: vec![] })
     }
 
     fn images(&self, block: &Block, src: &Arc<Source>, dir: &Path, errors: &mut Vec<Error>) {

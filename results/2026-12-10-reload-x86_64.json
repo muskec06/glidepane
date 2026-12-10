@@ -1,0 +1,51 @@
+{
+ "step": "phase-2/05",
+ "machine": "cloud container, Intel Xeon @ 2.10GHz, 4 vCPU, no GPU",
+ "command": "cargo run --release -p glidepane --example reload_bench -- 200",
+ "result": {
+  "arch": "x86_64",
+  "screens": [
+   {
+    "file": "dashboard.gp",
+    "files": 2,
+    "kept": 7,
+    "reloads": 200,
+    "reload": {
+     "median_ms": 2.241,
+     "p99_ms": 3.652,
+     "max_ms": 4.124
+    },
+    "to_pixels": {
+     "median_ms": 4.193,
+     "p99_ms": 6.902,
+     "max_ms": 7.8
+    }
+   },
+   {
+    "file": "gallery.gp",
+    "files": 5,
+    "kept": 9,
+    "reloads": 200,
+    "reload": {
+     "median_ms": 3.854,
+     "p99_ms": 7.743,
+     "max_ms": 8.029
+    },
+    "to_pixels": {
+     "median_ms": 7.711,
+     "p99_ms": 13.527,
+     "max_ms": 14.074
+    }
+   }
+  ]
+ },
+ "window": {
+  "command": "xvfb-run -a python3 scripts/window_reload_test.py",
+  "checks_passed": "7/7",
+  "reload_ms_controls_screen": [
+   2.4,
+   2.4,
+   3.2
+  ]
+ }
+}

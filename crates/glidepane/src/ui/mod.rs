@@ -17,8 +17,10 @@
 //!   handlers of the topmost element under the pointer.
 
 mod field;
+mod reload;
 mod value;
 
+pub use reload::Reloaded;
 use value::Tokens;
 pub use value::{Value, fmt_num};
 
@@ -346,6 +348,8 @@ pub struct Ui {
     /// Tokens changed this frame: animated props take their new value at
     /// once (the switch itself is the motion).
     theme_frame: bool,
+    /// The files this UI was loaded from (hot reload).
+    watch: Option<reload::Watch>,
     /// The first screen's props: its `fill` (or `$bg`) is the scene background.
     bg_props: Option<Props>,
     screens: Vec<ScreenState>,
@@ -370,6 +374,8 @@ pub struct Ui {
     down: bool,
     last_pointer: (f64, f64),
     events: Vec<String>,
+    /// `events[..dispatched]` went to the callbacks already.
+    dispatched: usize,
     callbacks: HashMap<String, Vec<Callback>>,
     laid_out: bool,
     now: f64,
@@ -450,6 +456,7 @@ impl Ui {
             None => program.screens.first().map(|s| s.0.clone()).unwrap_or_default(),
         };
         let mut ui = Ui::new(program.files, fonts);
+        ui.watch = Some(reload::Watch::new(path, &program.paths));
         ui.add_screen(&name);
         Ok(ui)
     }
@@ -486,6 +493,7 @@ impl Ui {
             theme: 0,
             theme_anim: None,
             theme_frame: false,
+            watch: None,
             bg_props: None,
             screens: vec![],
             current: 0,
@@ -503,6 +511,7 @@ impl Ui {
             clipboard: String::new(),
             last_pointer: (f64::NAN, f64::NAN),
             events: vec![],
+            dispatched: 0,
             callbacks: HashMap::new(),
             laid_out: false,
             now: 0.0,
@@ -1609,6 +1618,7 @@ impl Ui {
 
     /// Events emitted since the last call.
     pub fn take_events(&mut self) -> Vec<String> {
+        self.dispatched = 0;
         std::mem::take(&mut self.events)
     }
 
@@ -1930,10 +1940,12 @@ impl Ui {
     }
 
     fn dispatch(&mut self) {
+        // only events not dispatched before (they stay for take_events)
+        let evs = self.events[self.dispatched.min(self.events.len())..].to_vec();
+        self.dispatched = self.events.len();
         if self.callbacks.is_empty() {
             return;
         }
-        let evs = self.events.clone();
         for e in evs {
             if let Some(mut cbs) = self.callbacks.remove(&e) {
                 for cb in cbs.iter_mut() {

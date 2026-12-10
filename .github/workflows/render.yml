@@ -5,7 +5,7 @@ name: render
 on:
   push:
     branches: [main]
-    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/window_click_test.py", "scripts/window_input_test.py", "bench/animations/**", ".github/workflows/render.yml"]
+    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/window_click_test.py", "scripts/window_input_test.py", "scripts/window_reload_test.py", "bench/animations/**", ".github/workflows/render.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,6 +52,10 @@ jobs:
           xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_click_test.py --out out/window-click.json
       - name: Keys, text input and slider drag in a real window under Xvfb (phase-2/02c)
         run: xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_input_test.py --out out/window-input.json
+      - name: Hot reload in a real window under Xvfb, and reload time (phase-2/05)
+        run: |
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_reload_test.py --out out/window-reload.json
+          cargo run --release --locked -q -p glidepane --example reload_bench -- 200 > out/reload.json
       - name: Ten reference animations under Xvfb (phase-1/07)
         run: xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 --toolkits glidepane --frames out/anim > out/animations.json
       - name: Kit screen frame time next to the dashboard, CPU and GPU (phase-2/03c)

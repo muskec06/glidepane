@@ -6,6 +6,8 @@
 //! and prints one JSON line before it exits. `GP_WATCH=a,b` prints
 //! `{"a":"value"}` when one of those values changes after input.
 //! `GP_THEME=name` picks the theme; `emit next_theme` cycles the themes.
+//! Edited `.gp` files are reloaded (checked every 250 ms); the result is
+//! printed as `{"reload":{"ms":..,"kept":..}}`, errors go to stderr.
 //! Kept apart from window.rs and main.rs (phase-0 code count).
 
 use crate::anim::{ANIM_STEP_MS, Recorder};
@@ -81,7 +83,12 @@ pub struct GpDash {
     pub rec: Option<Recorder>,
     /// `GP_WATCH` names and their last printed value.
     pub watch: Vec<(String, String)>,
+    /// When to look at the files' stamps again (hot reload).
+    pub next_check: f64,
 }
+
+/// How often the window looks for edited `.gp` files (ms).
+const RELOAD_CHECK_MS: f64 = 250.0;
 
 impl GpDash {
     pub fn new(path: &Path, screen: Option<&str>) -> Result<Self, String> {
@@ -117,7 +124,7 @@ impl GpDash {
         let watch = std::env::var("GP_WATCH").unwrap_or_default();
         let watch = watch.split(',').filter(|n| !n.is_empty()).map(|n| (n.to_string(), text(&ui, n))).collect();
         let (pointer, down, next_step) = ((-1.0, -1.0), false, Sim::STEP_MS);
-        Ok(Self { ui, sim, start, next_step, pointer, down, screen, step: 0, rec, watch })
+        Ok(Self { ui, sim, start, next_step, pointer, down, screen, step: 0, rec, watch, next_check: RELOAD_CHECK_MS })
     }
 
     pub fn advance(&mut self, now: Option<f64>) -> Vec<IRect> {
@@ -131,11 +138,37 @@ impl GpDash {
             self.step += 1;
             self.ui.set("step", self.step);
         }
+        if now >= self.next_check {
+            self.next_check = now + RELOAD_CHECK_MS;
+            self.hot_reload(now);
+        }
         let damage = self.ui.frame(now);
         if let (Some(r), true) = (self.rec.as_mut(), damage.is_empty()) {
             r.idle = true;
         }
         damage
+    }
+
+    /// Reloads the `.gp` files after an edit (phase-2/05); on errors the old
+    /// UI stays and the diagnostics go to stderr.
+    fn hot_reload(&mut self, now: f64) {
+        if !self.ui.files_changed() {
+            return;
+        }
+        match self.ui.reload(now) {
+            Ok(r) => {
+                apply_sim(&mut self.ui, &self.sim);
+                println!("{{\"reload\":{{\"ms\":{:.1},\"kept\":{}}}}}", r.ms, r.kept);
+                use std::io::Write;
+                std::io::stdout().flush().ok();
+            }
+            Err(errs) => {
+                for e in errs {
+                    eprintln!("{e}");
+                }
+                eprintln!("reload failed; the old UI stays");
+            }
+        }
     }
 
     /// Sends a key to the screen (events are printed by `pointer`).
