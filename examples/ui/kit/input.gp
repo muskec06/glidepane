@@ -25,12 +25,30 @@ component Button(label: string, kind: string = "secondary", disabled: bool = fal
   }
 }
 
-component IconButton(d: path, disabled: bool = false) rect {
+// A label above a control while `shown` (put it inside the control):
+// fades in after 500 ms, out in 100 ms; drawn above everything.
+component Tooltip(text: string, shown: bool) group {
+  size: 0, 0
+  prop tw: float = len(text) * 7 + 20
+  if shown {
+    rect {
+      layer: overlay; input: false
+      at: -tw / 2, -34; size: tw, 26; radius: 6; fill: $text
+      enter: fade 100ms, delay 500ms
+      leave: fade 100ms
+      text text { w: fill; h: fill; align: center center; color: $bg; font: 12 500 }
+    }
+  }
+}
+
+// `tip`: a tooltip on hover.
+component IconButton(d: path, disabled: bool = false, tip: string = "") rect {
   size: 40, 40; radius: 20; input: !disabled; focusable: !disabled
   border: (focused ? 2 : 1) (focused ? $text : $line)
   fill: disabled ? transparent : pressed ? $line : hovered ? $panel : transparent
   animate fill: 120ms
   Icon { at: 10, 10; d: d; size: 20; tone: disabled ? $line : $text }
+  Tooltip { at: 20, 0; text: tip; shown: hovered && tip != "" }
 }
 
 // `on change: x = event.value` gets the new state.

@@ -304,3 +304,14 @@ fn repeat_index_list_index_delay_loop() {
     one("screen S { size: 1, 1\n repeat a, b in 3 { text c { } } }", Kind::Unknown, "`c`");
     one("screen S { size: 1, 1\n text [1][0 { } }", Kind::Syntax, "`]`");
 }
+
+#[test]
+fn overlay_layer_outside_root_find() {
+    let ok = "screen S { size: 1, 1\n out open: bool = false\n in opts: list<string> = [\"a\"]\n\
+              group { on outside: open = false\n if open { rect { layer: overlay; at: -parent.x, -parent.y; size: root.w, root.h\n\
+              text \"{find(opts, opts[0])}\" { } } } } }";
+    if let Err(e) = check_source("t.gp", ok) {
+        panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+    one("screen S { size: 1, 1\n rect { on outsde: emit x } }", Kind::Unknown, "outsde");
+}

@@ -208,6 +208,8 @@ pub struct Env {
     pub focused: Signal<Value>,
     /// Frame time in ms, for `loop(..)`.
     pub clock: Signal<Value>,
+    /// The screen's box (`root.w`, `root.h`).
+    pub root: Signal<Value>,
     pub tokens: Rc<HashMap<String, Value>>,
     /// Events the owner declared.
     pub events: Vec<String>,
@@ -344,6 +346,7 @@ fn name(n: &str, sc: &Scope, r: &dyn Read) -> Value {
     }
     match n {
         "parent" => r.read(sc.parent_frame),
+        "root" => r.read(env.root),
         "w" | "h" => frame_field(&r.read(sc.frame), n),
         "pressed" => r.read(env.pressed),
         "hovered" => r.read(env.hovered),
@@ -409,6 +412,10 @@ fn call(f: &str, a: &[Value]) -> Value {
         "cos" => Value::Num(n(0).to_radians().cos()),
         // internal: the condition of a repeat slot (no `.gp` name has `#`)
         "#count" => Value::Num(a.first().map_or(0, count_of) as f64),
+        "find" => Value::Num(match (a.first(), a.get(1)) {
+            (Some(Value::List(l)), Some(v)) => l.iter().position(|x| x == v).map_or(-1.0, |i| i as f64),
+            _ => -1.0,
+        }),
         "len" => Value::Num(match a.first() {
             Some(Value::List(l)) => l.len() as f64,
             Some(Value::Str(s)) => s.chars().count() as f64,

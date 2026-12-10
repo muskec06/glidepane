@@ -235,6 +235,15 @@ impl Scene {
         self.add(parent, NodeKind::Group { transform, clip: None, opacity: 1.0, blur: 0.0 })
     }
 
+    /// Moves `id` to the end of its parent's children (drawn last).
+    pub fn raise(&mut self, id: NodeId) {
+        let Some(p) = self.node(id).parent else { return };
+        let ch = &mut self.nodes[p.0 as usize].as_mut().expect("live parent").children;
+        ch.retain(|c| *c != id);
+        ch.push(id);
+        self.damage_subtree(id);
+    }
+
     /// Removes `id` and its subtree (and their bindings).
     pub fn remove(&mut self, id: NodeId) {
         assert!(id != Self::ROOT, "the root cannot be removed");

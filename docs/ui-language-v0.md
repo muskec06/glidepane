@@ -154,6 +154,14 @@ rect { on click: { selected = 2; emit select } }
   `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`, or the character,
   with `Shift+` (named keys) or `Ctrl+` in front. `Enter` and `Space` also
   click it. The app sends keys with `Ui::key`.
+- Overlays (phase-2/03b): `layer: overlay` draws an element (and its
+  children) above the rest of the screen, outside the clips, transforms and
+  fades of its parents (their `if` conditions still hold); overlays take the
+  pointer before other elements, a later overlay before an earlier one.
+  `root.w`, `root.h` are the screen's size, `parent.x`, `parent.y` the
+  parent's position on it: `at: -parent.x, -parent.y; size: root.w, root.h`
+  covers the screen. `on outside` runs on a press outside the element and
+  outside the overlays inside it (close a menu on a click elsewhere).
 - `field value { on change: value = event.value }` is one line of editable
   text (phase-2/02c). It shows `value`, so the handler must store the new
   text. It is focusable unless `focusable: false`; a press places the caret,

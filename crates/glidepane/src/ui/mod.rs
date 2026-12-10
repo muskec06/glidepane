@@ -240,6 +240,8 @@ struct Target {
     handlers: Vec<Handler>,
     /// `focusable` and its scope.
     focusable: Option<(Expr, Rc<Scope>)>,
+    /// In a `layer: overlay` element: hit before the others.
+    overlay: bool,
     /// Index in `Ui::fields` when the element is a `field`.
     field: Option<usize>,
 }
@@ -346,6 +348,19 @@ pub struct Ui {
     now: f64,
     /// `now` for `loop(..)`; set every frame.
     clock: Signal<Value>,
+    /// While building: the overlay group of the screen, whether the element
+    /// is inside a `layer: overlay` one, and the `on outside` zones open.
+    overlay: NodeId,
+    in_overlay: bool,
+    zones: Vec<Zone>,
+    open_zones: Vec<usize>,
+}
+
+/// An element with `on outside`: its box and the boxes of the overlays
+/// inside it (with their conditions). A press in none of them runs it.
+struct Zone {
+    target: usize,
+    boxes: Vec<(Signal<Value>, Conds)>,
 }
 
 /// What a screen is built from.
@@ -353,6 +368,8 @@ struct Builder<'a> {
     components: HashMap<&'a str, &'a Component>,
     tokens: Rc<HashMap<String, Value>>,
     clock: Signal<Value>,
+    /// The box of the screen being built.
+    root: Signal<Value>,
 }
 
 impl Ui {
@@ -410,6 +427,10 @@ impl Ui {
             callbacks: HashMap::new(),
             laid_out: false,
             now: 0.0,
+            overlay: Scene::ROOT,
+            in_overlay: false,
+            zones: vec![],
+            open_zones: vec![],
             clock,
         }
     }
@@ -425,12 +446,14 @@ impl Ui {
             components: files.iter().flat_map(|f| f.components.iter()).map(|c| (c.name.text.as_str(), c)).collect(),
             tokens: self.tokens.clone(),
             clock: self.clock,
+            root: self.clock,
         };
         let sc = files.iter().flat_map(|f| f.screens.iter()).find(|s| s.name.text == name)?;
         let first = self.screens.is_empty();
         let index = self.screens.len();
         self.building = index;
         let frame = self.store.signal(Value::Frame([0.0; 4]));
+        let b = Builder { root: frame, ..b };
         let env = Rc::new(self.env(&sc.body, HashMap::new(), HashMap::new(), &b));
         let scope = Rc::new(Scope { env: env.clone(), locals: vec![], frame, parent_frame: frame });
         self.decl_props(&sc.body, &scope);
@@ -467,7 +490,10 @@ impl Ui {
         );
         self.screens.push(ScreenState { name: name.to_string(), env, root, pos, alpha });
         self.sparent = group;
+        // `layer: overlay` elements draw here, above the rest of the screen
+        self.overlay = self.scene.group(group, Affine::IDENTITY);
         self.children(&sc.body, &scope, root, frame, &Vis::default(), &b);
+        self.scene.raise(self.overlay);
         self.sparent = Scene::ROOT;
         self.laid_out = false;
         self.layout_pass();
@@ -525,11 +551,11 @@ impl Ui {
         defaults: HashMap<String, Expr>,
         b: &Builder,
     ) -> Env {
-        let mut env = empty_env(&mut self.store, b.tokens.clone(), b.clock);
+        let mut env = empty_env(&mut self.store, b.tokens.clone(), b.clock, b.root);
         env.params = params;
         env.defaults = defaults;
         let tmp = Rc::new(Scope {
-            env: Rc::new(empty_env(&mut self.store, b.tokens.clone(), b.clock)),
+            env: Rc::new(empty_env(&mut self.store, b.tokens.clone(), b.clock, b.root)),
             locals: vec![],
             frame: env.pressed,
             parent_frame: env.pressed,
@@ -737,7 +763,21 @@ impl Ui {
             hit.push((p.values[0].clone(), sc.clone()));
             vis.hit = Rc::new(hit);
         }
-        let saved = self.sparent;
+        let saved = (self.sparent, self.in_overlay);
+        let overlay =
+            props.one("layer", &self.store).and_then(|v| v.word().map(str::to_string)).as_deref() == Some("overlay");
+        if overlay {
+            // above everything, outside the parents' groups: their `if`
+            // conditions still hold (a presence group above drops them from `draw`)
+            self.sparent = self.overlay;
+            self.in_overlay = true;
+            let mut draw = vis.draw.as_ref().clone();
+            draw.extend(vis.layout.iter().cloned());
+            vis.draw = Rc::new(draw);
+            for &z in &self.open_zones {
+                self.zones[z].boxes.push((frame, vis.hit.clone()));
+            }
+        }
         self.group(el, &props, frame, &mut vis);
         let field = match (el, arg) {
             (El::Field, Some(text)) => Some(self.paint_field(&props, text, frame, &vis.draw)),
@@ -752,6 +792,7 @@ impl Ui {
             .map(|(p, sc)| (p.values[0].clone(), sc.clone()));
         // `input: ..` written out also makes an element without handlers hoverable
         let input = props.get("input").is_some();
+        let outside = handlers.iter().any(|h| h.0 == "outside");
         if !handlers.is_empty() || focusable.is_some() || field.is_some() || input {
             self.targets.push(Target {
                 screen: self.building,
@@ -760,13 +801,21 @@ impl Ui {
                 env: bodies[0].1.env.clone(),
                 handlers,
                 focusable,
+                overlay: self.in_overlay,
                 field,
             });
+        }
+        if outside {
+            self.zones.push(Zone { target: self.targets.len() - 1, boxes: vec![(frame, vis.hit.clone())] });
+            self.open_zones.push(self.zones.len() - 1);
         }
         for (block, sc) in bodies {
             self.children(block, &sc, node, frame, &vis, b);
         }
-        self.sparent = saved;
+        if outside {
+            self.open_zones.pop();
+        }
+        (self.sparent, self.in_overlay) = saved;
     }
 
     /// Element properties named by `animate` in the element's bodies are read
@@ -1240,13 +1289,40 @@ impl Ui {
     }
 
     /// The topmost visible element with handlers under (x, y).
+    /// The topmost target at (x, y): overlays first, then the last in tree order.
     fn hit(&self, x: f64, y: f64) -> Option<usize> {
-        (0..self.targets.len()).rev().find(|&i| {
-            let t = &self.targets[i];
+        let at = |i: &usize| {
+            let t = &self.targets[*i];
             t.screen == self.current
                 && frame_of(self.store.get(t.frame)).contains(Point::new(x, y))
                 && visible(&t.vis, &self.store)
-        })
+        };
+        let all = (0..self.targets.len()).rev();
+        all.clone()
+            .filter(|&i| self.targets[i].overlay)
+            .find(at)
+            .or_else(|| all.filter(|&i| !self.targets[i].overlay).find(at))
+    }
+
+    /// A press at (x, y): runs `on outside` of the zones it is not in.
+    fn outside(&mut self, x: f64, y: f64) {
+        let p = Point::new(x, y);
+        let hit: Vec<usize> = (0..self.zones.len())
+            .filter(|&z| {
+                let zone = &self.zones[z];
+                let t = &self.targets[zone.target];
+                t.screen == self.current
+                    && visible(&t.vis, &self.store)
+                    && !zone
+                        .boxes
+                        .iter()
+                        .any(|(f, c)| visible(c, &self.store) && frame_of(self.store.get(*f)).contains(p))
+            })
+            .map(|z| self.zones[z].target)
+            .collect();
+        for t in hit {
+            self.run(t, "outside", (x, y));
+        }
     }
 
     /// Pointer at (x, y) in screen coordinates, button `down` or not.
@@ -1269,6 +1345,7 @@ impl Ui {
         let was_down = std::mem::replace(&mut self.down, down);
         match (self.press, down) {
             (None, true) if !was_down => {
+                self.outside(x, y);
                 let f = over.filter(|&o| self.can_focus(o));
                 self.set_focus(f);
                 if let Some(o) = over {
@@ -1529,7 +1606,7 @@ fn start_anim(an: &mut Animator, st: &Store, aux: Signal<f64>, target: f64, timi
     }
 }
 
-fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>, clock: Signal<Value>) -> Env {
+fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>, clock: Signal<Value>, root: Signal<Value>) -> Env {
     Env {
         decls: HashMap::new(),
         params: HashMap::new(),
@@ -1538,6 +1615,7 @@ fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>, clock: Signal<V
         hovered: st.signal(Value::Bool(false)),
         focused: st.signal(Value::Bool(false)),
         clock,
+        root,
         tokens,
         events: vec![],
         relay: HashMap::new(),
@@ -1566,7 +1644,7 @@ fn with_event(sc: &Rc<Scope>, ev: Value) -> Rc<Scope> {
 
 fn empty_scope(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Scope {
     let clock = st.signal(Value::Num(0.0));
-    let env = Rc::new(empty_env(st, tokens, clock));
+    let env = Rc::new(empty_env(st, tokens, clock, clock));
     let f = env.pressed;
     Scope { env, locals: vec![], frame: f, parent_frame: f }
 }

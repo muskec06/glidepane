@@ -61,7 +61,7 @@ input, which needs the language changes of §3.
 | L2 | Event values in handlers: `event.x`, `event.y` (element coordinates), `event.key`, `event.text`, `event.index`, `event.value`; new handler `on drag` | 3, 6, 7, 11, 12, 18, 19 | handlers can only `emit` and assign constants/bindings |
 | L3 | (done, phase-2/02c, named `field`, `event.value`) `input` element: one line of editable text (caret, selection, copy/paste); `on change` gives `event.text` | 7 | text input is not in v0 |
 | L4 | `scroll` element: clips, wheel and drag, momentum; `offset` readable | 11, 18, 19 | no scrolling in v0 |
-| L5 | `layer: overlay`: drawn above everything, outside parent clips; `on outside` (click elsewhere) | 13, 14, 17, 18 | children are clipped and stacked by tree order |
+| L5 | (done, phase-2/03b) `layer: overlay`: drawn above everything, outside parent clips; `on outside` (click elsewhere) | 13, 14, 17, 18 | children are clipped and stacked by tree order |
 | L6 | (done, phase-2/03a) `repeat item, i in list` (index with item) and `list[i]` | 11, 12, 18 | mock-ups pass the selected tab twice (name and index) |
 | L7 | (done, phase-2/03a) `delay` on `animate`, `enter`, `leave` (stagger from the language: `enter: fade 200ms delay i * 40ms`); built-in `loop(1200ms)`: 0→1 repeating, for busy indicators | 8, 11, 17 | stagger and loops are Rust API only |
 | L8 | Components may fire their own events to the user of the component (`event change` in a component, handled as `on change` where it is used) | 3–7, 11–14, 18 | only screens declare events today |

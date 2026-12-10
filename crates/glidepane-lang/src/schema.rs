@@ -15,6 +15,7 @@ pub const COMMON: &[Prop] = &[
     ("h", "length | fill", "natural", "height"),
     ("visible", "bool", "true", "hidden elements take no input"),
     ("input", "bool", "true", "false: drawn, but takes no pointer input (disabled controls)"),
+    ("layer", "overlay", "none", "overlay: drawn above the screen and outside parent clips; takes the pointer first"),
     ("focusable", "bool", "false", "takes keyboard focus (Tab, click); Enter and Space then click it"),
     ("grow", "float", "0", "share of free space in a row or column"),
     ("cell", "column, row [, columns, rows]", "next free cell", "place in a grid"),
@@ -115,6 +116,7 @@ pub const FUNCTIONS: &[(&str, usize, usize, &str, &str)] = &[
     ("sin", 1, 1, "float", "sine of an angle"),
     ("cos", 1, 1, "float", "cosine of an angle"),
     ("len", 1, 1, "int", "length of a list or string"),
+    ("find", 2, 2, "int", "find(list, value): index of the first equal item, -1 if none"),
     ("loop", 1, 1, "float", "0 to 1 every given duration, repeating (redraws every frame while used)"),
     ("darker", 2, 2, "color", "darker(color, 25%)"),
     ("lighter", 2, 2, "color", "lighter(color, 25%)"),
@@ -149,15 +151,16 @@ pub const KEYWORDS: &[&str] = &[
     "slide",
     "scale",
     "delay",
+    "overlay",
     "snappy",
     "bouncy",
     "smooth",
 ];
 
 /// Names every expression can read.
-pub const BUILTIN_NAMES: &[&str] = &["parent", "w", "h", "pressed", "hovered", "focused"];
+pub const BUILTIN_NAMES: &[&str] = &["parent", "root", "w", "h", "pressed", "hovered", "focused"];
 
-pub const EVENTS: &[&str] = &["click", "press", "release", "hover", "leave", "drag", "key", "focus", "blur"];
+pub const EVENTS: &[&str] = &["click", "press", "release", "hover", "leave", "drag", "key", "focus", "blur", "outside"];
 pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
 pub const SPRINGS: &[&str] = &["snappy", "bouncy", "smooth"];
 
