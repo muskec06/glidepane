@@ -193,6 +193,9 @@ impl Read for Store {
 /// statements and the caller's scope.
 pub type Relayed = (Vec<glidepane_lang::ast::Stmt>, Rc<Scope>);
 
+/// Theme token name → its current value.
+pub type Tokens = Rc<HashMap<String, Signal<Value>>>;
+
 /// The declarations of one component instance or the screen.
 pub struct Env {
     /// in / out / prop of the owner.
@@ -210,7 +213,8 @@ pub struct Env {
     pub clock: Signal<Value>,
     /// The screen's box (`root.w`, `root.h`).
     pub root: Signal<Value>,
-    pub tokens: Rc<HashMap<String, Value>>,
+    /// Theme tokens; `Ui::set_theme` sets them, so reads are tracked.
+    pub tokens: Tokens,
     /// Events the owner declared.
     pub events: Vec<String>,
     /// For a component instance: the caller's handlers of the component's
@@ -271,7 +275,7 @@ pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
             }
             Value::Str(s)
         }
-        ExprKind::Token(t) => sc.env.tokens.get(t).cloned().unwrap_or_default(),
+        ExprKind::Token(t) => sc.env.tokens.get(t).map(|s| r.read(*s)).unwrap_or_default(),
         ExprKind::Name(n) => name(n, sc, r),
         ExprKind::Field(base, f) => {
             let b = eval(base, sc, r);

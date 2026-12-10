@@ -18,9 +18,13 @@ input, which needs the language changes of §3.
 
 ## 1. Principles
 
-- One look across the kit, from theme tokens (`$bg $panel $line $text $dim
-  $accent $warn $danger`, Inter). Phase-2/04 adds radii, spacing, type and
-  motion tokens and a light theme.
+- One look across the kit, from theme tokens (examples/ui/theme.gp, done in
+  phase-2/04): colours `$bg $panel $line $text $dim $accent $on_accent $warn
+  $danger $shadow`, radii `$radius $radius_sm $radius_lg`, spacing `$gap
+  $pad`, type `$family $text_sm $text_md $text_lg $text_xl`, motion `$fast
+  $base $slow`. Three themes: `dark`, `light`, `contrast` (black and white,
+  yellow accent, square corners, larger type, no motion). The gallery screen
+  examples/ui/gallery.gp shows the kit; snapshots `themes_gallery_*`.
 - Targets of at least 40 px for touch (industrial panels), 14 px body text.
 - Motion: 120 ms for colour changes, `spring(snappy)` for anything that moves,
   150–250 ms ease-out for things that appear, shorter for things that leave.

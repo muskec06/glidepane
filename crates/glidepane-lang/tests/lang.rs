@@ -66,7 +66,7 @@ fn reference_dashboard_loads() {
         Err(errs) => panic!("{}", errs.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n")),
     };
     assert_eq!(p.files.len(), 2);
-    assert_eq!(p.tokens.len(), 9);
+    assert_eq!(p.tokens.len(), 23);
     let screen = p.screen("Dashboard").unwrap();
     assert_eq!(screen.children.len(), 8, "status row, line, gauge, 3 tiles, chart, buttons");
     assert!(p.elements > 40 && p.elements < 200, "{} elements", p.elements);
@@ -324,4 +324,19 @@ fn scroll_element() {
         panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
     }
     one("screen S { size: 1, 1\n scroll { axes: vertical } }", Kind::Unknown, "axes");
+}
+
+#[test]
+fn theme_tokens_as_durations() {
+    let ok = "theme a { fast: 120ms; radius: 8 }\ntheme b { fast: 0ms; radius: 2 }\n\
+              screen S { size: 1, 1\n rect { radius: $radius; fill: #ffffff\n animate fill: $fast ease-out\n enter: fade $fast } }";
+    if let Err(e) = check_source("t.gp", ok) {
+        panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+    one(
+        "theme a { fast: 120ms }\nscreen S { size: 1, 1\n rect { fill: #ffffff\n animate fill: $slow } }",
+        Kind::Unknown,
+        "slow",
+    );
+    one("screen S { size: 1, 1\n rect { fill: #ffffff\n animate fill: 3 } }", Kind::Rule, "needs a duration");
 }

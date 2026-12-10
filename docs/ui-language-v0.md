@@ -37,7 +37,7 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 | Declaration | Meaning |
 | --- | --- |
 | `use "path.gp"` | Loads another file's declarations. The path is relative to the current file and must stay inside the allowed folders (§9). |
-| `theme name { token: value ... }` | Design tokens: colors, sizes, fonts. Referenced as `$token`. The app picks the active theme at run time; all themes of an app must define the same tokens. |
+| `theme name { token: value ... }` | Design tokens: colors, sizes, durations, fonts. Referenced as `$token`, also as an `animate` duration (`animate fill: $fast`). The first theme is active; the app switches with `Ui::set_theme(name, ms)`: colour tokens move linearly in `ms`, other tokens change at once, and animated properties take the new values without their own motion. A tween of 0 ms is no motion. All themes of an app must define the same tokens. |
 | `component Name(params) base { ... }` | A reusable element. `base` is one of the elements of §3; the body sets its properties and adds children. Parameters have a type and an optional default. |
 | `screen Name { ... }` | What the app shows. It declares the app interface (§5) and is the root of the tree. |
 
@@ -220,13 +220,51 @@ if open { rect { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
 ## 8. The reference dashboard in v0
 
 The 800x480 screen of bench/ (Slint: bench/slint-dash/ui/dashboard.slint).
+Its themes (phase-2/04 added tokens and the themes `light` and `contrast`),
 `theme.gp`:
 
 ```gp
+// Themes of the kit (phase-2/04). Every theme defines the same tokens; the
+// app picks one at run time (`Ui::set_theme`). Colours: surfaces bg, panel,
+// line; text, dim; accent and on_accent (text and marks on an accent fill);
+// warn, danger; shadow. Shape: radius (controls), radius_sm (fields, menus),
+// radius_lg (cards, dialogs). Space: gap (inside a control), pad (inside a
+// card). Type: family, text_sm, text_md, text_lg, text_xl. Motion: fast
+// (hover, press), base (enter, leave), slow (values).
+
 theme dark {
   bg: #0c0f14; panel: #151a22; line: #232a35; text: #e8ecf2
-  dim: #8591a3; accent: #2fd6a3; warn: #ffb547; danger: #ff5d5d
+  dim: #8591a3; accent: #2fd6a3; on_accent: #06231a; warn: #ffb547; danger: #ff5d5d
+  shadow: #000000
   family: "Inter"
+  radius: 10; radius_sm: 8; radius_lg: 14
+  gap: 10; pad: 16
+  text_sm: 12; text_md: 14; text_lg: 18; text_xl: 32
+  fast: 120ms; base: 150ms; slow: 300ms
+}
+
+theme light {
+  bg: #f4f6f9; panel: #ffffff; line: #d5dbe3; text: #141a23
+  dim: #5d6878; accent: #0a8f6a; on_accent: #ffffff; warn: #b86e00; danger: #d42c2c
+  shadow: #3b4656
+  family: "Inter"
+  radius: 10; radius_sm: 8; radius_lg: 14
+  gap: 10; pad: 16
+  text_sm: 12; text_md: 14; text_lg: 18; text_xl: 32
+  fast: 120ms; base: 150ms; slow: 300ms
+}
+
+// High contrast: black and white, yellow accent, square corners, larger
+// type, no motion.
+theme contrast {
+  bg: #000000; panel: #000000; line: #ffffff; text: #ffffff
+  dim: #e0e0e0; accent: #ffd400; on_accent: #000000; warn: #ff9e00; danger: #ff4040
+  shadow: #000000
+  family: "Inter"
+  radius: 2; radius_sm: 2; radius_lg: 4
+  gap: 12; pad: 18
+  text_sm: 13; text_md: 15; text_lg: 20; text_xl: 34
+  fast: 0ms; base: 0ms; slow: 0ms
 }
 ```
 

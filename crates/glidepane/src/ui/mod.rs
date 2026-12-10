@@ -19,6 +19,7 @@
 mod field;
 mod value;
 
+use value::Tokens;
 pub use value::{Value, fmt_num};
 
 use crate::core::Color;
@@ -290,8 +291,15 @@ fn field_geom(fonts: &SharedFonts, fb: &FieldBind, r: &dyn Read) -> FieldGeom {
     FieldGeom { text: ts.text, size: ts.size, weight: ts.weight, cx, ax, off, y: f.y0 + (f.height() - th) / 2.0, th }
 }
 
-fn token(props: &Props, name: &str) -> Option<Color> {
-    props.list.first().and_then(|(_, sc)| sc.env.tokens.get(name)).and_then(Value::color)
+fn token(props: &Props, name: &str, r: &dyn Read) -> Option<Color> {
+    props.list.first().and_then(|(_, sc)| sc.env.tokens.get(name)).and_then(|s| r.read(*s).color())
+}
+
+/// A theme switch in progress: colours move from `from` to the active theme.
+struct ThemeAnim {
+    from: Vec<(Signal<Value>, Color, Color)>,
+    start: f64,
+    ms: f64,
 }
 
 /// How `Ui::show` moves from one screen to the next.
@@ -330,7 +338,16 @@ pub struct Ui {
     fonts: SharedFonts,
     animator: Animator,
     files: Rc<Vec<File>>,
-    tokens: Rc<HashMap<String, Value>>,
+    tokens: Tokens,
+    /// Every theme of the files: name and token values.
+    themes: Vec<(String, HashMap<String, Value>)>,
+    theme: usize,
+    theme_anim: Option<ThemeAnim>,
+    /// Tokens changed this frame: animated props take their new value at
+    /// once (the switch itself is the motion).
+    theme_frame: bool,
+    /// The first screen's props: its `fill` (or `$bg`) is the scene background.
+    bg_props: Option<Props>,
     screens: Vec<ScreenState>,
     /// The screen that takes input.
     current: usize,
@@ -416,7 +433,7 @@ struct Zone {
 /// What a screen is built from.
 struct Builder<'a> {
     components: HashMap<&'a str, &'a Component>,
-    tokens: Rc<HashMap<String, Value>>,
+    tokens: Tokens,
     clock: Signal<Value>,
     /// The box of the screen being built.
     root: Signal<Value>,
@@ -440,15 +457,22 @@ impl Ui {
     fn new(files: Vec<File>, fonts: SharedFonts) -> Ui {
         let mut store = Store::new();
         let clock = store.signal(Value::Num(0.0));
-        // Tokens of the first theme.
+        // Every theme's values; the first theme is active.
+        let empty = empty_scope(&mut store, Rc::new(HashMap::new()));
+        let themes: Vec<(String, HashMap<String, Value>)> = files
+            .iter()
+            .flat_map(|f| f.themes.iter())
+            .map(|th| {
+                let vals = th
+                    .tokens
+                    .iter()
+                    .filter_map(|t| Some((t.name.text.clone(), eval(t.values.first()?, &empty, &store))));
+                (th.name.text.clone(), vals.collect())
+            })
+            .collect();
         let mut tokens = HashMap::new();
-        if let Some(theme) = files.iter().flat_map(|f| f.themes.iter()).next() {
-            let empty = empty_scope(&mut store, Rc::new(HashMap::new()));
-            for t in &theme.tokens {
-                if let Some(e) = t.values.first() {
-                    tokens.insert(t.name.text.clone(), eval(e, &empty, &store));
-                }
-            }
+        for (k, v) in themes.first().map(|t| t.1.clone()).unwrap_or_default() {
+            tokens.insert(k, store.signal(v));
         }
         Ui {
             scene: Scene::new(1, 1, Color::rgb(0, 0, 0)),
@@ -458,6 +482,11 @@ impl Ui {
             animator: Animator::new(),
             files: Rc::new(files),
             tokens: Rc::new(tokens),
+            themes,
+            theme: 0,
+            theme_anim: None,
+            theme_frame: false,
+            bg_props: None,
             screens: vec![],
             current: 0,
             building: 0,
@@ -517,9 +546,10 @@ impl Ui {
         let bg = props
             .one("fill", &self.store)
             .and_then(|v| v.color())
-            .or_else(|| b.tokens.get("bg").and_then(Value::color))
+            .or_else(|| b.tokens.get("bg").and_then(|s| self.store.get(*s).color()))
             .unwrap_or(Color::rgb(0, 0, 0));
         if first {
+            self.bg_props = Some(props.clone());
             let size = props.values("size", &self.store).unwrap_or_default();
             let (w, h) = (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num));
             self.scene = Scene::new(w as u32, h as u32, bg);
@@ -540,10 +570,17 @@ impl Ui {
             n.visible = a > 0.0 && p.abs() < 1.0;
         });
         // The screen's own background, so a sliding screen covers the other.
-        self.scene.add(
+        // It follows its `fill` or `$bg` when the theme changes.
+        let back = self.scene.add(
             group,
             SKind::Rect { rect: RoundedRect::new(0.0, 0.0, w, h, 0.0), fill: Some(bg.into()), border: None },
         );
+        let bprops = props.clone();
+        self.scene.bind(back, move |t, n| {
+            let r: &dyn Read = t;
+            let c = bprops.one("fill", r).and_then(|v| v.color()).or_else(|| token(&bprops, "bg", r)).unwrap_or(bg);
+            n.kind = SKind::Rect { rect: RoundedRect::new(0.0, 0.0, w, h, 0.0), fill: Some(c.into()), border: None };
+        });
         self.screens.push(ScreenState { name: name.to_string(), group, env, root, pos, alpha });
         self.sparent = group;
         // `layer: overlay` elements draw here, above the rest of the screen
@@ -1057,8 +1094,8 @@ impl Ui {
         if props.one("thumb", &self.store).is_none_or(|v| v.truthy()) {
             let (off, thumb, maxs) = (s.off, s.thumb, self.store.signal(Value::Num(0.0)));
             self.scroll_max.push(maxs);
-            let color = token(props, "dim").unwrap_or(Color::rgb(128, 128, 128));
             let draw = vis.draw.clone();
+            let tprops = props.clone();
             let placeholder = SKind::Rect { rect: RoundedRect::new(0.0, 0.0, 0.0, 0.0, 0.0), fill: None, border: None };
             let id = self.scene.add(content, placeholder);
             self.scene.bind(id, move |t, n| {
@@ -1073,7 +1110,8 @@ impl Ui {
                 } else {
                     Rect::new(at, f.y1 - 6.0, at + size, f.y1 - 2.0)
                 };
-                let c = Color::rgba(color.r, color.g, color.b, (a.clamp(0.0, 1.0) * 200.0) as u8);
+                let color = token(&tprops, "dim", r).unwrap_or(Color::rgb(128, 128, 128));
+                let c = color.with_alpha((a.clamp(0.0, 1.0) * 200.0) as u8);
                 n.kind =
                     SKind::Rect { rect: RoundedRect::from_rect(rect, 2.0), fill: Some(Paint::Solid(c)), border: None };
                 n.visible = max > 0.0 && a > 0.0 && visible(&draw, r);
@@ -1161,7 +1199,6 @@ impl Ui {
             n.visible = visible(&v, r);
         });
         let placeholder = SKind::Rect { rect: RoundedRect::new(0.0, 0.0, 0.0, 0.0, 0.0), fill: None, border: None };
-        let accent = token(props, "accent").unwrap_or(Color::rgb(80, 160, 255));
         for part in 0..3 {
             let (fb, fonts, props) = (fb.clone(), self.fonts.clone(), props.clone());
             let id = self.scene.add(clip, placeholder.clone());
@@ -1173,10 +1210,9 @@ impl Ui {
                 let x0 = f.x0 - g.off;
                 match part {
                     0 => {
-                        let c = props
-                            .one("selection", r)
-                            .and_then(|v| v.color())
-                            .unwrap_or(Color::rgba(accent.r, accent.g, accent.b, 89));
+                        let c = props.one("selection", r).and_then(|v| v.color()).unwrap_or_else(|| {
+                            token(&props, "accent", r).unwrap_or(Color::rgb(80, 160, 255)).with_alpha(89)
+                        });
                         let rect = Rect::new(x0 + g.cx.min(g.ax), g.y, x0 + g.cx.max(g.ax), g.y + g.th);
                         n.kind = SKind::Rect {
                             rect: RoundedRect::from_rect(rect, 2.0),
@@ -1193,9 +1229,9 @@ impl Ui {
                             g.text
                         };
                         let color = if empty {
-                            token(&props, "dim")
+                            token(&props, "dim", r)
                         } else {
-                            props.one("color", r).and_then(|v| v.color()).or_else(|| token(&props, "text"))
+                            props.one("color", r).and_then(|v| v.color()).or_else(|| token(&props, "text", r))
                         };
                         let width = fonts.borrow_mut().advance(&text, g.size, g.weight) as f64 + 1.0;
                         n.kind = SKind::Text {
@@ -1209,7 +1245,11 @@ impl Ui {
                         };
                     }
                     _ => {
-                        let c = props.one("caret", r).and_then(|v| v.color()).unwrap_or(accent);
+                        let c = props
+                            .one("caret", r)
+                            .and_then(|v| v.color())
+                            .or_else(|| token(&props, "accent", r))
+                            .unwrap_or(Color::rgb(80, 160, 255));
                         let x = (x0 + g.cx).round();
                         n.kind = SKind::Rect {
                             rect: RoundedRect::new(x - 1.0, g.y, x + 1.0, g.y + g.th, 0.0),
@@ -1294,9 +1334,7 @@ impl Ui {
                     let color = props
                         .one("color", r)
                         .and_then(|v| v.color())
-                        .or_else(|| {
-                            props.list.first().and_then(|(_, sc)| sc.env.tokens.get("text")).and_then(Value::color)
-                        })
+                        .or_else(|| token(&props, "text", r))
                         .unwrap_or(Color::rgb(255, 255, 255));
                     let al = props.values("align", r).unwrap_or_default();
                     let word = |i: usize| al.get(i).and_then(Value::word).unwrap_or("start").to_string();
@@ -1349,7 +1387,7 @@ impl Ui {
                 while a.aux.len() < nums.len() {
                     a.aux.push(store.signal(0.0f64));
                 }
-                snap = first || !same_shape(&a.template, &v);
+                snap = first || self.theme_frame || instant(&a.timing, &a.scope, store) || !same_shape(&a.template, &v);
                 for (s, n) in a.aux.iter().zip(&nums) {
                     if snap {
                         animator.tween(store, *s, *n, 0.0, AnimEasing::Linear, now);
@@ -1449,6 +1487,7 @@ impl Ui {
             }
             self.set_scroll(si, to);
         }
+        self.theme_step(now_ms);
         // Animated values change only while the Animator has motions.
         let moving = self.animator.is_active();
         self.animator.tick(&mut self.store, now_ms);
@@ -1469,12 +1508,77 @@ impl Ui {
                 break;
             }
         }
+        self.theme_frame = false;
         self.scene.update(&self.store);
         self.scene.take_damage(4)
     }
 
     pub fn scene(&self) -> &Scene {
         &self.scene
+    }
+
+    /// Names of the themes of the loaded files, in file order.
+    pub fn themes(&self) -> Vec<String> {
+        self.themes.iter().map(|t| t.0.clone()).collect()
+    }
+
+    /// The active theme (None: the files define no theme).
+    pub fn theme(&self) -> Option<&str> {
+        self.themes.get(self.theme).map(|t| t.0.as_str())
+    }
+
+    /// Makes theme `name` active. Colour tokens move to their new values in
+    /// `ms` (linear, from the next frame); other tokens change at once.
+    /// Returns false for an unknown theme.
+    pub fn set_theme(&mut self, name: &str, ms: f64) -> bool {
+        let Some(i) = self.themes.iter().position(|t| t.0 == name) else {
+            return false;
+        };
+        self.theme = i;
+        self.theme_frame = true;
+        let mut from = vec![];
+        for (k, to) in &self.themes[i].1 {
+            let Some(&sig) = self.tokens.get(k) else { continue };
+            match (self.store.get(sig).color(), to.color()) {
+                (Some(a), Some(b)) if ms > 0.0 && a != b => from.push((sig, a, b)),
+                _ => self.store.set(sig, to.clone()),
+            }
+        }
+        self.theme_anim = (!from.is_empty()).then_some(ThemeAnim { from, start: f64::NAN, ms });
+        self.update_background();
+        true
+    }
+
+    /// Moves the colour tokens of a theme switch to time `now`.
+    fn theme_step(&mut self, now: f64) {
+        let Some(a) = &mut self.theme_anim else { return };
+        self.theme_frame = true;
+        if a.start.is_nan() {
+            a.start = now;
+        }
+        let t = ((now - a.start) / a.ms).clamp(0.0, 1.0);
+        for &(sig, c0, c1) in &a.from {
+            self.store.set(sig, Value::Color(c0.mix(c1, t)));
+        }
+        if t >= 1.0 {
+            self.theme_anim = None;
+        }
+        self.update_background();
+    }
+
+    /// The scene background follows the first screen's `fill` or `$bg`.
+    fn update_background(&mut self) {
+        let Some(p) = &self.bg_props else { return };
+        let bg = p
+            .one("fill", &self.store)
+            .and_then(|v| v.color())
+            .or_else(|| self.tokens.get("bg").and_then(|s| self.store.get(*s).color()));
+        if let Some(bg) = bg.map(|c| c.with_alpha(255)) {
+            if bg != self.scene.background {
+                self.scene.background = bg;
+                self.scene.damage_all();
+            }
+        }
     }
 
     /// Sets an `in` (or `out`) value of the screen. Unknown names are ignored
@@ -1848,6 +1952,16 @@ impl Ui {
     }
 }
 
+/// A tween of 0 ms without delay (a theme without motion): no motion.
+fn instant(timing: &Timing, sc: &Scope, st: &Store) -> bool {
+    match timing {
+        Timing::Tween { duration, delay, .. } => {
+            eval(duration, sc, st).num() <= 0.0 && delay.as_ref().is_none_or(|x| eval(x, sc, st).num() <= 0.0)
+        }
+        Timing::Spring { .. } => false,
+    }
+}
+
 fn start_anim(an: &mut Animator, st: &Store, aux: Signal<f64>, target: f64, timing: &Timing, sc: &Scope, now: f64) {
     match timing {
         Timing::Tween { duration, easing, delay } => {
@@ -1889,7 +2003,7 @@ fn start_anim(an: &mut Animator, st: &Store, aux: Signal<f64>, target: f64, timi
     }
 }
 
-fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>, clock: Signal<Value>, root: Signal<Value>) -> Env {
+fn empty_env(st: &mut Store, tokens: Tokens, clock: Signal<Value>, root: Signal<Value>) -> Env {
     Env {
         decls: HashMap::new(),
         params: HashMap::new(),
@@ -1925,7 +2039,7 @@ fn with_event(sc: &Rc<Scope>, ev: Value) -> Rc<Scope> {
     Rc::new(Scope { env: sc.env.clone(), locals, frame: sc.frame, parent_frame: sc.parent_frame })
 }
 
-fn empty_scope(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Scope {
+fn empty_scope(st: &mut Store, tokens: Tokens) -> Scope {
     let clock = st.signal(Value::Num(0.0));
     let env = Rc::new(empty_env(st, tokens, clock, clock));
     let f = env.pressed;

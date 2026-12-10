@@ -5,6 +5,7 @@
 //! With `ANIM_SECONDS` set, the window records frames while something moves
 //! and prints one JSON line before it exits. `GP_WATCH=a,b` prints
 //! `{"a":"value"}` when one of those values changes after input.
+//! `GP_THEME=name` picks the theme; `emit next_theme` cycles the themes.
 //! Kept apart from window.rs and main.rs (phase-0 code count).
 
 use crate::anim::{ANIM_STEP_MS, Recorder};
@@ -91,6 +92,21 @@ impl GpDash {
             let running = !ui.get("running").is_some_and(|v| v.truthy());
             ui.set("running", running);
             println!("{{\"running\":{running}}}");
+        });
+        // `GP_THEME=light` starts in that theme; `emit next_theme` moves to
+        // the next one in 300 ms (phase-2/04).
+        if let Ok(t) = std::env::var("GP_THEME") {
+            if !ui.set_theme(&t, 0.0) {
+                return Err(format!("no theme `{t}`; the files define: {}", ui.themes().join(", ")));
+            }
+        }
+        ui.on("next_theme", |ui| {
+            let names = ui.themes();
+            let at = names.iter().position(|n| Some(n.as_str()) == ui.theme()).unwrap_or(0);
+            if let Some(next) = names.get((at + 1) % names.len().max(1)) {
+                ui.set_theme(next, 300.0);
+                println!("{{\"theme\":\"{next}\"}}");
+            }
         });
         let sim = Sim::default();
         apply_sim(&mut ui, &sim);
