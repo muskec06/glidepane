@@ -44,13 +44,14 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 Component names start with an upper-case letter, element names with a
 lower-case letter. A component may not use itself, directly or indirectly.
 
-## 3. Elements (10)
+## 3. Elements (11)
 
 | Element | Positional argument | Children | Main properties |
 | --- | --- | --- | --- |
 | `group` | — | yes | `opacity`, `clip`, `rotate`, `scale`, `origin`, `blur` |
 | `rect` | — | yes | `fill`, `radius`, `border`, `shadow` |
 | `text` | the string | no | `color`, `font: size [weight] [family]`, `align`, `wrap`, `lines` |
+| `field` | its text | no | `color`, `font`, `placeholder`, `caret`, `selection`; `on change`, `on submit` (phase-2/02c) |
 | `path` | — | no | `d` (a path value), `fill`, `stroke` |
 | `image` | the file path | no | `fit` (`contain`, `cover`, `fill`) |
 | `row`, `column` | — | yes | `gap`, `padding`, `align`; children may set `grow` |
@@ -152,6 +153,14 @@ rect { on click: { selected = 2; emit select } }
   `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`, or the character,
   with `Shift+` (named keys) or `Ctrl+` in front. `Enter` and `Space` also
   click it. The app sends keys with `Ui::key`.
+- `field value { on change: value = event.value }` is one line of editable
+  text (phase-2/02c). It shows `value`, so the handler must store the new
+  text. It is focusable unless `focusable: false`; a press places the caret,
+  a drag selects. Keys: characters, `Space`, `Backspace`, `Delete`, arrows,
+  `Home`, `End` (with `Shift+` to select), `Ctrl+a`, `Ctrl+c`, `Ctrl+x`,
+  `Ctrl+v` (the clipboard is the app's: `Ui::clipboard`,
+  `Ui::set_clipboard`); `Enter` runs `on submit`. At most 4096 characters;
+  control characters are dropped. The caret does not blink.
 - A handler reads `prop`s as of the events before it, not as of the last
   frame (two key presses between frames both count).
 
@@ -379,7 +388,7 @@ SEP         = NL | ";" ;
 ## 12. Not in v0
 
 User-defined functions; styles or selectors; two-way bindings; list
-operations (filter, map, sort); text input (phase-2/02c);
+operations (filter, map, sort); multi-line text editing; IME composition;
 scrolling; timers in the language; translations; accessibility properties
 (Phase 2, with accesskit); custom shaders; 3D; images from URLs; any I/O
 besides reading the files of §9. Each needs its own step and a reason.

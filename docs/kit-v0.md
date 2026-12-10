@@ -59,7 +59,7 @@ input, which needs the language changes of §3.
 | --- | --- | --- | --- |
 | L1 | (done, phase-2/02b) Focus and keys: `focusable`, read-only `focused`, handlers `on key`, `on focus`, `on blur`; Tab order = tree order; Enter/Space click the focused element | 1–7, 12, 13, 18 | no keyboard in v0 (§12) |
 | L2 | Event values in handlers: `event.x`, `event.y` (element coordinates), `event.key`, `event.text`, `event.index`, `event.value`; new handler `on drag` | 3, 6, 7, 11, 12, 18, 19 | handlers can only `emit` and assign constants/bindings |
-| L3 | `input` element: one line of editable text (caret, selection, copy/paste); `on change` gives `event.text` | 7 | text input is not in v0 |
+| L3 | (done, phase-2/02c, named `field`, `event.value`) `input` element: one line of editable text (caret, selection, copy/paste); `on change` gives `event.text` | 7 | text input is not in v0 |
 | L4 | `scroll` element: clips, wheel and drag, momentum; `offset` readable | 11, 18, 19 | no scrolling in v0 |
 | L5 | `layer: overlay`: drawn above everything, outside parent clips; `on outside` (click elsewhere) | 13, 14, 17, 18 | children are clipped and stacked by tree order |
 | L6 | `repeat item, i in list` (index with item) and `list[i]` | 11, 12, 18 | mock-ups pass the selected tab twice (name and index) |

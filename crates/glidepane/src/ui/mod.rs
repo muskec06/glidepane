@@ -16,6 +16,7 @@
 //! - Pointer input (`pointer`) runs `on click/press/release/hover/leave`
 //!   handlers of the topmost element under the pointer.
 
+mod field;
 mod value;
 
 pub use value::{Value, fmt_num};
@@ -90,6 +91,7 @@ enum El {
     Group,
     Rect,
     Text,
+    Field,
     Path,
     Image,
     Row,
@@ -221,6 +223,53 @@ struct Target {
     handlers: Vec<Handler>,
     /// `focusable` and its scope.
     focusable: Option<(Expr, Rc<Scope>)>,
+    /// Index in `Ui::fields` when the element is a `field`.
+    field: Option<usize>,
+}
+
+/// A `field`: its text binding and editing state.
+struct FieldBind {
+    text: (Expr, Rc<Scope>),
+    props: Props,
+    frame: Signal<Value>,
+    caret: Signal<Value>,
+    anchor: Signal<Value>,
+    focus: Signal<Value>,
+}
+
+/// Where a field's text sits: the text, font, caret and anchor x (from the
+/// text start), horizontal scroll, text top and line height.
+struct FieldGeom {
+    text: String,
+    size: f32,
+    weight: f32,
+    cx: f64,
+    ax: f64,
+    off: f64,
+    y: f64,
+    th: f64,
+}
+
+fn field_geom(fonts: &SharedFonts, fb: &FieldBind, r: &dyn Read) -> FieldGeom {
+    let f = frame_of(&r.read(fb.frame));
+    let ts = text_style(&fb.props, &Some(fb.text.clone()), r);
+    let n = ts.text.chars().count();
+    let clamp = |s: Signal<Value>| (r.read(s).num().max(0.0) as usize).min(n);
+    let (caret, anchor) = (clamp(fb.caret), clamp(fb.anchor));
+    let mut fonts = fonts.borrow_mut();
+    let mut adv = |i: usize| {
+        let s: String = ts.text.chars().take(i).collect();
+        fonts.advance(&s, ts.size, ts.weight) as f64
+    };
+    let (cx, ax) = (adv(caret), adv(anchor));
+    let th = fonts.measure("Hg", None, ts.size, ts.weight, Some(1)).1 as f64;
+    // keep the caret inside the box
+    let off = (cx - (f.width() - 2.0)).max(0.0);
+    FieldGeom { text: ts.text, size: ts.size, weight: ts.weight, cx, ax, off, y: f.y0 + (f.height() - th) / 2.0, th }
+}
+
+fn token(props: &Props, name: &str) -> Option<Color> {
+    props.list.first().and_then(|(_, sc)| sc.env.tokens.get(name)).and_then(Value::color)
 }
 
 /// How `Ui::show` moves from one screen to the next.
@@ -268,6 +317,9 @@ pub struct Ui {
     press: Option<usize>,
     /// The element with keyboard focus.
     focus: Option<usize>,
+    fields: Vec<Rc<FieldBind>>,
+    /// Text of the last copy or cut in a field.
+    clipboard: String,
     /// Button state and position of the last `pointer` call.
     down: bool,
     last_pointer: (f64, f64),
@@ -330,6 +382,8 @@ impl Ui {
             press: None,
             down: false,
             focus: None,
+            fields: vec![],
+            clipboard: String::new(),
             last_pointer: (f64::NAN, f64::NAN),
             events: vec![],
             callbacks: HashMap::new(),
@@ -636,12 +690,18 @@ impl Ui {
         }
         let saved = self.sparent;
         self.group(el, &props, frame, &mut vis);
-        self.paint(el, &props, arg, frame, &vis.draw);
+        let field = match (el, arg) {
+            (El::Field, Some(text)) => Some(self.paint_field(&props, text, frame, &vis.draw)),
+            (_, arg) => {
+                self.paint(el, &props, arg, frame, &vis.draw);
+                None
+            }
+        };
         let focusable = props
             .get("focusable")
             .filter(|(p, _)| !p.values.is_empty())
             .map(|(p, sc)| (p.values[0].clone(), sc.clone()));
-        if !handlers.is_empty() || focusable.is_some() {
+        if !handlers.is_empty() || focusable.is_some() || field.is_some() {
             self.targets.push(Target {
                 screen: self.building,
                 frame,
@@ -649,6 +709,7 @@ impl Ui {
                 env: bodies[0].1.env.clone(),
                 handlers,
                 focusable,
+                field,
             });
         }
         for (block, sc) in bodies {
@@ -781,6 +842,95 @@ impl Ui {
                 self.store.set(pr.p, to);
             }
         }
+    }
+
+    /// The scene nodes of a `field` (selection, text or placeholder, caret,
+    /// clipped to its box). Returns its index in `fields`.
+    fn paint_field(&mut self, props: &Props, text: (Expr, Rc<Scope>), frame: Signal<Value>, vis: &Conds) -> usize {
+        let fb = Rc::new(FieldBind {
+            text,
+            props: props.clone(),
+            frame,
+            caret: self.store.signal(Value::Num(0.0)),
+            anchor: self.store.signal(Value::Num(0.0)),
+            focus: self.store.signal(Value::Bool(false)),
+        });
+        let clip = self.scene.group(self.sparent, Affine::IDENTITY);
+        let v = vis.clone();
+        self.scene.bind(clip, move |t, n| {
+            let r: &dyn Read = t;
+            let f = frame_of(&r.read(frame));
+            n.kind = SKind::Group {
+                transform: Affine::IDENTITY,
+                clip: Some(RoundedRect::from_rect(f, 0.0)),
+                opacity: 1.0,
+                blur: 0.0,
+            };
+            n.visible = visible(&v, r);
+        });
+        let placeholder = SKind::Rect { rect: RoundedRect::new(0.0, 0.0, 0.0, 0.0, 0.0), fill: None, border: None };
+        let accent = token(props, "accent").unwrap_or(Color::rgb(80, 160, 255));
+        for part in 0..3 {
+            let (fb, fonts, props) = (fb.clone(), self.fonts.clone(), props.clone());
+            let id = self.scene.add(clip, placeholder.clone());
+            self.scene.bind(id, move |t, n| {
+                let r: &dyn Read = t;
+                let f = frame_of(&r.read(frame));
+                let g = field_geom(&fonts, &fb, r);
+                let focused = r.read(fb.focus).truthy();
+                let x0 = f.x0 - g.off;
+                match part {
+                    0 => {
+                        let c = props
+                            .one("selection", r)
+                            .and_then(|v| v.color())
+                            .unwrap_or(Color::rgba(accent.r, accent.g, accent.b, 89));
+                        let rect = Rect::new(x0 + g.cx.min(g.ax), g.y, x0 + g.cx.max(g.ax), g.y + g.th);
+                        n.kind = SKind::Rect {
+                            rect: RoundedRect::from_rect(rect, 2.0),
+                            fill: Some(Paint::Solid(c)),
+                            border: None,
+                        };
+                        n.visible = focused && g.cx != g.ax;
+                    }
+                    1 => {
+                        let empty = g.text.is_empty();
+                        let text = if empty {
+                            props.one("placeholder", r).map(|v| v.text()).unwrap_or_default()
+                        } else {
+                            g.text
+                        };
+                        let color = if empty {
+                            token(&props, "dim")
+                        } else {
+                            props.one("color", r).and_then(|v| v.color()).or_else(|| token(&props, "text"))
+                        };
+                        let width = fonts.borrow_mut().advance(&text, g.size, g.weight) as f64 + 1.0;
+                        n.kind = SKind::Text {
+                            text,
+                            origin: Point::new(x0, g.y),
+                            width,
+                            size: g.size,
+                            weight: g.weight,
+                            color: color.unwrap_or(Color::rgb(255, 255, 255)),
+                            align: Align::Start,
+                        };
+                    }
+                    _ => {
+                        let c = props.one("caret", r).and_then(|v| v.color()).unwrap_or(accent);
+                        let x = (x0 + g.cx).round();
+                        n.kind = SKind::Rect {
+                            rect: RoundedRect::new(x - 1.0, g.y, x + 1.0, g.y + g.th, 0.0),
+                            fill: Some(Paint::Solid(c)),
+                            border: None,
+                        };
+                        n.visible = focused;
+                    }
+                }
+            });
+        }
+        self.fields.push(fb);
+        self.fields.len() - 1
     }
 
     /// Adds the scene node of a rect, text or path.
@@ -1065,13 +1215,17 @@ impl Ui {
                 let f = over.filter(|&o| self.can_focus(o));
                 self.set_focus(f);
                 if let Some(o) = over {
+                    self.place_caret(o, x, false);
                     self.press = Some(o);
                     self.store.set(self.targets[o].env.pressed, Value::Bool(true));
                     self.run(o, "press", (x, y));
                 }
             }
             // the pressed element follows the pointer, also outside its box
-            (Some(p), true) if moved => self.run(p, "drag", (x, y)),
+            (Some(p), true) if moved => {
+                self.place_caret(p, x, true);
+                self.run(p, "drag", (x, y));
+            }
             (Some(p), false) => {
                 self.press = None;
                 self.store.set(self.targets[p].env.pressed, Value::Bool(false));
@@ -1106,18 +1260,65 @@ impl Ui {
             };
             self.set_focus(Some(order[next]));
         } else if let Some(f) = self.focus.filter(|&f| self.can_focus(f)) {
-            let ev = Value::Record(Rc::new(vec![("key".into(), Value::Str(key.into()))]));
-            let hs: Vec<Handler> = self.targets[f].handlers.iter().filter(|h| h.0 == "key").cloned().collect();
             self.prop_pass();
-            for (_, body, sc) in hs {
-                self.stmts(&body, &with_event(&sc, ev.clone()));
+            let field = self.targets[f].field;
+            if let Some(fi) = field {
+                self.edit(f, fi, key);
             }
-            if key == "Enter" || key == "Space" {
+            let ev = Value::Record(Rc::new(vec![("key".into(), Value::Str(key.into()))]));
+            self.run_with(f, "key", ev);
+            if field.is_none() && (key == "Enter" || key == "Space") {
                 let c = frame_of(self.store.get(self.targets[f].frame)).center();
                 self.run(f, "click", (c.x, c.y));
             }
         }
         self.dispatch();
+    }
+
+    /// A key in field `fi` (target `t`): edits its text, runs `on change`
+    /// with the new text as `event.value`, or `on submit` on Enter.
+    fn edit(&mut self, t: usize, fi: usize, key: &str) {
+        let fb = self.fields[fi].clone();
+        let text = eval(&fb.text.0, &fb.text.1, &self.store).text();
+        let at = |s: Signal<Value>| self.store.get(s).num().max(0.0) as usize;
+        let mut e = field::Edit::new(text, at(fb.caret), at(fb.anchor));
+        let out = e.key(key, &mut self.clipboard);
+        self.store.set(fb.caret, Value::Num(e.caret as f64));
+        self.store.set(fb.anchor, Value::Num(e.anchor as f64));
+        let value = Value::Record(Rc::new(vec![("value".into(), Value::Str(e.text))]));
+        match out {
+            field::Outcome::Changed => self.run_with(t, "change", value),
+            field::Outcome::Submit => self.run_with(t, "submit", value),
+            _ => {}
+        }
+    }
+
+    /// A press (`extend`: a drag) at window x in field target `t` moves the caret there.
+    fn place_caret(&mut self, t: usize, x: f64, extend: bool) {
+        let Some(fi) = self.targets[t].field else { return };
+        let fb = self.fields[fi].clone();
+        let g = field_geom(&self.fonts, &fb, &self.store);
+        let local = x - frame_of(self.store.get(fb.frame)).x0 + g.off;
+        let chars: Vec<char> = g.text.chars().collect();
+        let mut fonts = self.fonts.borrow_mut();
+        let i = field::caret_at(chars.len(), local, |i| {
+            fonts.advance(&chars[..i].iter().collect::<String>(), g.size, g.weight) as f64
+        });
+        drop(fonts);
+        self.store.set(fb.caret, Value::Num(i as f64));
+        if !extend {
+            self.store.set(fb.anchor, Value::Num(i as f64));
+        }
+    }
+
+    /// Text of the last copy or cut in a field (for the system clipboard).
+    pub fn clipboard(&self) -> &str {
+        &self.clipboard
+    }
+
+    /// What `Ctrl+v` in a field pastes.
+    pub fn set_clipboard(&mut self, text: &str) {
+        self.clipboard = text.into();
     }
 
     /// The element with keyboard focus moves to `to` (None: nowhere).
@@ -1127,10 +1328,16 @@ impl Ui {
         }
         if let Some(old) = self.focus.take() {
             self.store.set(self.targets[old].env.focused, Value::Bool(false));
+            if let Some(fi) = self.targets[old].field {
+                self.store.set(self.fields[fi].focus, Value::Bool(false));
+            }
             self.run(old, "blur", (f64::NAN, f64::NAN));
         }
         if let Some(new) = to {
             self.store.set(self.targets[new].env.focused, Value::Bool(true));
+            if let Some(fi) = self.targets[new].field {
+                self.store.set(self.fields[fi].focus, Value::Bool(true));
+            }
             self.focus = Some(new);
             self.run(new, "focus", (f64::NAN, f64::NAN));
         }
@@ -1140,7 +1347,10 @@ impl Ui {
         let t = &self.targets[i];
         t.screen == self.current
             && visible(&t.vis, &self.store)
-            && t.focusable.as_ref().is_some_and(|(e, sc)| eval(e, sc, &self.store).truthy())
+            && match &t.focusable {
+                Some((e, sc)) => eval(e, sc, &self.store).truthy(),
+                None => t.field.is_some(),
+            }
     }
 
     /// Runs `target`'s handlers of `event`; `event.x`, `event.y` are the
@@ -1155,6 +1365,16 @@ impl Ui {
         let f = frame_of(self.store.get(self.targets[target].frame));
         let ev =
             Value::Record(Rc::new(vec![("x".into(), Value::Num(at.0 - f.x0)), ("y".into(), Value::Num(at.1 - f.y0))]));
+        self.run_with(target, event, ev);
+    }
+
+    /// Runs `target`'s handlers of `event` with the value of `event`.
+    fn run_with(&mut self, target: usize, event: &str, ev: Value) {
+        let hs: Vec<Handler> = self.targets[target].handlers.iter().filter(|h| h.0 == event).cloned().collect();
+        if hs.is_empty() {
+            return;
+        }
+        self.prop_pass();
         for (_, body, sc) in hs {
             self.stmts(&body, &with_event(&sc, ev.clone()));
         }
@@ -1305,6 +1525,7 @@ fn element_kind(name: &str) -> El {
     match name {
         "rect" => El::Rect,
         "text" => El::Text,
+        "field" => El::Field,
         "path" => El::Path,
         "image" => El::Image,
         "row" => El::Row,
@@ -1433,7 +1654,12 @@ fn style_of(l: &LBind, t: &Tracker) -> (Style, Option<TextStyle>) {
         let n = |i: usize, d: f64| v.get(i).map_or(d, Value::num).max(0.0) as u16;
         s.cell = Some((n(0, 0.0), n(1, 0.0), n(2, 1.0), n(3, 1.0)));
     }
-    let text = (l.el == El::Text).then(|| text_style(p, &l.arg, r));
+    let text = match l.el {
+        El::Text => Some(text_style(p, &l.arg, r)),
+        // one line, as tall as the font; as wide as its text unless sized
+        El::Field => Some(TextStyle { text: "Hg".into(), wrap: false, lines: Some(1), ..text_style(p, &None, r) }),
+        _ => None,
+    };
     (s, text)
 }
 

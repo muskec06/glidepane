@@ -3,7 +3,8 @@
 //! `--screen NAME` picks a screen of the file; a screen that declares
 //! `in step: int` gets step + 1 every 1500 ms (bench/animations, phase-1/07).
 //! With `ANIM_SECONDS` set, the window records frames while something moves
-//! and prints one JSON line before it exits.
+//! and prints one JSON line before it exits. `GP_WATCH=a,b` prints
+//! `{"a":"value"}` when one of those values changes after input.
 //! Kept apart from window.rs and main.rs (phase-0 code count).
 
 use crate::anim::{ANIM_STEP_MS, Recorder};
@@ -77,6 +78,8 @@ pub struct GpDash {
     pub screen: String,
     pub step: i64,
     pub rec: Option<Recorder>,
+    /// `GP_WATCH` names and their last printed value.
+    pub watch: Vec<(String, String)>,
 }
 
 impl GpDash {
@@ -95,7 +98,10 @@ impl GpDash {
         let start = Instant::now();
         let rec = Recorder::from_env(start);
         let screen = ui.current_screen().to_string();
-        Ok(Self { ui, sim, start, next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false, screen, step: 0, rec })
+        let watch = std::env::var("GP_WATCH").unwrap_or_default();
+        let watch = watch.split(',').filter(|n| !n.is_empty()).map(|n| (n.to_string(), text(&ui, n))).collect();
+        let (pointer, down, next_step) = ((-1.0, -1.0), false, Sim::STEP_MS);
+        Ok(Self { ui, sim, start, next_step, pointer, down, screen, step: 0, rec, watch })
     }
 
     pub fn advance(&mut self, now: Option<f64>) -> Vec<IRect> {
@@ -127,9 +133,20 @@ impl GpDash {
         for e in self.ui.take_events() {
             println!("{{\"event\":\"{e}\"}}");
         }
+        for (name, last) in &mut self.watch {
+            let now = text(&self.ui, name);
+            if now != *last {
+                println!("{{{name:?}:{now:?}}}");
+                *last = now;
+            }
+        }
         use std::io::Write;
         std::io::stdout().flush().ok();
     }
+}
+
+fn text(ui: &Ui, name: &str) -> String {
+    ui.get(name).map(|v| v.text()).unwrap_or_default()
 }
 
 /// Writes the simulation into a `.gp` dashboard's `in` values (names the

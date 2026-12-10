@@ -151,3 +151,64 @@ fn focus_ring_snapshot() {
     ui.frame(2000.0);
     assert_snapshot("controls_focus_slider", &draw(&ui), ARCH);
 }
+
+fn fields() -> Ui {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui/controls.gp");
+    let mut ui = Ui::load(&path, Some("Fields"), demo::shared_fonts().unwrap())
+        .unwrap_or_else(|e| panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n")));
+    ui.frame(0.0);
+    ui
+}
+
+fn text(ui: &Ui, name: &str) -> String {
+    ui.get(name).map(|v| v.text()).unwrap_or_default()
+}
+
+#[test]
+fn text_field_typing_editing_submit() {
+    let mut ui = fields();
+    keys(&mut ui, &["Tab", "A", "d", "a", "Space", "L", "x", "Backspace"]);
+    assert_eq!(text(&ui, "name"), "Ada L");
+    keys(&mut ui, &["Home", "Shift+ArrowRight", "Shift+ArrowRight", "Ctrl+x", "End", "Ctrl+v", "Enter"]);
+    assert_eq!(text(&ui, "name"), "a LAd");
+    assert_eq!(text(&ui, "sent"), "a LAd");
+    keys(&mut ui, &["Tab", "Ctrl+a", "Delete"]); // next field: select all, delete
+    assert_eq!(text(&ui, "batch"), "");
+    keys(&mut ui, &["Tab", "x"]); // the disabled field is skipped: Tab wraps to the first
+    assert_eq!(text(&ui, "name"), "a LAdx");
+    assert_eq!(text(&ui, "batch"), "");
+    assert!(ui.take_events().is_empty());
+}
+
+#[test]
+fn text_field_pointer_places_caret_and_selects() {
+    let mut ui = fields();
+    // click the batch field near its end, type
+    click(&mut ui, 300.0, 147.0);
+    keys(&mut ui, &["7"]);
+    assert_eq!(text(&ui, "batch"), "B-10427");
+    // drag from the start over the first two characters, replace them
+    let two = demo::shared_fonts().unwrap().borrow_mut().advance("B-", 14.0, 400.0) as f64;
+    ui.pointer(33.0, 147.0, true);
+    ui.pointer(32.0 + two + 1.0, 147.0, true);
+    ui.pointer(32.0 + two + 1.0, 147.0, false);
+    keys(&mut ui, &["Z"]);
+    assert_eq!(text(&ui, "batch"), "Z10427");
+    click(&mut ui, 100.0, 237.0); // disabled: no focus, typing goes nowhere
+    keys(&mut ui, &["q"]);
+    assert_eq!(text(&ui, "batch"), "Z10427");
+}
+
+#[test]
+fn text_field_snapshots() {
+    let mut ui = fields();
+    ui.frame(1000.0);
+    assert_snapshot("fields_rest", &draw(&ui), ARCH);
+    keys(&mut ui, &["Tab", "H", "i", "Tab", "Ctrl+a", "Backspace"]);
+    ui.frame(2000.0);
+    ui.frame(2300.0); // the error text has faded in
+    assert_snapshot("fields_typed_error", &draw(&ui), ARCH);
+    keys(&mut ui, &["Shift+Tab", "Shift+Home"]);
+    ui.frame(3000.0);
+    assert_snapshot("fields_selected", &draw(&ui), ARCH);
+}

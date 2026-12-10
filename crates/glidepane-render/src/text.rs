@@ -71,6 +71,13 @@ impl Fonts {
         (width.ceil(), height.ceil(), n)
     }
 
+    /// Width of a text on one line, trailing spaces included, not rounded.
+    pub fn advance(&mut self, s: &str, size: f32, weight: f32) -> f32 {
+        let mut layout = self.build(s, size, weight);
+        layout.break_all_lines(None);
+        layout.lines().map(|l| l.metrics().advance).fold(0.0f32, f32::max)
+    }
+
     /// The text cut so that it fits in `max_lines` lines of `width`, ending
     /// with an ellipsis when something was cut.
     pub fn fit(&mut self, s: &str, width: f32, size: f32, weight: f32, max_lines: u32) -> String {

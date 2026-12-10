@@ -11,7 +11,7 @@ pub const MAX_DEPTH: usize = 64;
 /// Longest string literal in bytes (§9).
 pub const MAX_STRING: usize = 64 * 1024;
 
-pub const ELEMENTS: [&str; 8] = ["group", "rect", "text", "path", "image", "row", "column", "grid"];
+pub const ELEMENTS: [&str; 9] = ["group", "rect", "text", "field", "path", "image", "row", "column", "grid"];
 
 struct Parser<'a> {
     src: &'a Arc<Source>,

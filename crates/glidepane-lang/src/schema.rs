@@ -64,6 +64,17 @@ pub const ELEMENTS: &[(&str, &str, &[Prop])] = &[
         ],
     ),
     (
+        "field",
+        "string",
+        &[
+            ("color", "brush", "$text", "text color"),
+            ("font", "size [weight] [family]", "14 400 $family", "font size, weight and family"),
+            ("placeholder", "string", "\"\"", "shown in $dim while the text is empty"),
+            ("caret", "color", "$accent", "caret color"),
+            ("selection", "color", "$accent at 35 %", "background of selected text"),
+        ],
+    ),
+    (
         "path",
         "",
         &[
@@ -186,7 +197,7 @@ pub fn schema_json() -> String {
                 "{{\"name\":{},\"argument\":{},\"children\":{},\"properties\":{}}}",
                 json_str(n),
                 json_str(arg),
-                !matches!(*n, "text" | "path" | "image"),
+                !matches!(*n, "text" | "field" | "path" | "image"),
                 props_json(props)
             )
         })

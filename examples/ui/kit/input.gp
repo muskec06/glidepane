@@ -94,3 +94,23 @@ component Slider(value: float, label: string, disabled: bool = false) group {
   rect { at: parent.w * v - 8, 22; size: 16, 16; radius: 8; fill: disabled ? $dim : $text }
   if focused { rect { at: parent.w * v - 12, 18; size: 24, 24; radius: 12; border: 2 $accent; input: false } }
 }
+
+// One line of text. `on change: x = event.value` on every edit (the field
+// shows `value`, so the handler must store it); `on submit` on Enter.
+component TextField(value: string, label: string = "", placeholder: string = "", error: string = "", disabled: bool = false) group {
+  event change
+  event submit
+  size: 300, 74
+  prop tone: color = error != "" ? $danger : focused ? $accent : hovered && !disabled ? $dim : $line
+  text label { at: 0, 0; color: $dim; font: 12 500 }
+  rect {
+    at: 0, 18; size: parent.w, 38; radius: 8; fill: disabled ? transparent : $panel; border: (focused ? 2 : 1) tone
+    field value {
+      at: 12, 0; size: parent.w - 24, parent.h; placeholder: placeholder; color: disabled ? $dim : $text
+      input: !disabled; focusable: !disabled
+      on change: emit change(event.value)
+      on submit: emit submit(event.value)
+    }
+  }
+  if error != "" { text error { at: 0, 60; color: $danger; font: 12; enter: fade 150ms } }
+}

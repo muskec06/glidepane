@@ -279,3 +279,15 @@ fn focus_and_keys() {
     }
     one("screen S { size: 1, 1\n rect { focusable: true\n on kye: emit x } }", Kind::Unknown, "kye");
 }
+
+#[test]
+fn field_element() {
+    let ok = "screen S { size: 1, 1\n out t: string = \"\"\n\
+              field t { placeholder: \"Name\"\n on change: t = event.value\n on submit: t = \"\" } }";
+    if let Err(e) = check_source("t.gp", ok) {
+        panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+    one("screen S { size: 1, 1\n field { } }", Kind::Rule, "needs its text");
+    one("screen S { size: 1, 1\n field \"x\" { rect { } } }", Kind::Rule, "no children");
+    one("screen S { size: 1, 1\n rect { on submit: emit x } }", Kind::Unknown, "submit");
+}

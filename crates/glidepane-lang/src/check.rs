@@ -197,6 +197,8 @@ impl Ctx<'_> {
                     }
                     let own: Vec<String> = match place {
                         Place::Instance(c) => self.components.get(c).map(|s| s.events.clone()).unwrap_or_default(),
+                        // a field's text changed (`event.value`) or Enter was pressed
+                        Place::Root("field") | Place::Element("field") => vec!["change".into(), "submit".into()],
                         _ => vec![],
                     };
                     if !schema::EVENTS.contains(&event.text.as_str()) && !own.contains(&event.text) {
@@ -242,7 +244,7 @@ impl Ctx<'_> {
                         Place::Instance(_) => None,
                         Place::Control => parent_element,
                     };
-                    if let Some(e) = element_here.filter(|e| matches!(*e, "text" | "path" | "image")) {
+                    if let Some(e) = element_here.filter(|e| matches!(*e, "text" | "field" | "path" | "image")) {
                         self.err(Kind::Rule, src, child_span(child), format!("`{e}` has no children"));
                         continue;
                     }
@@ -278,11 +280,15 @@ impl Ctx<'_> {
                     return;
                 }
                 match (n, arg) {
-                    ("text" | "image", None) => {
-                        let what = if n == "text" { "a string: text \"Hello\"" } else { "a file: image \"logo.png\"" };
+                    ("text" | "field" | "image", None) => {
+                        let what = match n {
+                            "text" => "a string: text \"Hello\"",
+                            "field" => "its text: field name { on change: name = event.value }",
+                            _ => "a file: image \"logo.png\"",
+                        };
                         self.err(Kind::Rule, src, name.span, format!("`{n}` needs {what}"));
                     }
-                    ("text" | "image", Some(a)) => self.expr(src, a, owner, scope),
+                    ("text" | "field" | "image", Some(a)) => self.expr(src, a, owner, scope),
                     (_, Some(a)) => {
                         self.err(Kind::Rule, src, a.span, format!("`{n}` takes no argument")).hint =
                             Some("set properties inside { }".into());
