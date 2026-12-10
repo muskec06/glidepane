@@ -6,7 +6,7 @@
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-kit-design](steps/phase-2/01-kit-design.md) | done (approved, D-030) | eae9c88 |
-| [02a-input-components](steps/phase-2/02-components-a.md) | done | COMMIT |
+| [02a-input-components](steps/phase-2/02-components-a.md) | done | 5729ca7 |
 | [02b-text-focus](steps/phase-2/02-components-a.md) | pending | |
 | [03-components-b](steps/phase-2/03-components-b.md) | pending | |
 | [04-themes](steps/phase-2/04-themes.md) | pending | |
@@ -20,7 +20,7 @@
 
 ## Handoff notes (last 3)
 
-### 02a-input-components — done (COMMIT)
+### 02a-input-components — done (5729ca7)
 - What exists: examples/ui/kit/input.gp (Icon, Button, IconButton, Toggle, Checkbox, Radio, Slider), examples/ui/controls.gp; language: `emit name(value)`, `event.x/.y/.value`, `on drag`, component `event` relayed to `on name` where used (Env.relay), common property `input`; tests/controls.rs (pointer + 4 snapshots), lang test
 - Next step uses: Ui::pointer, `with_event`, Env.relay; kit components as templates for TextField
 - Run: `cargo test -p glidepane --test controls`
