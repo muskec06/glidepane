@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 2 — Kit and tools (Phase 1 gate passed; user chose to continue, D-029; Phase 1 table in dev/history/phase-1.md)
-**Next step:** phase-2/04-themes
+**Next step:** phase-2/05-hot-reload
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 | [03a-display](steps/phase-2/03-components-b.md) | done | 0a723e7 |
 | [03b-overlays](steps/phase-2/03-components-b.md) | done | 8f77223 |
 | [03c-scroll-bench](steps/phase-2/03-components-b.md) | done | 9c40916 |
-| [04-themes](steps/phase-2/04-themes.md) | pending | |
+| [04-themes](steps/phase-2/04-themes.md) | done | baa9002 |
 | [05-hot-reload](steps/phase-2/05-hot-reload.md) | pending | |
 | [06-scene-dump-lints](steps/phase-2/06-scene-dump-lints.md) | pending | |
 | [07-mcp-server](steps/phase-2/07-mcp-server.md) | pending | |
@@ -22,6 +22,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 04-themes — done (baa9002)
+- What exists: tokens are signals (value::Tokens); Ui::set_theme(name, ms), Ui::themes, Ui::theme (ThemeAnim: colours linear, others at once; screen fill follows); `animate x: $token` allowed; 0 ms tween = no motion; theme.gp: dark, light, contrast (23 tokens); kit uses colour/radius/gap/pad/type/motion tokens; examples/ui/gallery.gp; tests/themes.rs (3 snapshots, switch tests); GP_THEME and `emit next_theme` in the gp_dashboard example
+- Next step uses: Ui::load + set_theme (keep the theme across a reload); Loader file list for watching
+- Run: `cargo test -p glidepane --test themes`
+- Measured: — (switch cost not measured)
+- Decision: D-034 (theme switch is host API, no language statement; animated props snap while tokens change)
+- Open: theme chosen from .gp not possible; Gauge/List motion and focus-ring radii stay literal; snapshots checked by pixel counts only
 
 ### 03c-scroll-bench — done (9c40916)
 - What exists: element `scroll` (ScrollState, Drag, Ui::wheel, Ui::scroll_offset; Layout::set_scroll/replace/content; Target.clips), Transition::Push/Pop, kit PageHeader, examples/ui/scrolling.gp, tests/scrolling.rs; examples/kit_bench.rs + kitbench.gp (render.yml)
@@ -38,11 +46,3 @@
 - Measured: —
 - Decision: overlays keep their parents' `if` conditions but not their transforms or fades; tooltip/toast timeouts are the app's
 - Open: Toast `seconds` (auto-dismiss) not in the language; Dialog has no Escape; nothing looked at (pixel counts only)
-
-### 03a-display — done (0a723e7)
-- What exists: language: `repeat item, i in`, `list[i]` (ExprKind::Index), `delay` (Effect::Delay, Timing::Tween.delay), `loop(ms)` (Env.clock), changing-list repeat slots (Value::Item, `#count`), `if` frees layout space (Style.gone), `input: true` hoverable; kit/display.gp (ProgressBar, Gauge, Sparkline, Badge, Card, Tabs, ListRow, List); examples/ui/display.gp; tests/display.rs (8 snapshots)
-- Next step uses: `repeat item, i`, `delay`, `input: true`; display.gp as the screen for the 03c bench
-- Run: `cargo test -p glidepane --test display`
-- Measured: —
-- Decision: D-033 (03 split in 03a/b/c; repeat slots by position, min 32, max 1000; false `if` frees layout space)
-- Open: Badge pop not done (no "value changed" trigger); Slider min/max/step and TextField kind still open; snapshots checked by pixel counts, not looked at

@@ -78,3 +78,11 @@
 - Measured: window input test 8/8 passed (this container, Xvfb); latency not measured
 - Decision: field is controlled (shows its bound text; `on change` stores it); `event.value` also for fields (D-031); internal clipboard
 - Open: no caret blink, no `kind: number`, no system clipboard or IME; error text fades in only from the next frame
+
+### 03a-display — done (0a723e7)
+- What exists: language: `repeat item, i in`, `list[i]` (ExprKind::Index), `delay` (Effect::Delay, Timing::Tween.delay), `loop(ms)` (Env.clock), changing-list repeat slots (Value::Item, `#count`), `if` frees layout space (Style.gone), `input: true` hoverable; kit/display.gp (ProgressBar, Gauge, Sparkline, Badge, Card, Tabs, ListRow, List); examples/ui/display.gp; tests/display.rs (8 snapshots)
+- Next step uses: `repeat item, i`, `delay`, `input: true`; display.gp as the screen for the 03c bench
+- Run: `cargo test -p glidepane --test display`
+- Measured: —
+- Decision: D-033 (03 split in 03a/b/c; repeat slots by position, min 32, max 1000; false `if` frees layout space)
+- Open: Badge pop not done (no "value changed" trigger); Slider min/max/step and TextField kind still open; snapshots checked by pixel counts, not looked at
