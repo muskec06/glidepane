@@ -6,6 +6,7 @@
 //! and prints one JSON line before it exits.
 //! Kept apart from window.rs and main.rs (phase-0 code count).
 
+use crate::anim::{ANIM_STEP_MS, Recorder};
 use crate::window::Dash;
 use glidepane::core::scene::{IRect, Scene};
 use glidepane::demo::Sim;
@@ -78,55 +79,6 @@ pub struct GpDash {
     pub rec: Option<Recorder>,
 }
 
-/// The step interval of bench/animations.
-pub const ANIM_STEP_MS: f64 = 1500.0;
-/// A frame interval above this while something moves counts as dropped.
-pub const DROPPED_MS: f64 = 25.0;
-
-/// Frame records of a window run (`ANIM_SECONDS`).
-pub struct Recorder {
-    pub start: Instant,
-    pub seconds: f64,
-    pub render: Vec<f64>,
-    pub interval: Vec<f64>,
-    pub last: Option<Instant>,
-    /// No damage since the last frame: the next interval is not "while moving".
-    pub idle: bool,
-    /// Every frame: (ms since start, render ms, 1 if a tick with nothing to
-    /// draw came before it); bench/animations/run.py applies the same rule to
-    /// every toolkit from these.
-    pub frames: Vec<(f64, f64, u8)>,
-}
-
-impl Recorder {
-    fn frame(&mut self, render_ms: f64, screen: &str) -> bool {
-        let now = Instant::now();
-        self.frames.push((now.duration_since(self.start).as_secs_f64() * 1e3, render_ms, self.idle as u8));
-        if let (Some(last), false) = (self.last, self.idle) {
-            self.interval.push(now.duration_since(last).as_secs_f64() * 1e3);
-            self.render.push(render_ms);
-        }
-        self.last = Some(now);
-        self.idle = false;
-        if now.duration_since(self.start).as_secs_f64() < self.seconds {
-            return false;
-        }
-        let dropped = self.interval.iter().filter(|&&i| i > DROPPED_MS).count();
-        let (render, interval) = if self.interval.is_empty() {
-            ("null".into(), "null".into())
-        } else {
-            (crate::stats(&mut self.render.clone()), crate::stats(&mut self.interval.clone()))
-        };
-        println!(
-            "{{\"mode\":\"anim\",\"screen\":\"{screen}\",\"seconds\":{},\"moving_frames\":{},\"dropped\":{dropped},\"dropped_over_ms\":{DROPPED_MS},\"render\":{render},\"interval\":{interval},\"frames\":[{}]}}",
-            self.seconds,
-            self.interval.len(),
-            self.frames.iter().map(|(t, r, i)| format!("[{t:.3},{r:.3},{i}]")).collect::<Vec<_>>().join(",")
-        );
-        true
-    }
-}
-
 impl GpDash {
     pub fn new(path: &Path, screen: Option<&str>) -> Result<Self, String> {
         let fonts = glidepane::demo::shared_fonts()?;
@@ -141,15 +93,7 @@ impl GpDash {
         apply_sim(&mut ui, &sim);
         ui.frame(0.0);
         let start = Instant::now();
-        let rec = std::env::var("ANIM_SECONDS").ok().and_then(|v| v.parse().ok()).map(|seconds| Recorder {
-            start,
-            seconds,
-            render: vec![],
-            interval: vec![],
-            last: None,
-            idle: true,
-            frames: vec![],
-        });
+        let rec = Recorder::from_env(start);
         let screen = ui.current_screen().to_string();
         Ok(Self { ui, sim, start, next_step: Sim::STEP_MS, pointer: (-1.0, -1.0), down: false, screen, step: 0, rec })
     }

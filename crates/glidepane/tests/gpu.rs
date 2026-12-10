@@ -79,3 +79,20 @@ fn gpu_page_transitions_match_cpu_snapshots() {
     let ui = common::pages_at(Transition::Fade(200.0), 100.0);
     assert_snapshot("pages_fade_t100", &draw(ui.scene()), Tolerance::CROSS_RENDERER);
 }
+
+/// phase-1/08: the dashboard written in the UI language, on the GPU.
+#[test]
+fn gpu_gp_dashboard_matches_cpu_snapshot() {
+    let sim = demo::Sim::default();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui/dashboard.gp");
+    let mut ui = glidepane::ui::Ui::load(&path, None, demo::shared_fonts().unwrap())
+        .unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>()));
+    ui.set("rpm", sim.rpm());
+    ui.set("samples", sim.samples.clone());
+    let t = sim.tick as f32 * 0.033;
+    ui.set("temperature", format!("{:.1}", 68.0 + 1.5 * (t * 0.4).sin()));
+    ui.set("pressure", format!("{:.1}", 4.2 + 0.2 * (t * 0.9).sin()));
+    ui.set("output", format!("1 {}", 284 + sim.tick / 30));
+    ui.frame(0.0);
+    assert_snapshot("gp_dashboard", &draw(ui.scene()), Tolerance::CROSS_RENDERER);
+}

@@ -4,7 +4,7 @@ name: bench
 on:
   push:
     branches: [main]
-    paths: ["bench/**", "crates/**", "Cargo.lock", ".github/workflows/bench.yml"]
+    paths: ["bench/**", "crates/**", "examples/**", "Cargo.lock", "scripts/gate_phase1.py", ".github/workflows/bench.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,6 +57,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: System packages
         run: bash scripts/setup.sh --bench
+      - name: Rust toolchain
+        run: rustup update stable --no-self-update && rustup default stable
       - name: Flutter SDK
         run: |
           curl -sSfL -o /tmp/flutter.tar.xz \
@@ -74,10 +76,13 @@ jobs:
           xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 \
             --videos videos > animations-ci.json
           python3 -c "import json; d = json.load(open('animations-ci.json')); assert not d['not_built'], d['not_built']; print({t: sum(a['dropped'] for a in s.values()) for t, s in d['summary'].items()})"
+      - name: Phase 1 gate (phase-1/08)
+        run: python3 scripts/gate_phase1.py --anim animations-ci.json --out gate-phase1.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: animations
           path: |
             animations-ci.json
+            gate-phase1.json
             videos

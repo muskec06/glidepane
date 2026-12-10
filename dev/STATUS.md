@@ -1,27 +1,31 @@
 # Status
 
-**Phase:** 1 — Engine (Phase 0 gate passed; user chose to continue, D-017)
-**Next step:** phase-1/08-gate (phase gate: user decides; user watches the videos [SCREEN])
+**Phase:** 2 — Kit and tools, starts after the user's decision at the Phase 1 gate (gate passed; table of Phase 1 in dev/history/phase-1.md)
+**Next step:** user watches the videos and decides (continue / change / stop); then phase-2/01-kit-design
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-language-design](steps/phase-1/01-language-design.md) | done (approved) | ade5943 |
-| [02-parser](steps/phase-1/02-parser.md) | done | d7d3943 |
-| [03-layout-text](steps/phase-1/03-layout-text.md) | done | ccb0b2b |
-| [04a-bindings-events](steps/phase-1/04-bindings-events.md) | done | 63b0cf7 |
-| [04b-window-input](steps/phase-1/04-bindings-events.md) | done | 1b5f29b |
-| [05-dashboard-gp](steps/phase-1/05-dashboard-gp.md) | done | 9c61643 |
-| [06a-language-animation](steps/phase-1/06-animation-effects.md) | done | 4508b27 |
-| [06b-motion-effects](steps/phase-1/06-animation-effects.md) | done | 356eb21 |
-| [06c-page-transition](steps/phase-1/06-animation-effects.md) | done | ae9e0f9 |
-| [07a-animations-glidepane](steps/phase-1/07-reference-animations.md) | done | cf355f9 |
-| [07b-animations-slint](steps/phase-1/07-reference-animations.md) | done | 40546d2 |
-| [07c-animations-flutter-videos](steps/phase-1/07-reference-animations.md) | done | 96f045d |
-| [08-gate](steps/phase-1/08-gate.md) | pending | |
+| [01-kit-design](steps/phase-2/01-kit-design.md) | pending (user approves) | |
+| [02-components-a](steps/phase-2/02-components-a.md) | pending | |
+| [03-components-b](steps/phase-2/03-components-b.md) | pending | |
+| [04-themes](steps/phase-2/04-themes.md) | pending | |
+| [05-hot-reload](steps/phase-2/05-hot-reload.md) | pending | |
+| [06-scene-dump-lints](steps/phase-2/06-scene-dump-lints.md) | pending | |
+| [07-mcp-server](steps/phase-2/07-mcp-server.md) | pending | |
+| [08-docs](steps/phase-2/08-docs.md) | pending | |
+| [09-gate](steps/phase-2/09-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 08-gate — done, waiting for the user's decision (COMMIT)
+- What exists: scripts/gate_phase1.py (tests + .gp dashboard CPU/GPU snapshot, 30 animation summaries, targets per animation, code ratio), run in bench.yml job `animations`; tests/gpu.rs `gpu_gp_dashboard_matches_cpu_snapshot`; dashboard example anim.rs (Recorder moved out of gp.rs); dev/steps/phase-2/01..09; report dev/reports/2026-12-10-phase-1-final.md
+- Next step uses: docs/ui-language-v0.md, examples/ui/*.gp, the kit list in phase-2/01
+- Run: `python3 scripts/gate_phase1.py --anim results/2026-12-09-animations-ci.json`
+- Measured: CI_MEASURED
+- Decision: D-028 (gate compares frame interval p99, not draw time; Phase 2 plan)
+- Open: draw time is not comparable across toolkits; real GPU/device not measured
 
 ### 07c-animations-flutter-videos — done (96f045d)
 - What exists: bench/animations/flutter/ (lib/main.dart, build.sh; real springs), run.py `--videos DIR` (ffmpeg x11grab, hstack glidepane|slint|flutter, `rest_frame_diff_vs_glidepane`), bench.yml job `animations` builds all three, uploads animations-ci.json + videos/
@@ -38,11 +42,3 @@
 - Measured: superseded — Slint screens were drawn offset (fixed in 07c); see 07c
 - Decision: D-027 (Slint on femtovg; springs approximated by ease-out-back / ease-out-elastic)
 - Open: "render" is not the same quantity across toolkits (documented in README)
-
-### 07a-animations-glidepane — done (cf355f9)
-- What exists: bench/animations/README.md (spec of 10 animations, `in step: int` +1 every 1500 ms), glidepane.gp (10 screens), run.py (Xvfb runs, wait4 CPU/RSS, frame dumps); dashboard example `--gp F --screen NAME`, `--png --at MS`, `ANIM_SECONDS` (gp.rs `Recorder`); tests/animations.rs + snapshots/refanim_*
-- Next step uses: same spec/README for Slint and Flutter apps; run.py output shape (`animations.<name>.{render_median_ms, interval_p99_ms, dropped, cpu_percent, peak_rss_mb}`); frames out/anim/<name>_tNNNN.png
-- Run: `xvfb-run -a python3 bench/animations/run.py --runs 3 --frames /tmp/anim`
-- Measured: CI Xvfb, 3 runs x 9 s, x86_64 and aarch64 (results/2026-12-09-animations-glidepane.json): 0 dropped frames in all 10; render median 0.05–1.23 ms; interval p99 ≤ 17.8 ms; CPU 0.5–2.1 %; peak RSS 17–21.5 MB
-- Decision: D-026 (07 split; cascade uses 8 literal durations because v0 durations must be literal)
-- Open: phase-0 code count now 1.83x Slint (limit 2x)

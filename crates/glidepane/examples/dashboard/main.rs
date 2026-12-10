@@ -10,6 +10,7 @@
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
 use std::time::Instant;
 
+mod anim;
 mod gp;
 mod window;
 
