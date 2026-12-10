@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 2 — Kit and tools (Phase 1 gate passed; user chose to continue, D-029; Phase 1 table in dev/history/phase-1.md)
-**Next step:** phase-2/03c-scroll-bench (L4 `scroll` element: wheel, drag, momentum, thumb; ScrollView, PageStack; frame-time bench of a screen with all components, CPU and GPU)
+**Next step:** phase-2/04-themes
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | [02c-text-field](steps/phase-2/02-components-a.md) | done | 35c72a5 |
 | [03a-display](steps/phase-2/03-components-b.md) | done | 0a723e7 |
 | [03b-overlays](steps/phase-2/03-components-b.md) | done | 8f77223 |
-| [03c-scroll-bench](steps/phase-2/03-components-b.md) | pending | |
+| [03c-scroll-bench](steps/phase-2/03-components-b.md) | done | 9c40916 |
 | [04-themes](steps/phase-2/04-themes.md) | pending | |
 | [05-hot-reload](steps/phase-2/05-hot-reload.md) | pending | |
 | [06-scene-dump-lints](steps/phase-2/06-scene-dump-lints.md) | pending | |
@@ -22,6 +22,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 03c-scroll-bench — done (9c40916)
+- What exists: element  (ScrollState, Drag, Ui::wheel, Ui::scroll_offset; Layout::set_scroll/replace/content; Target.clips), Transition::Push/Pop, kit PageHeader, examples/ui/scrolling.gp, tests/scrolling.rs; examples/kit_bench.rs + kitbench.gp (render.yml)
+- Next step uses: kit files examples/ui/kit/{input,display,overlay}.gp and theme.gp tokens (themes in 04)
+- Run: {"frames":600,"kit":{"ui_frame":{"median_ms":0.035,"p99_ms":0.268,"max_ms":0.649},"render_cpu":{"median_ms":0.085,"p99_ms":7.289,"max_ms":8.937},"render_gpu":null,"avg_dirty_share":0.0281},"dashboard":{"ui_frame":{"median_ms":0.056,"p99_ms":0.193,"max_ms":0.335},"render_cpu":{"median_ms":0.410,"p99_ms":1.514,"max_ms":2.701},"render_gpu":null,"avg_dirty_share":0.1771}}
+- Measured: kit screen vs dashboard, ui_frame p99 0.27 / 0.18 ms, CPU render p99 4.2 / 0.6 ms (CI x86_64); GPU on CI software Vulkan only (results/2026-12-10-kit-bench-*.json)
+- Decision: page stack = Rust Transition::Push/Pop (no new syntax); offset placed in the layout so drawing and input agree
+- Open: no overscroll bounce; kit p99 render is the busy band over a larger area; nothing looked at (pixel counts only)
 
 ### 03b-overlays — done (8f77223)
 - What exists: `layer: overlay` (per-screen overlay group raised last, `Target.overlay` hit first), `on outside` (Zone: element box + its overlays), builtin `root`, `find(list, v)`, `Scene::raise`; kit/overlay.gp (Dialog, Toast, Dropdown), Tooltip + IconButton `tip` in kit/input.gp; examples/ui/overlays.gp; tests/overlays.rs (5 snapshots)
@@ -38,11 +46,3 @@
 - Measured: —
 - Decision: D-033 (03 split in 03a/b/c; repeat slots by position, min 32, max 1000; false `if` frees layout space)
 - Open: Badge pop not done (no "value changed" trigger); Slider min/max/step and TextField kind still open; snapshots checked by pixel counts, not looked at
-
-### 02c-text-field — done (35c72a5)
-- What exists: element `field` (ui/field.rs `Edit::key`, `caret_at`; mod.rs `paint_field`, `edit`, `place_caret`, `Ui::clipboard`/`set_clipboard`), kit TextField, controls.gp screen Fields, scripts/window_input_test.py (render.yml), dashboard `GP_WATCH`
-- Next step uses: `field`, `run_with(target, event, value)`; window_input_test.py as the pattern for real-window checks
-- Run: `xvfb-run -a python3 scripts/window_input_test.py` (after `cargo build --release -p glidepane --example dashboard`)
-- Measured: window input test 8/8 passed (this container, Xvfb); latency not measured
-- Decision: field is controlled (shows its bound text; `on change` stores it); `event.value` also for fields (D-031); internal clipboard
-- Open: no caret blink, no `kind: number`, no system clipboard or IME; error text fades in only from the next frame

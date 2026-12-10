@@ -70,3 +70,11 @@
 - Measured: —
 - Decision: D-032 (text element named `field`; ring shows on click focus too; key names)
 - Open: slider track/knob were not drawn in 02a (children used own `w`); fixed, a lint for own-size self reference goes to 06; real-window keys not yet checked (02c xdotool)
+
+### 02c-text-field — done (35c72a5)
+- What exists: element `field` (ui/field.rs `Edit::key`, `caret_at`; mod.rs `paint_field`, `edit`, `place_caret`, `Ui::clipboard`/`set_clipboard`), kit TextField, controls.gp screen Fields, scripts/window_input_test.py (render.yml), dashboard `GP_WATCH`
+- Next step uses: `field`, `run_with(target, event, value)`; window_input_test.py as the pattern for real-window checks
+- Run: `xvfb-run -a python3 scripts/window_input_test.py` (after `cargo build --release -p glidepane --example dashboard`)
+- Measured: window input test 8/8 passed (this container, Xvfb); latency not measured
+- Decision: field is controlled (shows its bound text; `on change` stores it); `event.value` also for fields (D-031); internal clipboard
+- Open: no caret blink, no `kind: number`, no system clipboard or IME; error text fades in only from the next frame

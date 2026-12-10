@@ -1,0 +1,84 @@
+{
+ "step": "phase-2/03c",
+ "source": "CI render job, run 48566257398 (commit 9c40916)",
+ "command": "cargo run --release -p glidepane --features gpu --example kit_bench -- --bench 600 --gpu",
+ "x86_64": {
+  "frames": 600,
+  "kit": {
+   "ui_frame": {
+    "median_ms": 0.157,
+    "p99_ms": 0.271,
+    "max_ms": 0.875
+   },
+   "render_cpu": {
+    "median_ms": 0.146,
+    "p99_ms": 4.167,
+    "max_ms": 4.243
+   },
+   "render_gpu": {
+    "median_ms": 18.026,
+    "p99_ms": 25.917,
+    "max_ms": 28.354
+   },
+   "avg_dirty_share": 0.0281
+  },
+  "dashboard": {
+   "ui_frame": {
+    "median_ms": 0.151,
+    "p99_ms": 0.18,
+    "max_ms": 0.263
+   },
+   "render_cpu": {
+    "median_ms": 0.302,
+    "p99_ms": 0.568,
+    "max_ms": 0.753
+   },
+   "render_gpu": {
+    "median_ms": 15.726,
+    "p99_ms": 18.38,
+    "max_ms": 22.464
+   },
+   "avg_dirty_share": 0.1771
+  }
+ },
+ "aarch64": {
+  "frames": 600,
+  "kit": {
+   "ui_frame": {
+    "median_ms": 0.079,
+    "p99_ms": 0.195,
+    "max_ms": 0.592
+   },
+   "render_cpu": {
+    "median_ms": 0.105,
+    "p99_ms": 5.251,
+    "max_ms": 5.36
+   },
+   "render_gpu": {
+    "median_ms": 21.172,
+    "p99_ms": 32.264,
+    "max_ms": 35.669
+   },
+   "avg_dirty_share": 0.0281
+  },
+  "dashboard": {
+   "ui_frame": {
+    "median_ms": 0.101,
+    "p99_ms": 0.129,
+    "max_ms": 0.14
+   },
+   "render_cpu": {
+    "median_ms": 0.257,
+    "p99_ms": 0.5,
+    "max_ms": 0.511
+   },
+   "render_gpu": {
+    "median_ms": 19.402,
+    "p99_ms": 22.813,
+    "max_ms": 24.403
+   },
+   "avg_dirty_share": 0.1771
+  }
+ },
+ "note": "render_gpu is the vello GPU renderer on the CI runners' software Vulkan (no GPU there); it reads every frame back to a pixmap, so it measures the CPU path of the GPU code, not a real GPU. kit = examples/ui/kitbench.gp, dashboard = examples/ui/dashboard.gp, same process."
+}
