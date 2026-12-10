@@ -24,9 +24,9 @@
 ## Handoff notes (last 3)
 
 ### 03c-scroll-bench — done (9c40916)
-- What exists: element  (ScrollState, Drag, Ui::wheel, Ui::scroll_offset; Layout::set_scroll/replace/content; Target.clips), Transition::Push/Pop, kit PageHeader, examples/ui/scrolling.gp, tests/scrolling.rs; examples/kit_bench.rs + kitbench.gp (render.yml)
+- What exists: element `scroll` (ScrollState, Drag, Ui::wheel, Ui::scroll_offset; Layout::set_scroll/replace/content; Target.clips), Transition::Push/Pop, kit PageHeader, examples/ui/scrolling.gp, tests/scrolling.rs; examples/kit_bench.rs + kitbench.gp (render.yml)
 - Next step uses: kit files examples/ui/kit/{input,display,overlay}.gp and theme.gp tokens (themes in 04)
-- Run: {"frames":600,"kit":{"ui_frame":{"median_ms":0.035,"p99_ms":0.268,"max_ms":0.649},"render_cpu":{"median_ms":0.085,"p99_ms":7.289,"max_ms":8.937},"render_gpu":null,"avg_dirty_share":0.0281},"dashboard":{"ui_frame":{"median_ms":0.056,"p99_ms":0.193,"max_ms":0.335},"render_cpu":{"median_ms":0.410,"p99_ms":1.514,"max_ms":2.701},"render_gpu":null,"avg_dirty_share":0.1771}}
+- Run: `cargo run --release -p glidepane --example kit_bench -- --bench 600`
 - Measured: kit screen vs dashboard, ui_frame p99 0.27 / 0.18 ms, CPU render p99 4.2 / 0.6 ms (CI x86_64); GPU on CI software Vulkan only (results/2026-12-10-kit-bench-*.json)
 - Decision: page stack = Rust Transition::Push/Pop (no new syntax); offset placed in the layout so drawing and input agree
 - Open: no overscroll bounce; kit p99 render is the busy band over a larger area; nothing looked at (pixel counts only)
