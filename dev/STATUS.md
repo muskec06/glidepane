@@ -5,7 +5,7 @@
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-kit-design](steps/phase-2/01-kit-design.md) | done, waiting for approval | COMMIT |
+| [01-kit-design](steps/phase-2/01-kit-design.md) | done, waiting for approval | eae9c88 |
 | [02-components-a](steps/phase-2/02-components-a.md) | pending | |
 | [03-components-b](steps/phase-2/03-components-b.md) | pending | |
 | [04-themes](steps/phase-2/04-themes.md) | pending | |
@@ -19,7 +19,7 @@
 
 ## Handoff notes (last 3)
 
-### 01-kit-design — done, waiting for approval (COMMIT)
+### 01-kit-design — done, waiting for approval (eae9c88)
 - What exists: docs/kit-v0.md (20 components: usage, properties, events, states, motion; language changes L1–L8), examples/ui/kit.gp (mock-ups, one screen per component), tests/kit.rs → snapshots/kit_*.png, docs/kit/kit-sheet.png (all 20)
 - Next step uses: kit.gp components as the starting point; L1 focus/keys, L2 event values + `on drag`, L3 `input`, L8 component events
 - Run: `cargo test -p glidepane --test kit`
