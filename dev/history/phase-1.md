@@ -46,3 +46,11 @@
 - Measured: gate PASSED in CI (bench run 48458706181, gate-phase1.json): 22 of 23 targets met, the last is the user's look check; dropped 0 / 0 / 9; RSS 19–21 / 122–130 / 233–243 MB
 - Decision: D-028 (gate compares frame interval p99, not draw time; Phase 2 plan)
 - Open: draw time is not comparable across toolkits; real GPU/device not measured
+
+### 01-kit-design — done (approved by Claude for the user, D-030) (eae9c88)
+- What exists: docs/kit-v0.md (20 components: usage, properties, events, states, motion; language changes L1–L8), examples/ui/kit.gp (mock-ups, one screen per component), tests/kit.rs → snapshots/kit_*.png, docs/kit/kit-sheet.png (all 20)
+- Next step uses: kit.gp components as the starting point; L1 focus/keys, L2 event values + `on drag`, L3 `input`, L8 component events
+- Run: `cargo test -p glidepane --test kit`
+- Measured: —
+- Decision: keyframes/sequences stay Rust (no kit need); mock-ups use a `state` parameter to force looks
+- Open: pictures not looked at by me (image budget); user checks the sheet
