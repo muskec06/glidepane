@@ -62,3 +62,11 @@
 - Measured: —
 - Decision: D-031 (one `event.value`; `input: false` for disabled; unhandled component events dropped; kit in examples/ui/kit/ until packaging in 08)
 - Open: no keyboard/focus yet (02b); real-window slider drag not yet checked
+
+### 02b-focus-keys — done (aa6185d)
+- What exists: language: common `focusable`, builtin `focused`, handlers `on key` (`event.key`), `on focus`, `on blur`; ui/mod.rs `Ui::key` (Tab order, Enter/Space click), `set_focus`, `can_focus`; handlers run `prop_pass` first; kit focus rings + slider keys; dashboard window.rs maps winit keys
+- Next step uses: `Ui::key(name)`, `focused`, `on key` for the caret/editing of `field`
+- Run: `cargo test -p glidepane --test controls`
+- Measured: —
+- Decision: D-032 (text element named `field`; ring shows on click focus too; key names)
+- Open: slider track/knob were not drawn in 02a (children used own `w`); fixed, a lint for own-size self reference goes to 06; real-window keys not yet checked (02c xdotool)
