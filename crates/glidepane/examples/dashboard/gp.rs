@@ -116,6 +116,11 @@ impl GpDash {
         damage
     }
 
+    /// Sends a key to the screen (events are printed by `pointer`).
+    pub fn key(&mut self, key: &str) {
+        self.ui.key(key);
+    }
+
     /// Sends the pointer state to the screen and prints emitted events.
     pub fn pointer(&mut self) {
         self.ui.pointer(self.pointer.0, self.pointer.1, self.down);

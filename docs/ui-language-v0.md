@@ -142,6 +142,18 @@ rect { on click: { selected = 2; emit select } }
   controls).
 - `pressed` and `hovered` are true on the element under the pointer and its
   ancestors up to the nearest component root.
+- Keyboard (phase-2/02b): `focusable: true` lets an element take the focus,
+  by pressing it or with Tab / Shift+Tab (tree order of the shown screen,
+  wrapping; hidden and non-focusable elements are skipped). Pressing
+  elsewhere clears it. `focused` is true inside the component (or screen)
+  whose element has the focus; `on focus` and `on blur` run when it moves.
+  Keys go to the focused element as `on key` with `event.key`: `Enter`,
+  `Space`, `Escape`, `Backspace`, `Delete`, `Tab`, `ArrowLeft`,
+  `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`, or the character,
+  with `Shift+` (named keys) or `Ctrl+` in front. `Enter` and `Space` also
+  click it. The app sends keys with `Ui::key`.
+- A handler reads `prop`s as of the events before it, not as of the last
+  frame (two key presses between frames both count).
 
 ## 7. Animation
 
@@ -367,7 +379,7 @@ SEP         = NL | ";" ;
 ## 12. Not in v0
 
 User-defined functions; styles or selectors; two-way bindings; list
-operations (filter, map, sort); text input, focus and keyboard navigation;
+operations (filter, map, sort); text input (phase-2/02c);
 scrolling; timers in the language; translations; accessibility properties
 (Phase 2, with accesskit); custom shaders; 3D; images from URLs; any I/O
 besides reading the files of §9. Each needs its own step and a reason.

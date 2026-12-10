@@ -8,7 +8,7 @@
 //!
 //! A `.gp` screen (gp.rs) gets the pointer through `Ui::pointer`; each
 //! emitted event is printed as `{"event":"name"}`; `toggle` flips `running`.
-//! After its first frame `{"ready":true}` is printed.
+//! Keys go to `Ui::key` (Tab moves the focus). After its first frame `{"ready":true}` is printed.
 
 use crate::gp::Screen;
 use crate::stats;
@@ -24,6 +24,7 @@ use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Window, WindowId};
 
 const WARMUP: usize = 30;
@@ -197,6 +198,7 @@ struct App {
     render: Vec<f64>,
     frame: Vec<f64>,
     error: Option<String>,
+    mods: ModifiersState,
 }
 
 impl App {
@@ -313,6 +315,23 @@ impl ApplicationHandler for App {
             WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {
                 self.pointer(None, Some(state == ElementState::Pressed))
             }
+            WindowEvent::ModifiersChanged(m) => self.mods = m.state(),
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                let name = match &event.logical_key {
+                    Key::Named(NamedKey::Space) => "Space".to_string(),
+                    Key::Named(n) => format!("{n:?}"),
+                    Key::Character(c) if !self.mods.control_key() => c.to_string(),
+                    Key::Character(c) => c.to_lowercase(),
+                    _ => return,
+                };
+                let shift = self.mods.shift_key() && matches!(event.logical_key, Key::Named(_));
+                let ctrl = if self.mods.control_key() { "Ctrl+" } else { "" };
+                let key = format!("{ctrl}{}{name}", if shift { "Shift+" } else { "" });
+                if let Screen::Gp(g) = &mut self.dash {
+                    g.key(&key);
+                }
+                self.pointer(None, None);
+            }
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 // fixed 800x480 scene: redraw everything into the same buffer size
                 self.pending = vec![self.dash.scene().full_rect()];
@@ -365,6 +384,7 @@ pub fn run(gpu: bool, dash: Screen) -> Result<(), String> {
         render: vec![],
         frame: vec![],
         error: None,
+        mods: ModifiersState::empty(),
     };
     el.run_app(&mut app).map_err(|e| e.to_string())?;
     app.error.map_or(Ok(()), Err)

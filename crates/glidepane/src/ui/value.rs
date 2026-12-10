@@ -166,6 +166,8 @@ pub struct Env {
     /// `pressed`, `hovered` of this component instance (or the screen).
     pub pressed: Signal<Value>,
     pub hovered: Signal<Value>,
+    /// Keyboard focus is on this instance's focusable element.
+    pub focused: Signal<Value>,
     pub tokens: Rc<HashMap<String, Value>>,
     /// Events the owner declared.
     pub events: Vec<String>,
@@ -293,6 +295,7 @@ fn name(n: &str, sc: &Scope, r: &dyn Read) -> Value {
         "w" | "h" => frame_field(&r.read(sc.frame), n),
         "pressed" => r.read(env.pressed),
         "hovered" => r.read(env.hovered),
+        "focused" => r.read(env.focused),
         "transparent" => Value::Color(Color::rgba(0, 0, 0, 0)),
         _ => Value::Word(n.to_string()),
     }

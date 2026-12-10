@@ -269,3 +269,13 @@ fn component_events_and_event_values() {
     one("screen S { size: 1, 1\n rect { fill: event.x } }", Kind::Unknown, "unknown name `event`");
     one("component T() rect { event change\n on click: emit change(1 }", Kind::Syntax, "`)`");
 }
+
+#[test]
+fn focus_and_keys() {
+    let ok = "screen S { size: 1, 1\n out k: string = \"\"\n\
+              rect { focusable: true; border: (focused ? 2 : 1) #ffffff\n on key: k = event.key\n on focus: k = \"in\"\n on blur: k = \"out\" } }";
+    if let Err(e) = check_source("t.gp", ok) {
+        panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+    one("screen S { size: 1, 1\n rect { focusable: true\n on kye: emit x } }", Kind::Unknown, "kye");
+}

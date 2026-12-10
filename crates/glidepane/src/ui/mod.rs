@@ -219,6 +219,8 @@ struct Target {
     vis: Conds,
     env: Rc<Env>,
     handlers: Vec<Handler>,
+    /// `focusable` and its scope.
+    focusable: Option<(Expr, Rc<Scope>)>,
 }
 
 /// How `Ui::show` moves from one screen to the next.
@@ -264,6 +266,8 @@ pub struct Ui {
     targets: Vec<Target>,
     hover: Option<usize>,
     press: Option<usize>,
+    /// The element with keyboard focus.
+    focus: Option<usize>,
     /// Button state and position of the last `pointer` call.
     down: bool,
     last_pointer: (f64, f64),
@@ -325,6 +329,7 @@ impl Ui {
             hover: None,
             press: None,
             down: false,
+            focus: None,
             last_pointer: (f64::NAN, f64::NAN),
             events: vec![],
             callbacks: HashMap::new(),
@@ -632,13 +637,18 @@ impl Ui {
         let saved = self.sparent;
         self.group(el, &props, frame, &mut vis);
         self.paint(el, &props, arg, frame, &vis.draw);
-        if !handlers.is_empty() {
+        let focusable = props
+            .get("focusable")
+            .filter(|(p, _)| !p.values.is_empty())
+            .map(|(p, sc)| (p.values[0].clone(), sc.clone()));
+        if !handlers.is_empty() || focusable.is_some() {
             self.targets.push(Target {
                 screen: self.building,
                 frame,
                 vis: vis.hit.clone(),
                 env: bodies[0].1.env.clone(),
                 handlers,
+                focusable,
             });
         }
         for (block, sc) in bodies {
@@ -1052,6 +1062,8 @@ impl Ui {
         let was_down = std::mem::replace(&mut self.down, down);
         match (self.press, down) {
             (None, true) if !was_down => {
+                let f = over.filter(|&o| self.can_focus(o));
+                self.set_focus(f);
                 if let Some(o) = over {
                     self.press = Some(o);
                     self.store.set(self.targets[o].env.pressed, Value::Bool(true));
@@ -1073,6 +1085,64 @@ impl Ui {
         self.dispatch();
     }
 
+    /// A key: `Tab` and `Shift+Tab` move the focus through the focusable
+    /// elements of the shown screen in tree order; any other key goes to the
+    /// focused element as `on key` (`event.key`), and `Enter` or `Space` also
+    /// click it. Names: `Enter`, `Space`, `Escape`, `Backspace`, `Delete`,
+    /// `ArrowLeft` ... `ArrowDown`, `Home`, `End`, a character, with `Shift+`
+    /// or `Ctrl+` in front when held.
+    pub fn key(&mut self, key: &str) {
+        if key == "Tab" || key == "Shift+Tab" {
+            let order: Vec<usize> = (0..self.targets.len()).filter(|&i| self.can_focus(i)).collect();
+            if order.is_empty() {
+                return;
+            }
+            let pos = self.focus.and_then(|f| order.iter().position(|&i| i == f));
+            let next = match (pos, key == "Tab") {
+                (None, true) => 0,
+                (None, false) => order.len() - 1,
+                (Some(p), true) => (p + 1) % order.len(),
+                (Some(p), false) => (p + order.len() - 1) % order.len(),
+            };
+            self.set_focus(Some(order[next]));
+        } else if let Some(f) = self.focus.filter(|&f| self.can_focus(f)) {
+            let ev = Value::Record(Rc::new(vec![("key".into(), Value::Str(key.into()))]));
+            let hs: Vec<Handler> = self.targets[f].handlers.iter().filter(|h| h.0 == "key").cloned().collect();
+            self.prop_pass();
+            for (_, body, sc) in hs {
+                self.stmts(&body, &with_event(&sc, ev.clone()));
+            }
+            if key == "Enter" || key == "Space" {
+                let c = frame_of(self.store.get(self.targets[f].frame)).center();
+                self.run(f, "click", (c.x, c.y));
+            }
+        }
+        self.dispatch();
+    }
+
+    /// The element with keyboard focus moves to `to` (None: nowhere).
+    fn set_focus(&mut self, to: Option<usize>) {
+        if to == self.focus {
+            return;
+        }
+        if let Some(old) = self.focus.take() {
+            self.store.set(self.targets[old].env.focused, Value::Bool(false));
+            self.run(old, "blur", (f64::NAN, f64::NAN));
+        }
+        if let Some(new) = to {
+            self.store.set(self.targets[new].env.focused, Value::Bool(true));
+            self.focus = Some(new);
+            self.run(new, "focus", (f64::NAN, f64::NAN));
+        }
+    }
+
+    fn can_focus(&self, i: usize) -> bool {
+        let t = &self.targets[i];
+        t.screen == self.current
+            && visible(&t.vis, &self.store)
+            && t.focusable.as_ref().is_some_and(|(e, sc)| eval(e, sc, &self.store).truthy())
+    }
+
     /// Runs `target`'s handlers of `event`; `event.x`, `event.y` are the
     /// pointer in the element's own coordinates.
     fn run(&mut self, target: usize, event: &str, at: (f64, f64)) {
@@ -1080,6 +1150,8 @@ impl Ui {
         if hs.is_empty() {
             return;
         }
+        // handlers read `prop`s as of the last event, not the last frame
+        self.prop_pass();
         let f = frame_of(self.store.get(self.targets[target].frame));
         let ev =
             Value::Record(Rc::new(vec![("x".into(), Value::Num(at.0 - f.x0)), ("y".into(), Value::Num(at.1 - f.y0))]));
@@ -1186,6 +1258,7 @@ fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Env {
         defaults: HashMap::new(),
         pressed: st.signal(Value::Bool(false)),
         hovered: st.signal(Value::Bool(false)),
+        focused: st.signal(Value::Bool(false)),
         tokens,
         events: vec![],
         relay: HashMap::new(),

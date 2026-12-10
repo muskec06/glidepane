@@ -93,3 +93,61 @@ fn control_states_snapshots() {
     ui.frame(3060.0);
     assert_snapshot("controls_toggle_t060", &draw(&ui), ARCH);
 }
+
+fn keys(ui: &mut Ui, ks: &[&str]) {
+    for k in ks {
+        ui.key(k);
+    }
+}
+
+#[test]
+fn tab_moves_focus_and_enter_space_click() {
+    let mut ui = load();
+    keys(&mut ui, &["Tab", "Enter"]); // Start
+    assert_eq!(num(ui.get("clicks")), 1.0);
+    assert_eq!(ui.take_events(), vec!["start".to_string()]);
+    keys(&mut ui, &["Tab", "Tab", "Space"]); // the disabled button is skipped: IconButton, Toggle
+    assert_eq!(ui.get("pump"), Some(Value::Bool(true)));
+    keys(&mut ui, &["Tab", "Space"]); // Checkbox
+    assert_eq!(ui.get("log"), Some(Value::Bool(false)));
+    keys(&mut ui, &["Tab", "Tab", "Enter"]); // Imperial
+    assert_eq!(num(ui.get("unit")), 1.0);
+    keys(&mut ui, &["Shift+Tab", "Space"]); // back to Metric
+    assert_eq!(num(ui.get("unit")), 0.0);
+    keys(&mut ui, &["Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Enter"]); // wraps to Slider
+    keys(&mut ui, &["Tab", "Enter"]); // and forward to Start
+    assert_eq!(num(ui.get("clicks")), 2.0);
+    keys(&mut ui, &["x"]); // a key no handler takes changes nothing
+    assert_eq!(num(ui.get("clicks")), 2.0);
+}
+
+#[test]
+fn slider_keys_and_click_focus() {
+    let mut ui = load();
+    click(&mut ui, 20.0 + 150.0, 240.0); // press focuses the slider and sets 0.5
+    keys(&mut ui, &["ArrowRight"]);
+    keys(&mut ui, &["ArrowRight"]);
+    assert!((num(ui.get("feed")) - 0.6).abs() < 1e-9);
+    keys(&mut ui, &["ArrowLeft", "End"]);
+    assert_eq!(num(ui.get("feed")), 1.0);
+    keys(&mut ui, &["Home", "ArrowLeft"]);
+    assert_eq!(num(ui.get("feed")), 0.0);
+    click(&mut ui, 390.0, 290.0); // empty space: no focus, keys go nowhere
+    keys(&mut ui, &["End", "Enter"]);
+    assert_eq!(num(ui.get("feed")), 0.0);
+    assert_eq!(num(ui.get("clicks")), 0.0);
+    click(&mut ui, 200.0, 40.0); // a disabled button does not take focus either
+    keys(&mut ui, &["Space"]);
+    assert_eq!(num(ui.get("clicks")), 0.0);
+}
+
+#[test]
+fn focus_ring_snapshot() {
+    let mut ui = load();
+    keys(&mut ui, &["Tab", "Tab", "Tab"]); // Toggle
+    ui.frame(1000.0);
+    assert_snapshot("controls_focus_toggle", &draw(&ui), ARCH);
+    keys(&mut ui, &["Tab", "Tab", "Tab", "Tab"]); // Slider
+    ui.frame(2000.0);
+    assert_snapshot("controls_focus_slider", &draw(&ui), ARCH);
+}
