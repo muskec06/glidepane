@@ -22,7 +22,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
-use winit::event::{ElementState, MouseButton, WindowEvent};
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Window, WindowId};
@@ -316,6 +316,16 @@ impl ApplicationHandler for App {
                 self.pointer(None, Some(state == ElementState::Pressed))
             }
             WindowEvent::ModifiersChanged(m) => self.mods = m.state(),
+            WindowEvent::MouseWheel { delta, .. } => {
+                let (dx, dy) = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => (x as f64 * -40.0, y as f64 * -40.0),
+                    MouseScrollDelta::PixelDelta(p) => (-p.x, -p.y),
+                };
+                if let Screen::Gp(g) = &mut self.dash {
+                    g.ui.wheel(g.pointer.0, g.pointer.1, dx, dy);
+                }
+                self.pointer(None, None);
+            }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
                 let name = match &event.logical_key {
                     Key::Named(NamedKey::Space) => "Space".to_string(),

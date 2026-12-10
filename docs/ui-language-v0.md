@@ -44,7 +44,7 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 Component names start with an upper-case letter, element names with a
 lower-case letter. A component may not use itself, directly or indirectly.
 
-## 3. Elements (11)
+## 3. Elements (12)
 
 | Element | Positional argument | Children | Main properties |
 | --- | --- | --- | --- |
@@ -52,6 +52,7 @@ lower-case letter. A component may not use itself, directly or indirectly.
 | `rect` | — | yes | `fill`, `radius`, `border`, `shadow` |
 | `text` | the string | no | `color`, `font: size [weight] [family]`, `align`, `wrap`, `lines` |
 | `field` | its text | no | `color`, `font`, `placeholder`, `caret`, `selection`; `on change`, `on submit` (phase-2/02c) |
+| `scroll` | — | yes | `axis` (`vertical`, `horizontal`), `thumb`; `on change` (`event.value`, `event.max`) (phase-2/03c) |
 | `path` | — | no | `d` (a path value), `fill`, `stroke` |
 | `image` | the file path | no | `fit` (`contain`, `cover`, `fill`) |
 | `row`, `column` | — | yes | `gap`, `padding`, `align`; children may set `grow` |
@@ -154,6 +155,14 @@ rect { on click: { selected = 2; emit select } }
   `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`, or the character,
   with `Shift+` (named keys) or `Ctrl+` in front. `Enter` and `Space` also
   click it. The app sends keys with `Ui::key`.
+- `scroll { size: 300, 200; column { ... } }` clips its children and moves
+  them by its offset (phase-2/03c): the wheel scrolls the innermost scroll
+  under the pointer (`Ui::wheel`); a press that moves 6 px scrolls instead
+  of clicking (not on elements with `on drag`) and keeps its speed after
+  release, slowing down (time constant 325 ms); the offset stays between 0
+  and the children's extent minus the box. A thin thumb shows while it
+  moves. Elements scrolled out of the box take no input. The app's page
+  stack uses `Ui::show(name, Transition::Push(ms))` and `Transition::Pop(ms)`.
 - Overlays (phase-2/03b): `layer: overlay` draws an element (and its
   children) above the rest of the screen, outside the clips, transforms and
   fades of its parents (their `if` conditions still hold); overlays take the
@@ -410,6 +419,7 @@ SEP         = NL | ";" ;
 
 User-defined functions; styles or selectors; two-way bindings; list
 operations (filter, map, sort); multi-line text editing; IME composition;
+overscroll bounce; scroll offsets set from the language;
 scrolling; timers in the language; translations; accessibility properties
 (Phase 2, with accesskit); custom shaders; 3D; images from URLs; any I/O
 besides reading the files of §9. Each needs its own step and a reason.

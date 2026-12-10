@@ -102,3 +102,13 @@ component List(items: list<string>, selected: int = -1, sub: string = "") column
     }
   }
 }
+
+// The top of a page in a page stack: `on back` from the back button; the
+// app shows the previous screen with Transition::Pop.
+component PageHeader(title: string, back: bool = true) rect {
+  event back
+  size: parent.w, 56; fill: $panel
+  if back { IconButton { at: 8, 8; d: svg("M15 6 L9 12 L15 18"); tip: "Back"; on click: emit back } }
+  text title { at: back ? 56 : 20, 0; h: 56; align: start center; font: 17 600 }
+  rect { at: 0, 55; size: parent.w, 1; fill: $line }
+}

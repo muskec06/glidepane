@@ -315,3 +315,13 @@ fn overlay_layer_outside_root_find() {
     }
     one("screen S { size: 1, 1\n rect { on outsde: emit x } }", Kind::Unknown, "outsde");
 }
+
+#[test]
+fn scroll_element() {
+    let ok = "screen S { size: 1, 1\n out off: float = 0\n\
+              scroll { size: 10, 10; axis: horizontal; thumb: false\n on change: off = event.value + event.max\n column { } } }";
+    if let Err(e) = check_source("t.gp", ok) {
+        panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+    one("screen S { size: 1, 1\n scroll { axes: vertical } }", Kind::Unknown, "axes");
+}

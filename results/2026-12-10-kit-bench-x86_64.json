@@ -1,0 +1,37 @@
+{
+ "step": "phase-2/03c",
+ "machine": "cloud container, Intel Xeon @ 2.10GHz, 4 vCPU, no GPU",
+ "command": "cargo run --release -p glidepane --example kit_bench -- --bench 600",
+ "result": {
+  "frames": 600,
+  "kit": {
+   "ui_frame": {
+    "median_ms": 0.054,
+    "p99_ms": 0.216,
+    "max_ms": 1.181
+   },
+   "render_cpu": {
+    "median_ms": 0.12,
+    "p99_ms": 8.507,
+    "max_ms": 8.818
+   },
+   "render_gpu": null,
+   "avg_dirty_share": 0.0281
+  },
+  "dashboard": {
+   "ui_frame": {
+    "median_ms": 0.089,
+    "p99_ms": 0.158,
+    "max_ms": 0.204
+   },
+   "render_cpu": {
+    "median_ms": 0.418,
+    "p99_ms": 0.838,
+    "max_ms": 0.936
+   },
+   "render_gpu": null,
+   "avg_dirty_share": 0.1771
+  }
+ },
+ "note": "kit = examples/ui/kitbench.gp (all kit components, busy band always moving, one scripted change every 0.5 s); dashboard = examples/ui/dashboard.gp with the Phase 1 simulation; same process and harness. GPU numbers come from the CI render job (out/kit-bench.json)."
+}

@@ -122,6 +122,10 @@ pub struct Layout {
     nodes: Vec<Node>,
     ids: Vec<NodeId>,
     frames: Vec<Frame>,
+    /// Per node: how far its children are scrolled (x, y), and the extent of
+    /// its children before scrolling (width, height from its top left).
+    scroll: Vec<(f32, f32)>,
+    content: Vec<(f32, f32)>,
 }
 
 impl Default for Layout {
@@ -132,7 +136,7 @@ impl Default for Layout {
 
 impl Layout {
     pub fn new() -> Self {
-        Self { tree: TaffyTree::new(), nodes: vec![], ids: vec![], frames: vec![] }
+        Self { tree: TaffyTree::new(), nodes: vec![], ids: vec![], frames: vec![], scroll: vec![], content: vec![] }
     }
 
     /// Adds a node under `parent` (None: a root). Returns its index.
@@ -146,6 +150,8 @@ impl Layout {
         self.nodes.push(Node { kind, style, parent });
         self.ids.push(id);
         self.frames.push(Frame::default());
+        self.scroll.push((0.0, 0.0));
+        self.content.push((0.0, 0.0));
         i
     }
 
@@ -249,10 +255,32 @@ impl Layout {
         let f = Frame { x: ox + l.location.x, y: oy + l.location.y, w: l.size.width, h: l.size.height };
         self.frames[i] = f;
         let children: Vec<NodeId> = self.tree.children(self.ids[i]).expect("children");
+        let (sx, sy) = self.scroll[i];
+        let mut extent = (0.0f32, 0.0f32);
         for c in children {
+            let cl = *self.tree.layout(c).expect("layout");
+            extent.0 = extent.0.max(cl.location.x + cl.size.width);
+            extent.1 = extent.1.max(cl.location.y + cl.size.height);
             let ci = *self.tree.get_node_context(c).expect("ctx");
-            self.place(ci, f.x, f.y);
+            self.place(ci, f.x - sx, f.y - sy);
         }
+        self.content[i] = extent;
+    }
+
+    /// Places the tree of `root` again after `set_scroll` (no new layout).
+    pub fn replace(&mut self, root: usize) {
+        self.place(root, 0.0, 0.0);
+    }
+
+    /// Scrolls the children of `i` by (x, y); takes effect at the next
+    /// `compute` or `replace`.
+    pub fn set_scroll(&mut self, i: usize, x: f32, y: f32) {
+        self.scroll[i] = (x, y);
+    }
+
+    /// Width and height the children of `i` take from its top left (unscrolled).
+    pub fn content(&self, i: usize) -> (f32, f32) {
+        self.content[i]
     }
 
     /// The node's box after `compute`, in root coordinates.

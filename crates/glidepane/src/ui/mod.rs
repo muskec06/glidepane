@@ -97,6 +97,7 @@ enum El {
     Row,
     Column,
     Grid,
+    Scroll,
 }
 
 /// A layout node's binding: style (and text) from properties.
@@ -242,6 +243,8 @@ struct Target {
     focusable: Option<(Expr, Rc<Scope>)>,
     /// In a `layer: overlay` element: hit before the others.
     overlay: bool,
+    /// Boxes of the scrolls around it: it is hit only inside all of them.
+    clips: Rc<Vec<Signal<Value>>>,
     /// Index in `Ui::fields` when the element is a `field`.
     field: Option<usize>,
 }
@@ -301,11 +304,18 @@ pub enum Transition {
     Slide(f64),
     /// Back: the new screen slides in from the left.
     SlideBack(f64),
+    /// A page stack forward: the new screen slides in from the right over the
+    /// old one, which moves a third of the way left (parallax).
+    Push(f64),
+    /// A page stack back: the old screen slides out to the right, uncovering
+    /// the new one coming back from a third of the way left.
+    Pop(f64),
 }
 
 /// A built screen: its declarations, layout root and scene group.
 struct ScreenState {
     name: String,
+    group: NodeId,
     env: Rc<Env>,
     root: usize,
     /// Horizontal position in screen widths (0 = in place) and opacity.
@@ -354,7 +364,47 @@ pub struct Ui {
     in_overlay: bool,
     zones: Vec<Zone>,
     open_zones: Vec<usize>,
+    /// While building: the boxes of the scrolls the element is in.
+    clips: Rc<Vec<Signal<Value>>>,
+    scrolls: Vec<ScrollState>,
+    /// The `max` of each scroll as a signal (for its thumb).
+    scroll_max: Vec<Signal<Value>>,
+    /// A press that may become a scroll drag.
+    drag: Option<Drag>,
+    /// A scroll moved: frames need placing again.
+    replace: bool,
+    last_frame: f64,
 }
+
+/// A `scroll` element.
+struct ScrollState {
+    target: usize,
+    node: usize,
+    vertical: bool,
+    off: Signal<Value>,
+    max: f64,
+    /// Momentum in px/ms (0: still).
+    vel: f64,
+    /// Thumb opacity 0..1.
+    thumb: Signal<f64>,
+}
+
+/// A press inside a scroll: becomes a drag after 6 px.
+struct Drag {
+    scroll: usize,
+    origin: f64,
+    start: f64,
+    active: bool,
+    /// Last sample (time, position) from an earlier frame, and the velocity.
+    sample: (f64, f64),
+    vel: f64,
+}
+
+/// How far the covered page of a `Push` / `Pop` moves (screen widths).
+const PARALLAX: f64 = 0.3;
+
+/// Distance a press moves before it scrolls instead of clicking.
+const DRAG_SLOP: f64 = 6.0;
 
 /// An element with `on outside`: its box and the boxes of the overlays
 /// inside it (with their conditions). A press in none of them runs it.
@@ -431,6 +481,12 @@ impl Ui {
             in_overlay: false,
             zones: vec![],
             open_zones: vec![],
+            clips: Rc::default(),
+            scrolls: vec![],
+            scroll_max: vec![],
+            drag: None,
+            replace: false,
+            last_frame: 0.0,
             clock,
         }
     }
@@ -488,7 +544,7 @@ impl Ui {
             group,
             SKind::Rect { rect: RoundedRect::new(0.0, 0.0, w, h, 0.0), fill: Some(bg.into()), border: None },
         );
-        self.screens.push(ScreenState { name: name.to_string(), env, root, pos, alpha });
+        self.screens.push(ScreenState { name: name.to_string(), group, env, root, pos, alpha });
         self.sparent = group;
         // `layer: overlay` elements draw here, above the rest of the screen
         self.overlay = self.scene.group(group, Affine::IDENTITY);
@@ -533,6 +589,19 @@ impl Ui {
                 st.set(new.1, 1.0);
                 self.animator.tween(st, new.0, 0.0, d, ease, now);
                 self.animator.tween(st, old.0, -dir, d, ease, now);
+            }
+            Transition::Push(d) | Transition::Pop(d) => {
+                let push = matches!(transition, Transition::Push(_));
+                // the moving page is drawn on top
+                self.scene.raise(self.screens[if push { next } else { prev }].group);
+                st.set(new.0, if push { 1.0 } else { -PARALLAX });
+                // also cancels a pending fade-out from an earlier push
+                self.animator.tween(st, new.1, 1.0, 0.0, AnimEasing::Linear, now);
+                st.set(new.1, 1.0);
+                self.animator.tween(st, new.0, 0.0, d, ease, now);
+                self.animator.tween(st, old.0, if push { -PARALLAX } else { 1.0 }, d, ease, now);
+                // the covered page stops drawing at the end
+                self.animator.tween_after(st, old.1, 0.0, d, 1e-3, AnimEasing::Linear, now);
             }
         }
         true
@@ -766,7 +835,9 @@ impl Ui {
         let saved = (self.sparent, self.in_overlay);
         let overlay =
             props.one("layer", &self.store).and_then(|v| v.word().map(str::to_string)).as_deref() == Some("overlay");
+        let clips_before_overlay = self.clips.clone();
         if overlay {
+            self.clips = Rc::default();
             // above everything, outside the parents' groups: their `if`
             // conditions still hold (a presence group above drops them from `draw`)
             self.sparent = self.overlay;
@@ -793,7 +864,8 @@ impl Ui {
         // `input: ..` written out also makes an element without handlers hoverable
         let input = props.get("input").is_some();
         let outside = handlers.iter().any(|h| h.0 == "outside");
-        if !handlers.is_empty() || focusable.is_some() || field.is_some() || input {
+        let content = self.sparent;
+        if !handlers.is_empty() || focusable.is_some() || field.is_some() || input || el == El::Scroll {
             self.targets.push(Target {
                 screen: self.building,
                 frame,
@@ -802,6 +874,7 @@ impl Ui {
                 handlers,
                 focusable,
                 overlay: self.in_overlay,
+                clips: self.clips.clone(),
                 field,
             });
         }
@@ -809,13 +882,25 @@ impl Ui {
             self.zones.push(Zone { target: self.targets.len() - 1, boxes: vec![(frame, vis.hit.clone())] });
             self.open_zones.push(self.zones.len() - 1);
         }
+        let own_target = self.targets.len().checked_sub(1);
+        let clips = self.clips.clone();
+        if el == El::Scroll {
+            let mut c = clips.as_ref().clone();
+            c.push(frame);
+            self.clips = Rc::new(c);
+        }
         for (block, sc) in bodies {
             self.children(block, &sc, node, frame, &vis, b);
         }
+        if el == El::Scroll {
+            self.add_scroll(&props, own_target.unwrap_or(0), node, frame, content, &vis);
+        }
+        self.clips = clips;
         if outside {
             self.open_zones.pop();
         }
         (self.sparent, self.in_overlay) = saved;
+        self.clips = clips_before_overlay;
     }
 
     /// Element properties named by `animate` in the element's bodies are read
@@ -848,8 +933,9 @@ impl Ui {
         let words = |n: &str| props.values(n, &self.store).map(|v| effects(&v)).unwrap_or_default();
         let (enter, leave) = (Rc::new(words("enter")), Rc::new(words("leave")));
         let presence = !enter.is_empty() || !leave.is_empty();
-        let effect =
-            el == El::Group && ["opacity", "clip", "rotate", "scale", "blur"].iter().any(|n| props.get(n).is_some());
+        let scroll = el == El::Scroll;
+        let effect = scroll
+            || el == El::Group && ["opacity", "clip", "rotate", "scale", "blur"].iter().any(|n| props.get(n).is_some());
         if !presence && !effect {
             return;
         }
@@ -894,7 +980,7 @@ impl Ui {
                     * Affine::rotate(rot.to_radians())
                     * Affine::scale(sc)
                     * Affine::translate(-o.to_vec2());
-                if gprops.one("clip", r).is_some_and(|v| v.truthy()) {
+                if scroll || gprops.one("clip", r).is_some_and(|v| v.truthy()) {
                     clip = Some(RoundedRect::from_rect(f, 0.0));
                 }
             }
@@ -944,6 +1030,110 @@ impl Ui {
                 self.animator.tween_after(&self.store, pr.p, to, delay, d.max(1e-3), AnimEasing::Linear, self.now);
             }
         }
+    }
+
+    /// Registers a `scroll` (`target`: its own) and draws its thumb
+    /// above its children, in its clip group `content`.
+    fn add_scroll(
+        &mut self,
+        props: &Props,
+        target: usize,
+        node: usize,
+        frame: Signal<Value>,
+        content: NodeId,
+        vis: &Vis,
+    ) {
+        let vertical =
+            props.one("axis", &self.store).and_then(|v| v.word().map(str::to_string)).as_deref() != Some("horizontal");
+        let s = ScrollState {
+            target,
+            node,
+            vertical,
+            off: self.store.signal(Value::Num(0.0)),
+            max: 0.0,
+            vel: 0.0,
+            thumb: self.store.signal(0.0f64),
+        };
+        if props.one("thumb", &self.store).is_none_or(|v| v.truthy()) {
+            let (off, thumb, maxs) = (s.off, s.thumb, self.store.signal(Value::Num(0.0)));
+            self.scroll_max.push(maxs);
+            let color = token(props, "dim").unwrap_or(Color::rgb(128, 128, 128));
+            let draw = vis.draw.clone();
+            let placeholder = SKind::Rect { rect: RoundedRect::new(0.0, 0.0, 0.0, 0.0, 0.0), fill: None, border: None };
+            let id = self.scene.add(content, placeholder);
+            self.scene.bind(id, move |t, n| {
+                let r: &dyn Read = t;
+                let f = frame_of(&r.read(frame));
+                let (o, max, a) = (r.read(off).num(), r.read(maxs).num(), *t.get(thumb));
+                let (len, pos) = if vertical { (f.height(), f.y0) } else { (f.width(), f.x0) };
+                let size = (len * len / (len + max)).max(24.0).min(len);
+                let at = pos + 2.0 + if max > 0.0 { o / max * (len - 4.0 - size) } else { 0.0 };
+                let rect = if vertical {
+                    Rect::new(f.x1 - 6.0, at, f.x1 - 2.0, at + size)
+                } else {
+                    Rect::new(at, f.y1 - 6.0, at + size, f.y1 - 2.0)
+                };
+                let c = Color::rgba(color.r, color.g, color.b, (a.clamp(0.0, 1.0) * 200.0) as u8);
+                n.kind =
+                    SKind::Rect { rect: RoundedRect::from_rect(rect, 2.0), fill: Some(Paint::Solid(c)), border: None };
+                n.visible = max > 0.0 && a > 0.0 && visible(&draw, r);
+            });
+        } else {
+            self.scroll_max.push(self.store.signal(Value::Num(0.0)));
+        }
+        self.scrolls.push(s);
+    }
+
+    /// Scrolls `si` to `to` (clamped); shows the thumb, runs `on change`.
+    fn set_scroll(&mut self, si: usize, to: f64) {
+        let s = &self.scrolls[si];
+        let to = to.clamp(0.0, s.max);
+        if *self.store.get(s.off) == Value::Num(to) {
+            return;
+        }
+        let (off, thumb, node, vertical, target) = (s.off, s.thumb, s.node, s.vertical, s.target);
+        self.store.set(off, Value::Num(to));
+        let (x, y) = if vertical { (0.0, to as f32) } else { (to as f32, 0.0) };
+        self.layout.set_scroll(node, x, y);
+        self.replace = true;
+        self.animator.tween(&self.store, thumb, 1.0, 0.0, AnimEasing::Linear, self.now);
+        self.store.set(thumb, 1.0);
+        self.animator.tween_after(&self.store, thumb, 0.0, 700.0, 300.0, AnimEasing::Linear, self.now);
+        let max = self.scrolls[si].max;
+        let ev = Value::Record(Rc::new(vec![("value".into(), Value::Num(to)), ("max".into(), Value::Num(max))]));
+        self.run_with(target, "change", ev);
+    }
+
+    /// The innermost scroll of the shown screen under (x, y).
+    fn scroll_at(&self, x: f64, y: f64) -> Option<usize> {
+        (0..self.scrolls.len()).rev().find(|&i| {
+            let t = &self.targets[self.scrolls[i].target];
+            t.screen == self.current && self.target_at(t, x, y)
+        })
+    }
+
+    /// Mouse wheel (or touchpad) at (x, y): scrolls the scroll under it by
+    /// (dx, dy) pixels (positive: towards the end).
+    pub fn wheel(&mut self, x: f64, y: f64, dx: f64, dy: f64) {
+        if let Some(si) = self.scroll_at(x, y) {
+            let s = &mut self.scrolls[si];
+            s.vel = 0.0;
+            let d = if s.vertical {
+                dy
+            } else if dx != 0.0 {
+                dx
+            } else {
+                dy
+            };
+            let now = self.store.get(s.off).num();
+            self.set_scroll(si, now + d);
+            self.dispatch();
+        }
+    }
+
+    /// Where scroll `si` is (pixels from the start) and how far it can go.
+    pub fn scroll_offset(&self, si: usize) -> Option<(f64, f64)> {
+        self.scrolls.get(si).map(|s| (self.store.get(s.off).num(), s.max))
     }
 
     /// The scene nodes of a `field` (selection, text or placeholder, caret,
@@ -1201,15 +1391,28 @@ impl Ui {
             restyled = true;
         }
         self.laid_out = true;
-        if !restyled {
+        if !restyled && !self.replace {
             return false;
         }
         let (w, h) = (self.scene.width as f32, self.scene.height as f32);
-        {
+        if restyled {
             let mut fonts = self.fonts.borrow_mut();
             let mut m = crate::measure_with(&mut fonts);
             for sc in &self.screens {
                 self.layout.compute(sc.root, w, h, &mut m);
+            }
+        } else {
+            for sc in &self.screens {
+                self.layout.replace(sc.root);
+            }
+        }
+        self.replace = false;
+        for (si, s) in self.scrolls.iter_mut().enumerate() {
+            let f = self.layout.frame(s.node);
+            let c = self.layout.content(s.node);
+            s.max = (if s.vertical { c.1 - f.h } else { c.0 - f.w }).max(0.0) as f64;
+            if *self.store.get(self.scroll_max[si]) != Value::Num(s.max) {
+                self.store.set(self.scroll_max[si], Value::Num(s.max));
             }
         }
         let mut changed = false;
@@ -1229,6 +1432,23 @@ impl Ui {
     pub fn frame(&mut self, now_ms: f64) -> Vec<IRect> {
         self.now = now_ms;
         self.store.set(self.clock, Value::Num(now_ms));
+        let dt = (now_ms - self.last_frame).max(0.0);
+        self.last_frame = now_ms;
+        for si in 0..self.scrolls.len() {
+            let s = &mut self.scrolls[si];
+            if s.vel == 0.0 || dt == 0.0 {
+                continue;
+            }
+            // decelerates like a flick on a phone (time constant 325 ms)
+            let k = (-dt / 325.0).exp();
+            let moved = s.vel * 325.0 * (1.0 - k);
+            s.vel *= k;
+            let to = self.store.get(s.off).num() + moved;
+            if s.vel.abs() < 0.02 || to <= 0.0 || to >= s.max {
+                s.vel = 0.0;
+            }
+            self.set_scroll(si, to);
+        }
         // Animated values change only while the Animator has motions.
         let moving = self.animator.is_active();
         self.animator.tick(&mut self.store, now_ms);
@@ -1293,15 +1513,21 @@ impl Ui {
     fn hit(&self, x: f64, y: f64) -> Option<usize> {
         let at = |i: &usize| {
             let t = &self.targets[*i];
-            t.screen == self.current
-                && frame_of(self.store.get(t.frame)).contains(Point::new(x, y))
-                && visible(&t.vis, &self.store)
+            t.screen == self.current && self.target_at(t, x, y)
         };
         let all = (0..self.targets.len()).rev();
         all.clone()
             .filter(|&i| self.targets[i].overlay)
             .find(at)
             .or_else(|| all.filter(|&i| !self.targets[i].overlay).find(at))
+    }
+
+    /// (x, y) is in the target's box, inside its scrolls, and it is shown.
+    fn target_at(&self, t: &Target, x: f64, y: f64) -> bool {
+        let p = Point::new(x, y);
+        frame_of(self.store.get(t.frame)).contains(p)
+            && t.clips.iter().all(|c| frame_of(self.store.get(*c)).contains(p))
+            && visible(&t.vis, &self.store)
     }
 
     /// A press at (x, y): runs `on outside` of the zones it is not in.
@@ -1343,6 +1569,10 @@ impl Ui {
             self.hover = over;
         }
         let was_down = std::mem::replace(&mut self.down, down);
+        if self.scroll_drag(x, y, down, was_down) {
+            self.dispatch();
+            return;
+        }
         match (self.press, down) {
             (None, true) if !was_down => {
                 self.outside(x, y);
@@ -1371,6 +1601,59 @@ impl Ui {
             _ => {}
         }
         self.dispatch();
+    }
+
+    /// Scrolling by dragging: a press in a scroll (not on an element with
+    /// `on drag`) that moves 6 px scrolls instead of clicking; on release the
+    /// scroll keeps the drag's speed and slows down. True: the pointer event
+    /// was a scroll drag.
+    fn scroll_drag(&mut self, x: f64, y: f64, down: bool, was_down: bool) -> bool {
+        if down && !was_down {
+            let dragging = self.hit(x, y).is_some_and(|t| self.targets[t].handlers.iter().any(|h| h.0 == "drag"));
+            self.drag = self.scroll_at(x, y).filter(|_| !dragging).map(|si| {
+                let s = &mut self.scrolls[si];
+                s.vel = 0.0;
+                let pos = if s.vertical { y } else { x };
+                Drag {
+                    scroll: si,
+                    origin: pos,
+                    start: self.store.get(s.off).num(),
+                    active: false,
+                    sample: (self.now, pos),
+                    vel: 0.0,
+                }
+            });
+            return false;
+        }
+        let Some(d) = self.drag.as_mut() else { return false };
+        let vertical = self.scrolls[d.scroll].vertical;
+        let pos = if vertical { y } else { x };
+        if !down {
+            let (si, active, vel) = (d.scroll, d.active, d.vel);
+            self.drag = None;
+            if active {
+                self.scrolls[si].vel = vel.clamp(-5.0, 5.0);
+            }
+            return active;
+        }
+        if !d.active && (pos - d.origin).abs() > DRAG_SLOP {
+            d.active = true;
+            // the press becomes a scroll: no click
+            if let Some(p) = self.press.take() {
+                self.store.set(self.targets[p].env.pressed, Value::Bool(false));
+            }
+        }
+        let Some(d) = self.drag.as_mut() else { return false };
+        if !d.active {
+            return false;
+        }
+        if self.now > d.sample.0 {
+            d.vel = (d.sample.1 - pos) / (self.now - d.sample.0);
+            d.sample = (self.now, pos);
+        }
+        let (si, to) = (d.scroll, d.start - (pos - d.origin));
+        self.set_scroll(si, to);
+        true
     }
 
     /// A key: `Tab` and `Shift+Tab` move the focus through the focusable
@@ -1677,6 +1960,7 @@ fn element_kind(name: &str) -> El {
         "rect" => El::Rect,
         "text" => El::Text,
         "field" => El::Field,
+        "scroll" => El::Scroll,
         "path" => El::Path,
         "image" => El::Image,
         "row" => El::Row,

@@ -65,6 +65,14 @@ pub const ELEMENTS: &[(&str, &str, &[Prop])] = &[
         ],
     ),
     (
+        "scroll",
+        "",
+        &[
+            ("axis", "vertical|horizontal", "vertical", "scroll direction"),
+            ("thumb", "bool", "true", "a thin thumb while scrolling"),
+        ],
+    ),
+    (
         "field",
         "string",
         &[
@@ -152,6 +160,8 @@ pub const KEYWORDS: &[&str] = &[
     "scale",
     "delay",
     "overlay",
+    "vertical",
+    "horizontal",
     "snappy",
     "bouncy",
     "smooth",

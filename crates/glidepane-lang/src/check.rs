@@ -199,6 +199,8 @@ impl Ctx<'_> {
                         Place::Instance(c) => self.components.get(c).map(|s| s.events.clone()).unwrap_or_default(),
                         // a field's text changed (`event.value`) or Enter was pressed
                         Place::Root("field") | Place::Element("field") => vec!["change".into(), "submit".into()],
+                        // scrolled: `event.value` (offset), `event.max`
+                        Place::Root("scroll") | Place::Element("scroll") => vec!["change".into()],
                         _ => vec![],
                     };
                     if !schema::EVENTS.contains(&event.text.as_str()) && !own.contains(&event.text) {
