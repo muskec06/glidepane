@@ -55,14 +55,6 @@
 - Decision: keyframes/sequences stay Rust (no kit need); mock-ups use a `state` parameter to force looks
 - Open: pictures not looked at by me (image budget); user checks the sheet
 
-### 02b-focus-keys — done (aa6185d)
-- What exists: language: common `focusable`, builtin `focused`, handlers `on key` (`event.key`), `on focus`, `on blur`; ui/mod.rs `Ui::key` (Tab order, Enter/Space click), `set_focus`, `can_focus`; handlers run `prop_pass` first; kit focus rings + slider keys; dashboard window.rs maps winit keys
-- Next step uses: `Ui::key(name)`, `focused`, `on key` for the caret/editing of `field`
-- Run: `cargo test -p glidepane --test controls`
-- Measured: —
-- Decision: D-032 (text element named `field`; ring shows on click focus too; key names)
-- Open: slider track/knob were not drawn in 02a (children used own `w`); fixed, a lint for own-size self reference goes to 06; real-window keys not yet checked (02c xdotool)
-
 ### 02a-input-components — done (5729ca7)
 - What exists: examples/ui/kit/input.gp (Icon, Button, IconButton, Toggle, Checkbox, Radio, Slider), examples/ui/controls.gp; language: `emit name(value)`, `event.x/.y/.value`, `on drag`, component `event` relayed to `on name` where used (Env.relay), common property `input`; tests/controls.rs (pointer + 4 snapshots), lang test
 - Next step uses: Ui::pointer, `with_event`, Env.relay; kit components as templates for TextField
