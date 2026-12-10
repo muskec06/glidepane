@@ -22,3 +22,11 @@
 - Decision: D-026 (07 split; cascade uses 8 literal durations because v0 durations must be literal)
 - Open: phase-0 code count now 1.83x Slint (limit 2x)
 
+### 07b-animations-slint — done (40546d2)
+- What exists: bench/animations/slint/ (ui/anims.slint, `slint-anims --screen NAME`, ANIM_SECONDS → raw frames); run.py now runs toolkits glidepane/slint/flutter with one rule (frames in [k·1500, k·1500+window], interval > 25 ms = drop), raw `runs` + `summary`; Glidepane frames carry an idle flag; bench.yml job `animations`
+- Next step uses: same CLI contract for Flutter (`--screen NAME`, `step` +1 every 1500 ms, ANIM_SECONDS → `{"mode":"anim","frames":[[t,render],...]}`), binary path in run.py TOOLKITS["flutter"]
+- Run: `xvfb-run -a python3 bench/animations/run.py --toolkits glidepane,slint`
+- Measured: superseded — Slint screens were drawn offset (fixed in 07c); see 07c
+- Decision: D-027 (Slint on femtovg; springs approximated by ease-out-back / ease-out-elastic)
+- Open: "render" is not the same quantity across toolkits (documented in README)
+
