@@ -14,6 +14,7 @@ pub const COMMON: &[Prop] = &[
     ("w", "length | fill", "natural", "width"),
     ("h", "length | fill", "natural", "height"),
     ("visible", "bool", "true", "hidden elements take no input"),
+    ("input", "bool", "true", "false: drawn, but takes no pointer input (disabled controls)"),
     ("grow", "float", "0", "share of free space in a row or column"),
     ("cell", "column, row [, columns, rows]", "next free cell", "place in a grid"),
     ("enter", "fade d | slide dx dy d | scale s d, ...", "none", "transition when created by if/repeat"),
@@ -142,7 +143,7 @@ pub const KEYWORDS: &[&str] = &[
 /// Names every expression can read.
 pub const BUILTIN_NAMES: &[&str] = &["parent", "w", "h", "pressed", "hovered"];
 
-pub const EVENTS: &[&str] = &["click", "press", "release", "hover", "leave"];
+pub const EVENTS: &[&str] = &["click", "press", "release", "hover", "leave", "drag"];
 pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
 pub const SPRINGS: &[&str] = &["snappy", "bouncy", "smooth"];
 

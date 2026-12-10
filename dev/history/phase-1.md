@@ -30,3 +30,11 @@
 - Decision: D-027 (Slint on femtovg; springs approximated by ease-out-back / ease-out-elastic)
 - Open: "render" is not the same quantity across toolkits (documented in README)
 
+### 07c-animations-flutter-videos — done (96f045d)
+- What exists: bench/animations/flutter/ (lib/main.dart, build.sh; real springs), run.py `--videos DIR` (ffmpeg x11grab, hstack glidepane|slint|flutter, `rest_frame_diff_vs_glidepane`), bench.yml job `animations` builds all three, uploads animations-ci.json + videos/
+- Next step uses: results/2026-12-09-animations-ci.json (`summary.<toolkit>.<animation>`), artifact `animations` videos for the [SCREEN] check
+- Run: `xvfb-run -a python3 bench/animations/run.py --runs 3 --videos /tmp/v`
+- Measured: CI x86_64 Xvfb, 3 x 9 s per animation, 90 runs (results/2026-12-09-animations-ci.json): dropped frames Glidepane 0 / Slint 0 / Flutter 11; CPU 0.4–1.2 % / 2.3–6.5 % / 16–65 %; peak RSS 19–21 / 122–129 / 232–246 MB; rest frames equal within 0.32 %
+- Decision: fixed in 07b's Slint app: screens were centred at (400,240) (component without size), so 07b's Slint numbers were wrong and the file was removed; Slint now exits on a timer (a still screen draws no frames)
+- Open: "render" differs in meaning per toolkit; video start offsets differ by start-up time
+

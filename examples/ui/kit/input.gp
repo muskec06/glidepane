@@ -1,0 +1,86 @@
+// Glidepane kit v0: input components (phase-2/02a). Needs a theme with the
+// tokens bg, panel, line, text, dim, accent (theme.gp).
+
+component Icon(d: path, tone: color = $text, size: float = 24) group {
+  size: size, size; scale: size / 24; origin: 0, 0
+  path { d: d; stroke: 2 tone round }
+}
+
+// kind: primary, secondary or ghost. `on click` where it is used.
+component Button(label: string, kind: string = "secondary", disabled: bool = false) rect {
+  prop down: bool = pressed && !disabled
+  prop over: bool = hovered && !disabled
+  prop main: bool = kind == "primary"
+  prop plain: color = kind == "ghost" ? (down ? $line : over ? $panel : transparent) : (down ? $line : over ? lighter($panel, 6%) : $panel)
+  size: 112, 40; radius: 10; input: !disabled
+  border: 1 (main || kind == "ghost" ? transparent : (over ? $dim : $line))
+  fill: disabled ? $panel : main ? (down ? darker($accent, 25%) : over ? lighter($accent, 10%) : $accent) : plain
+  animate fill: 120ms
+  text label {
+    w: fill; h: fill; align: center center; font: 14 600
+    color: disabled ? $line : main ? #06231a : kind == "ghost" ? $accent : $text
+  }
+}
+
+component IconButton(d: path, disabled: bool = false) rect {
+  size: 40, 40; radius: 20; input: !disabled; border: 1 $line
+  fill: disabled ? transparent : pressed ? $line : hovered ? $panel : transparent
+  animate fill: 120ms
+  Icon { at: 10, 10; d: d; size: 20; tone: disabled ? $line : $text }
+}
+
+// `on change: x = event.value` gets the new state.
+component Toggle(on: bool, label: string = "", disabled: bool = false) row {
+  event change
+  prop kx: float = on ? 22 : 2
+  animate kx: spring(snappy)
+  gap: 10; align: start center; input: !disabled
+  on click: emit change(!on)
+  rect {
+    size: 44, 24; radius: 12; fill: disabled ? $panel : on ? $accent : $line
+    animate fill: 150ms
+    rect { at: kx, 2; size: 20, 20; radius: 10; fill: disabled ? $line : on ? #06231a : $dim }
+  }
+  text label { font: 14; color: disabled ? $dim : $text }
+}
+
+component Checkbox(checked: bool, label: string, disabled: bool = false) row {
+  event change
+  gap: 10; align: start center; input: !disabled
+  on click: emit change(!checked)
+  rect {
+    size: 20, 20; radius: 5; fill: checked ? (disabled ? $line : $accent) : transparent
+    border: 2 (checked ? (disabled ? $line : $accent) : hovered ? $text : $dim)
+    animate fill: 120ms
+    if checked { Icon { at: 2, 2; d: svg("M5 12 L10 17 L19 7"); tone: #06231a; size: 16 } }
+  }
+  text label { font: 14; color: disabled ? $dim : $text }
+}
+
+// `on select` where it is used; the group's choice decides `selected`.
+component Radio(selected: bool, label: string, disabled: bool = false) row {
+  event select
+  gap: 10; align: start center; input: !disabled
+  on click: emit select
+  rect {
+    size: 20, 20; radius: 10; fill: transparent
+    border: 2 (selected ? (disabled ? $line : $accent) : hovered ? $text : $dim)
+    if selected { rect { at: 5, 5; size: 10, 10; radius: 5; fill: disabled ? $line : $accent; enter: scale 0.4 120ms } }
+  }
+  text label { font: 14; color: disabled ? $dim : $text }
+}
+
+// value 0..1; `on change: x = event.value` while pressing and dragging.
+component Slider(value: float, label: string, disabled: bool = false) group {
+  event change
+  size: 300, 44; input: !disabled
+  on press: emit change(clamp(event.x / w, 0, 1))
+  on drag: emit change(clamp(event.x / w, 0, 1))
+  prop v: float = clamp(value, 0, 1)
+  text label { at: 0, 0; color: $dim; font: 12 500 }
+  text "{round(v * 100)} %" { at: w - 60, 0; w: 60; align: end; font: 12 600 }
+  rect { at: 0, 28; size: w, 4; radius: 2; fill: $line }
+  rect { at: 0, 28; size: w * v, 4; radius: 2; fill: disabled ? $dim : $accent }
+  if pressed { rect { at: w * v - 14, 16; size: 28, 28; radius: 14; fill: alpha($accent, 0.25); enter: fade 100ms } }
+  rect { at: w * v - 8, 22; size: 16, 16; radius: 8; fill: disabled ? $dim : $text }
+}

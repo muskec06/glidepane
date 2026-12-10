@@ -1,7 +1,10 @@
 # Glidepane kit, v0 (design)
 
-Status: **proposal, waiting for approval** (phase-2/01). Nothing here is
-implemented yet beyond the mock-ups.
+Status: **approved** (D-030, the user left the choice to Claude). Done:
+input components of 02a in `examples/ui/kit/input.gp` (Button, IconButton,
+Toggle, Checkbox, Radio, Slider) with L2 and L8. Event values are one field,
+`event.value`, for every component (the table's `event.on`/`event.index`
+became `event.value`).
 
 The kit is a set of about 20 components written in the UI language
 (`docs/ui-language-v0.md`), with Rust only where the language cannot reach.

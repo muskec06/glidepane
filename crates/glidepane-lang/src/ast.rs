@@ -92,7 +92,9 @@ pub enum Child {
 
 #[derive(Clone, Debug)]
 pub enum Stmt {
-    Emit(Name),
+    /// `emit name` or `emit name(value)`: the value is `event.value` where
+    /// the event is handled.
+    Emit(Name, Option<Expr>),
     Assign(Name, Expr),
 }
 

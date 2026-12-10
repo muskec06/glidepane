@@ -127,9 +127,19 @@ Button { label: "Stop"; on click: emit stop }
 rect { on click: { selected = 2; emit select } }
 ```
 
-- Handlers: `on click`, `on press`, `on release`, `on hover`, `on leave`.
-- Statements: `emit name` (sends `{"event": "name"}` to the app; the name
-  must be declared with `event`), and `name = expr` (an `out` or `prop`).
+- Handlers: `on click`, `on press`, `on release`, `on hover`, `on leave`,
+  `on drag` (pointer moves while the element is pressed, also outside its box).
+- Statements: `emit name` or `emit name(value)` (the name must be declared
+  with `event`), and `name = expr` (an `out` or `prop`).
+- Inside a handler, `event.x` and `event.y` are the pointer in the element's
+  own coordinates; in the handler of a component's event, `event.value` is
+  the emitted value (phase-2/02a).
+- A screen's events go to the app (`{"event": "name"}`). A component's
+  events go to `on name` where the component is used, e.g.
+  `Toggle { on: pump; on change: pump = event.value }`; unhandled ones are
+  dropped.
+- `input: false` keeps an element drawn but out of pointer input (disabled
+  controls).
 - `pressed` and `hovered` are true on the element under the pointer and its
   ancestors up to the nearest component root.
 

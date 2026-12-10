@@ -27,6 +27,8 @@ pub enum Value {
     Word(String),
     /// An element's box: x, y, w, h.
     Frame([f64; 4]),
+    /// Named fields: the `event` of a handler (`event.x`, `event.value`).
+    Record(Rc<Vec<(String, Value)>>),
 }
 
 impl Value {
@@ -149,6 +151,10 @@ impl Read for Store {
     }
 }
 
+/// A handler of a component's event where the component is used: its
+/// statements and the caller's scope.
+pub type Relayed = (Vec<glidepane_lang::ast::Stmt>, Rc<Scope>);
+
 /// The declarations of one component instance or the screen.
 pub struct Env {
     /// in / out / prop of the owner.
@@ -163,6 +169,9 @@ pub struct Env {
     pub tokens: Rc<HashMap<String, Value>>,
     /// Events the owner declared.
     pub events: Vec<String>,
+    /// For a component instance: the caller's handlers of the component's
+    /// own events (`on change` where it is used), run by `emit`.
+    pub relay: HashMap<String, Vec<Relayed>>,
 }
 
 /// Where an expression is evaluated: its env, repeat variables and boxes.
@@ -181,6 +190,9 @@ impl Scope {
 }
 
 fn frame_field(f: &Value, field: &str) -> Value {
+    if let Value::Record(fields) = f {
+        return fields.iter().find(|(k, _)| k == field).map(|(_, v)| v.clone()).unwrap_or_default();
+    }
     if let Value::Frame([x, y, w, h]) = f {
         Value::Num(match field {
             "x" => *x,

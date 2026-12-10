@@ -259,6 +259,16 @@ impl Loader {
                     ComponentSig {
                         params: c.params.iter().map(|p| p.name.text.clone()).collect(),
                         base: c.base.text.clone(),
+                        events: c
+                            .body
+                            .items
+                            .iter()
+                            .filter_map(|i| match i {
+                                crate::ast::Item::Events(n) => Some(n.iter().map(|n| n.text.clone())),
+                                _ => None,
+                            })
+                            .flatten()
+                            .collect(),
                     },
                 )
             })

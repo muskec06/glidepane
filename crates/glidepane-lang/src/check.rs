@@ -11,6 +11,8 @@ use std::sync::Arc;
 pub struct ComponentSig {
     pub params: Vec<String>,
     pub base: String,
+    /// Events the component declares: its users handle them with `on name`.
+    pub events: Vec<String>,
 }
 
 pub struct Ctx<'a> {
@@ -193,12 +195,20 @@ impl Ctx<'_> {
                     if place == Place::Control {
                         self.err(Kind::Rule, src, event.span, "handlers cannot be used directly inside repeat or if");
                     }
-                    if !schema::EVENTS.contains(&event.text.as_str()) {
-                        self.unknown(src, event.span, "event", &event.text, schema::EVENTS.iter().copied());
+                    let own: Vec<String> = match place {
+                        Place::Instance(c) => self.components.get(c).map(|s| s.events.clone()).unwrap_or_default(),
+                        _ => vec![],
+                    };
+                    if !schema::EVENTS.contains(&event.text.as_str()) && !own.contains(&event.text) {
+                        let cands = schema::EVENTS.iter().copied().chain(own.iter().map(String::as_str));
+                        self.unknown(src, event.span, "event", &event.text, cands);
                     }
+                    // `event` (x, y, value) is known inside handlers
+                    scope.push("event".into());
                     for s in body {
                         self.stmt(src, s, owner, scope);
                     }
+                    scope.pop();
                 }
                 Item::Property(p) => {
                     let n = p.name.text.as_str();
@@ -304,7 +314,10 @@ impl Ctx<'_> {
 
     fn stmt(&mut self, src: &Arc<Source>, s: &Stmt, owner: &Owner, scope: &[String]) {
         match s {
-            Stmt::Emit(n) => {
+            Stmt::Emit(n, value) => {
+                if let Some(v) = value {
+                    self.expr(src, v, owner, scope);
+                }
                 if !owner.events.contains(&n.text) {
                     let cands: Vec<&str> = owner.events.iter().map(String::as_str).collect();
                     self.unknown(src, n.span, "event", &n.text, cands);

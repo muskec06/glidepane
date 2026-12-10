@@ -251,3 +251,21 @@ fn every_example_file_checks() {
     }
     assert!(check_source("t.gp", "screen S { size: 10, 10\n in on: bool\n if !on { rect { } } }").is_ok());
 }
+
+/// phase-2/02a: component events, `emit name(value)`, `event`, `on drag`, `input`.
+#[test]
+fn component_events_and_event_values() {
+    let ok = "component T(on: bool) rect { event change\n on click: emit change(!on)\n input: true }\n\
+              screen S { size: 1, 1\n out o: bool = false\n out x: float = 0\n\
+              T { on: o; on change: o = event.value }\n rect { on drag: x = event.x } }";
+    if let Err(e) = check_source("t.gp", ok) {
+        panic!("{}", e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+    one(
+        "component T() rect { event change }\nscreen S { size: 1, 1\n T { on chnage: emit x } }",
+        Kind::Unknown,
+        "chnage",
+    );
+    one("screen S { size: 1, 1\n rect { fill: event.x } }", Kind::Unknown, "unknown name `event`");
+    one("component T() rect { event change\n on click: emit change(1 }", Kind::Syntax, "`)`");
+}

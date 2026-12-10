@@ -410,7 +410,17 @@ impl<'a> Parser<'a> {
     fn stmt(&mut self) -> Result<Stmt, Error> {
         if self.is_ident("emit") {
             self.next();
-            let s = Stmt::Emit(self.name("an event name")?);
+            let name = self.name("an event name")?;
+            let value = if self.eat_punct("(") {
+                let e = self.expr()?;
+                if !self.eat_punct(")") {
+                    return Err(self.error("`)`").hint("an event carries one value: `emit change(v)`"));
+                }
+                Some(e)
+            } else {
+                None
+            };
+            let s = Stmt::Emit(name, value);
             self.stmt_end()?;
             return Ok(s);
         }

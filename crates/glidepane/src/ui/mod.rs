@@ -264,8 +264,9 @@ pub struct Ui {
     targets: Vec<Target>,
     hover: Option<usize>,
     press: Option<usize>,
-    /// Button state of the last `pointer` call.
+    /// Button state and position of the last `pointer` call.
     down: bool,
+    last_pointer: (f64, f64),
     events: Vec<String>,
     callbacks: HashMap<String, Vec<Callback>>,
     laid_out: bool,
@@ -324,6 +325,7 @@ impl Ui {
             hover: None,
             press: None,
             down: false,
+            last_pointer: (f64::NAN, f64::NAN),
             events: vec![],
             callbacks: HashMap::new(),
             laid_out: false,
@@ -574,13 +576,19 @@ impl Ui {
                 env.defaults.insert(p.name.text.clone(), e);
             }
         }
+        // `on change` where the component is used runs when it emits `change`
+        let (relayed, pointer): (Vec<Handler>, Vec<Handler>) =
+            own_handlers(block, &caller_sc).into_iter().partition(|h| env.events.contains(&h.0));
+        for (ev, body, sc) in relayed {
+            env.relay.entry(ev).or_default().push((body, sc));
+        }
         let env = Rc::new(env);
         let sc = Rc::new(Scope { env: env.clone(), locals: vec![], frame, parent_frame: pframe });
         self.decl_props(&c.body, &sc);
         let mut props = own_props(&c.body, &sc);
         props.extend(caller_props);
         let mut handlers = own_handlers(&c.body, &sc);
-        handlers.extend(own_handlers(block, &caller_sc));
+        handlers.extend(pointer);
         let el = element_kind(&c.base.text);
         self.element(el, Props::new(props), None, handlers, vec![(&c.body, sc), (block, caller_sc)], lparent, vis, b);
     }
@@ -616,6 +624,11 @@ impl Ui {
             Some((p, sc)) if !p.values.is_empty() => vis.with(p.values[0].clone(), sc.clone()),
             _ => vis.clone(),
         };
+        if let Some((p, sc)) = props.get("input").filter(|(p, _)| !p.values.is_empty()) {
+            let mut hit = vis.hit.as_ref().clone();
+            hit.push((p.values[0].clone(), sc.clone()));
+            vis.hit = Rc::new(hit);
+        }
         let saved = self.sparent;
         self.group(el, &props, frame, &mut vis);
         self.paint(el, &props, arg, frame, &vis.draw);
@@ -1023,14 +1036,16 @@ impl Ui {
     /// Runs handlers; call `frame` afterwards to see the result.
     pub fn pointer(&mut self, x: f64, y: f64, down: bool) {
         let over = self.hit(x, y);
+        let moved = self.last_pointer != (x, y);
+        self.last_pointer = (x, y);
         if over != self.hover {
             if let Some(h) = self.hover {
                 self.store.set(self.targets[h].env.hovered, Value::Bool(false));
-                self.run(h, "leave");
+                self.run(h, "leave", (x, y));
             }
             if let Some(o) = over {
                 self.store.set(self.targets[o].env.hovered, Value::Bool(true));
-                self.run(o, "hover");
+                self.run(o, "hover", (x, y));
             }
             self.hover = over;
         }
@@ -1040,15 +1055,17 @@ impl Ui {
                 if let Some(o) = over {
                     self.press = Some(o);
                     self.store.set(self.targets[o].env.pressed, Value::Bool(true));
-                    self.run(o, "press");
+                    self.run(o, "press", (x, y));
                 }
             }
+            // the pressed element follows the pointer, also outside its box
+            (Some(p), true) if moved => self.run(p, "drag", (x, y)),
             (Some(p), false) => {
                 self.press = None;
                 self.store.set(self.targets[p].env.pressed, Value::Bool(false));
-                self.run(p, "release");
+                self.run(p, "release", (x, y));
                 if over == Some(p) {
-                    self.run(p, "click");
+                    self.run(p, "click", (x, y));
                 }
             }
             _ => {}
@@ -1056,17 +1073,39 @@ impl Ui {
         self.dispatch();
     }
 
-    fn run(&mut self, target: usize, event: &str) {
+    /// Runs `target`'s handlers of `event`; `event.x`, `event.y` are the
+    /// pointer in the element's own coordinates.
+    fn run(&mut self, target: usize, event: &str, at: (f64, f64)) {
         let hs: Vec<Handler> = self.targets[target].handlers.iter().filter(|h| h.0 == event).cloned().collect();
+        if hs.is_empty() {
+            return;
+        }
+        let f = frame_of(self.store.get(self.targets[target].frame));
+        let ev =
+            Value::Record(Rc::new(vec![("x".into(), Value::Num(at.0 - f.x0)), ("y".into(), Value::Num(at.1 - f.y0))]));
         for (_, body, sc) in hs {
-            self.stmts(&body, &sc);
+            self.stmts(&body, &with_event(&sc, ev.clone()));
         }
     }
 
     fn stmts(&mut self, body: &[Stmt], sc: &Rc<Scope>) {
         for s in body {
             match s {
-                Stmt::Emit(n) => self.events.push(n.text.clone()),
+                Stmt::Emit(n, value) => {
+                    let v = value.as_ref().map(|e| eval(e, sc, &self.store)).unwrap_or_default();
+                    match sc.env.relay.get(&n.text).cloned() {
+                        // a component's event: run the handlers where it is used
+                        Some(hs) => {
+                            let ev = Value::Record(Rc::new(vec![("value".into(), v)]));
+                            for (body, caller) in hs {
+                                self.stmts(&body, &with_event(&caller, ev.clone()));
+                            }
+                        }
+                        // nobody handles this component's event
+                        None if !self.screens.iter().any(|s| Rc::ptr_eq(&s.env, &sc.env)) => {}
+                        None => self.events.push(n.text.clone()),
+                    }
+                }
                 Stmt::Assign(n, e) => {
                     let v = eval(e, sc, &self.store);
                     if let Some(sig) = sc.env.decls.get(&n.text) {
@@ -1149,7 +1188,15 @@ fn empty_env(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Env {
         hovered: st.signal(Value::Bool(false)),
         tokens,
         events: vec![],
+        relay: HashMap::new(),
     }
+}
+
+/// `sc` with the local `event` set.
+fn with_event(sc: &Rc<Scope>, ev: Value) -> Rc<Scope> {
+    let mut locals = sc.locals.clone();
+    locals.push(("event".into(), ev));
+    Rc::new(Scope { env: sc.env.clone(), locals, frame: sc.frame, parent_frame: sc.parent_frame })
 }
 
 fn empty_scope(st: &mut Store, tokens: Rc<HashMap<String, Value>>) -> Scope {
