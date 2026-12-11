@@ -13,6 +13,8 @@ use std::time::{Instant, SystemTime};
 /// The root file and a stamp of every file read.
 pub(super) struct Watch {
     pub path: PathBuf,
+    /// Folders the files may come from (None: the root file's folder).
+    pub allowed: Option<Vec<PathBuf>>,
     pub stamps: Vec<(PathBuf, Option<(SystemTime, u64)>)>,
 }
 
@@ -22,8 +24,12 @@ fn stamp(p: &Path) -> Option<(SystemTime, u64)> {
 }
 
 impl Watch {
-    pub fn new(path: &Path, files: &[PathBuf]) -> Watch {
-        Watch { path: path.to_path_buf(), stamps: files.iter().map(|p| (p.clone(), stamp(p))).collect() }
+    pub fn new(path: &Path, files: &[PathBuf], allowed: Option<&[PathBuf]>) -> Watch {
+        Watch {
+            path: path.to_path_buf(),
+            allowed: allowed.map(<[PathBuf]>::to_vec),
+            stamps: files.iter().map(|p| (p.clone(), stamp(p))).collect(),
+        }
     }
 
     fn changed(&self) -> bool {
@@ -76,10 +82,14 @@ impl Ui {
     /// the UI stays as it was and the errors are returned.
     pub fn reload(&mut self, now_ms: f64) -> Result<Reloaded, Vec<Error>> {
         let start = Instant::now();
-        let Some(path) = self.watch.as_ref().map(|w| w.path.clone()) else {
+        let Some((path, allowed)) = self.watch.as_ref().map(|w| (w.path.clone(), w.allowed.clone())) else {
             return Err(vec![Error::bare(glidepane_lang::Kind::File, "", "not loaded from a file")]);
         };
-        let program = match Loader::for_file(&path).map_err(|e| vec![e]).and_then(|l| l.load(&path)) {
+        let loader = match &allowed {
+            Some(a) => Loader::new(a),
+            None => Loader::for_file(&path),
+        };
+        let program = match loader.map_err(|e| vec![e]).and_then(|l| l.load(&path)) {
             Ok(p) => p,
             Err(e) => {
                 if let Some(w) = &mut self.watch {
@@ -89,7 +99,7 @@ impl Ui {
             }
         };
         let mut next = Ui::new(program.files, self.fonts.clone());
-        next.watch = Some(Watch::new(&path, &program.paths));
+        next.watch = Some(Watch::new(&path, &program.paths, allowed.as_deref()));
         if let Some(t) = self.theme() {
             next.set_theme(t, 0.0);
         }

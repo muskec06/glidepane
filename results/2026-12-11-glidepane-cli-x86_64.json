@@ -1,0 +1,15 @@
+{
+ "step": "phase-2/07",
+ "machine": "cloud container, Intel Xeon @ 2.10GHz, 4 vCPU, no GPU",
+ "build": "cargo build --release --bin glidepane (lto, strip, panic=abort)",
+ "binary_bytes": 4908704,
+ "wall_time_ms_median_max_of_20": {
+  "check examples/ui/controls.gp": [5.4, 6.9],
+  "check examples/ui/gallery.gp": [8.1, 11.1],
+  "render examples/ui/gallery.gp --png": [27.0, 32.4]
+ },
+ "mcp_session_ms_median_max_of_10": {
+  "calls": "initialize, load gallery.gp, lint, click, screenshot, dump; process start to exit",
+  "value": [28.4, 29.7]
+ }
+}

@@ -14,6 +14,12 @@ glidepane-core.workspace = true
 glidepane-render.workspace = true
 glidepane-layout.workspace = true
 glidepane-lang.workspace = true
+# MCP server and the `glidepane` command (JSON in; phase-2/07)
+serde_json.workspace = true
+
+[[bin]]
+name = "glidepane"
+path = "src/main.rs"
 
 [features]
 gpu = ["glidepane-render/gpu"]

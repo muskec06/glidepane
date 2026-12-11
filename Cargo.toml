@@ -18,6 +18,7 @@ glidepane-render = { path = "crates/glidepane-render" }
 glidepane-layout = { path = "crates/glidepane-layout" }
 glidepane-lang = { path = "crates/glidepane-lang" }
 png = "=0.18.1"
+serde_json = "1"
 
 [profile.release]
 opt-level = 3

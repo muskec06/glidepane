@@ -6,6 +6,8 @@ pub use glidepane_layout as layout;
 pub use glidepane_render as render;
 
 pub mod demo;
+pub mod mcp;
+pub mod session;
 pub mod ui;
 
 /// Measures layout text with the renderer's fonts (for `layout::Layout::compute`).

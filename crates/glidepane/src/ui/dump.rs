@@ -98,6 +98,27 @@ pub(super) fn kind(el: El) -> &'static str {
 }
 
 impl Ui {
+    /// The screens of the loaded files, in file order.
+    pub fn screen_names(&self) -> Vec<String> {
+        self.files.iter().flat_map(|f| f.screens.iter()).map(|s| s.name.text.clone()).collect()
+    }
+
+    /// A declared value of the current screen as JSON (see [`Ui::get`]).
+    pub fn get_json(&self, name: &str) -> Option<String> {
+        self.get(name).map(|v| value_json(&v, &self.store))
+    }
+
+    /// The declarations of the current screen and their values, as a JSON object.
+    pub fn values_json(&self) -> String {
+        let Some(sc) = self.screens.get(self.current) else { return "{}".into() };
+        let mut values: Vec<_> = sc.env.decls.iter().collect();
+        values.sort_by(|a, b| a.0.cmp(b.0));
+        let st = &self.store;
+        let items: Vec<String> =
+            values.iter().map(|(k, s)| format!("{}:{}", json_str(k), value_json(&st.get(**s).clone(), st))).collect();
+        format!("{{{}}}", items.join(","))
+    }
+
     /// The current screen as JSON (see [`Ui::dump_screen`]).
     pub fn dump(&self) -> String {
         self.dump_screen(self.current_screen()).unwrap_or_else(|| "null".into())

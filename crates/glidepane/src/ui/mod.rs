@@ -460,14 +460,29 @@ impl Ui {
     /// Loads `path` (its folder is the allowed folder) and builds `screen`
     /// (None: the first screen of the file).
     pub fn load(path: &Path, screen: Option<&str>, fonts: SharedFonts) -> Result<Ui, Vec<Error>> {
-        let loader = Loader::for_file(path).map_err(|e| vec![e])?;
+        Self::load_in(path, screen, fonts, None)
+    }
+
+    /// Like [`Ui::load`], reading only inside `allowed` folders (None: the
+    /// file's folder). Reloads keep the same folders.
+    pub fn load_in(
+        path: &Path,
+        screen: Option<&str>,
+        fonts: SharedFonts,
+        allowed: Option<&[std::path::PathBuf]>,
+    ) -> Result<Ui, Vec<Error>> {
+        let loader = match allowed {
+            Some(a) => Loader::new(a),
+            None => Loader::for_file(path),
+        }
+        .map_err(|e| vec![e])?;
         let program = loader.load(path)?;
         let name = match screen {
             Some(s) => s.to_string(),
             None => program.screens.first().map(|s| s.0.clone()).unwrap_or_default(),
         };
         let mut ui = Ui::new(program.files, fonts);
-        ui.watch = Some(reload::Watch::new(path, &program.paths));
+        ui.watch = Some(reload::Watch::new(path, &program.paths, allowed));
         ui.add_screen(&name);
         Ok(ui)
     }
