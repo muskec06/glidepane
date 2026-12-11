@@ -180,3 +180,11 @@
 - Measured: release binary 4.9 MB; check gallery 8.1 ms, render 27 ms, MCP session 28 ms (Xeon 2.1 GHz, results/2026-12-11-glidepane-cli-x86_64.json)
 - Decision: D-038 (serde_json for JSON input; one session per process; load .gp only; time moves only with `frame`; load settles 1000 ms)
 - Open: no window mode in the MCP server; no MCP client tested other than the test harness
+
+### 08-docs — done (afda4d3)
+- What exists: docs/guide (getting-started, kit, motion, tools); examples/guide/*.gp + examples/guide_app.rs; built-in kit `use "@kit"` (Loader::with_builtin, ui::KIT, ui::loader_for); tests/docs.rs (blocks = files, guide examples load/lint/render to snapshots/guide_*.png, links exist, @kit closed); README rewritten
+- Next step uses: README "Measured" table, results/, docs/guide for the gate check of "a newcomer builds a screen from the docs"
+- Run: `cargo test -p glidepane --test docs`
+- Measured: — (docs only)
+- Decision: D-039 (kit built into the binary as `@kit`; every gp/rust doc block is a file checked by tests)
+- Open: ui-language-v0.md fragments are covered by the existing parse test, not the file rule; kit-v0.md is the design doc (kept)

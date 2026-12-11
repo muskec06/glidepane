@@ -8,7 +8,7 @@ screen without a display: render it to PNG, dump it as JSON, lint it, or drive
 it over MCP.
 
 **State: early (Phase 2 of the [plan](dev/PROJECT.md), not released).** Not on
-crates.io; build from source. Linux windows (X11, Wayland) are tested in CI;
+crates.io; build from source. Linux windows (X11, Wayland) and DRM/KMS (virtual display) are tested in CI;
 macOS and Windows are not tested.
 
 ![The kit gallery in the dark theme](snapshots/themes_gallery_dark.png)
@@ -49,6 +49,9 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   target size, off-screen, unused).
 - One `glidepane` binary: `check`, `lint`, `dump`, `render` and an MCP
   server (`glidepane mcp`) with the same tools.
+- `glidepane run FILE`: the screen on a display through DRM/KMS, no
+  compositor (Linux; tested on the kernel's virtual display; touch input
+  planned).
 
 Guides: [getting started](docs/guide/getting-started.md) ·
 [kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·

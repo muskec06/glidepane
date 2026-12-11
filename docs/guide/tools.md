@@ -17,6 +17,22 @@ both commands take `--screen NAME` and `--theme NAME`. They exit with 1 when
 there are errors or lints, 2 on a usage error. A command reads only the folder
 of its file and below it (and the built-in `@kit`).
 
+## On a display without a compositor
+
+```bash
+sudo glidepane run examples/guide/hello.gp
+```
+
+draws the screen straight to the display through DRM/KMS (Linux): two
+buffers flipped on vblank, only damaged regions redrawn. Options: `--device
+/dev/dri/cardN`, `--mode WxH` (default: the display's preferred mode),
+`--rotate 0|90|180|270`, `--theme`, `--screen`; Ctrl-C stops it and gives
+the display back. It needs the DRM master (root, or no compositor running).
+Measured on the kernel's virtual display (vkms, CI x86_64 and arm64): frame
+interval p99 16.9–17.1 ms at 60 Hz, render p99 0.1 ms for an animated kit
+screen ([results](../../results/2026-12-12-kms-vkms-ci.json)). Touch input:
+planned (phase-3/03). Real boards: not measured.
+
 ## Hot reload
 
 In a window, edited `.gp` files are reloaded while the app runs:
