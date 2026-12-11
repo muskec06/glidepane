@@ -63,12 +63,11 @@ jobs:
           bitbake -p
           bitbake-layers show-recipes 'glidepane*' fonts-inter > recipes.txt
           cat recipes.txt
-          set -x
           for r in glidepane-bin glidepane-demo fonts-inter; do grep -q "^$r:" recipes.txt; done
           if [ "${{ matrix.release }}" = scarthgap ]; then
             grep -q 'skipped: needs Rust 1.85' recipes.txt
           else
-            if grep -q skipped recipes.txt; then exit 1; fi
+            if grep -q '(skipped' recipes.txt; then exit 1; fi
           fi
           # the task graph of the demo image part resolves (no build)
           bitbake glidepane-demo -n
