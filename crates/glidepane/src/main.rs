@@ -6,6 +6,9 @@
 //!   glidepane dump FILE [...]                                   scene dump
 //!   glidepane render FILE --png OUT [...]                       PNG at time MS
 //!   glidepane mcp [--allow-dir DIR]...                          MCP server on stdio
+//!   glidepane run FILE [--screen S] [--theme T] [--device DEV] [--mode WxH]
+//!                 [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT]
+//!                                                               on a display, DRM/KMS (Linux)
 //!
 //! Results are JSON on stdout, logs on stderr. Exit code 1: load errors or
 //! lints (check, lint); 2: wrong use.
@@ -17,7 +20,9 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme T] [--at MS]
        glidepane render FILE --png OUT [--screen S] [--theme T] [--at MS]
-       glidepane mcp [--allow-dir DIR]...   (default: the current folder)";
+       glidepane mcp [--allow-dir DIR]...   (default: the current folder)
+       glidepane run FILE [--screen S] [--theme T] [--device /dev/dri/cardN] [--mode WxH]
+                     [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT.png]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -58,6 +63,9 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
     if cmd == "--version" {
         println!("glidepane {}", env!("CARGO_PKG_VERSION"));
         return Ok(ExitCode::SUCCESS);
+    }
+    if cmd == "run" {
+        return run_display(args);
     }
     if !matches!(cmd, "check" | "lint" | "dump" | "render") {
         return Err(format!("unknown command `{cmd}`"));
@@ -107,5 +115,65 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
             print(&json!({"ok": true, "png": out, "width": shot.json["width"], "height": shot.json["height"]}));
             Ok(ExitCode::SUCCESS)
         }
+    }
+}
+
+/// `glidepane run`: the screen on a display through DRM/KMS (phase-3/02).
+fn run_display(args: &[String]) -> Result<ExitCode, String> {
+    use glidepane::kms::{Options, Rotation};
+    let file = args.get(1).filter(|f| !f.starts_with("--")).ok_or("FILE is missing")?;
+    let num = |flag: &str| -> Result<Option<f64>, String> {
+        val(args, flag).map(|v| v.parse::<f64>().map_err(|e| format!("{flag}: {e}"))).transpose()
+    };
+    let mode = match val(args, "--mode") {
+        Some(m) => {
+            let (w, h) = m.split_once('x').ok_or("--mode: WxH, e.g. 1024x768")?;
+            Some((w.parse().map_err(|_| "--mode: WxH")?, h.parse().map_err(|_| "--mode: WxH")?))
+        }
+        None => None,
+    };
+    let rotation =
+        Rotation::from_degrees(num("--rotate")?.unwrap_or(0.0) as u32).ok_or("--rotate: 0, 90, 180 or 270")?;
+    let opts = Options {
+        device: val(args, "--device").map(PathBuf::from),
+        mode,
+        rotation,
+        frames: num("--frames")?.map(|n| n as u64),
+        seconds: num("--seconds")?,
+        grab: val(args, "--grab").map(PathBuf::from),
+    };
+    let path = Path::new(file);
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let dir = dir.canonicalize().map_err(|e| format!("{file}: {e}"))?;
+    let fonts = glidepane::demo::shared_fonts()?;
+    let mut ui = match glidepane::ui::Ui::load_in(path, val(args, "--screen"), fonts, Some(&[dir])) {
+        Ok(ui) => ui,
+        Err(e) => {
+            println!("{}", glidepane_lang::errors_json(&e));
+            return Ok(ExitCode::from(1));
+        }
+    };
+    if let Some(t) = val(args, "--theme") {
+        if !ui.set_theme(t, 0.0) {
+            return Err(format!("no theme `{t}`; the files define: {}", ui.themes().join(", ")));
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        match glidepane::kms::run(&mut ui, &opts) {
+            Ok(line) => {
+                println!("{line}");
+                Ok(ExitCode::SUCCESS)
+            }
+            Err(e) => {
+                eprintln!("glidepane run: {e}");
+                Ok(ExitCode::from(1))
+            }
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (ui, opts);
+        Err("`run` needs Linux DRM/KMS".into())
     }
 }

@@ -1,0 +1,47 @@
+# phase-3/02: `glidepane run` on DRM/KMS, on the kernel's virtual display
+# (vkms). Results go to the `kms-*` artifact.
+name: kms
+on:
+  push:
+    branches: [main]
+    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", ".github/workflows/kms.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vkms:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Packages and the vkms module
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-inter "linux-modules-extra-$(uname -r)" || sudo apt-get install -y -q fonts-inter
+          sudo modprobe vkms
+          ls -l /dev/dri
+      - name: Rust toolchain
+        run: rustup update stable --no-self-update && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: kms-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Build
+        run: cargo build --release --locked -q -p glidepane --bin glidepane
+      - name: glidepane run on vkms
+        run: |
+          mkdir -p out
+          sudo python3 scripts/kms_test.py --out out/kms.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kms-${{ matrix.os }}
+          path: out/*.json
+          if-no-files-found: ignore

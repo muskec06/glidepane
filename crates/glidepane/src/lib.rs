@@ -6,6 +6,7 @@ pub use glidepane_layout as layout;
 pub use glidepane_render as render;
 
 pub mod demo;
+pub mod kms;
 pub mod mcp;
 pub mod session;
 pub mod ui;
