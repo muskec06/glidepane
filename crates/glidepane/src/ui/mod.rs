@@ -18,9 +18,11 @@
 
 mod dump;
 mod field;
+mod lint;
 mod reload;
 mod value;
 
+pub use lint::{Lint, lints_json};
 pub use reload::Reloaded;
 use value::Tokens;
 pub use value::{Value, fmt_num};
@@ -119,6 +121,8 @@ struct LBind {
     /// component it is the base element of (scene dump).
     parent: usize,
     comp: Option<Rc<str>>,
+    /// In a `layer: overlay` element: drawn above the rest (lints).
+    overlay: bool,
 }
 
 type Conds = Rc<Vec<(Expr, Rc<Scope>)>>;
@@ -879,7 +883,9 @@ impl Ui {
             gone: false,
             parent: lparent,
             comp: self.next_comp.take(),
+            overlay: false,
         });
+        let li = self.lbinds.len() - 1;
         let mut vis = match props.get("visible") {
             Some((p, sc)) if !p.values.is_empty() => vis.with(p.values[0].clone(), sc.clone(), false),
             _ => vis.clone(),
@@ -906,6 +912,7 @@ impl Ui {
                 self.zones[z].boxes.push((frame, vis.hit.clone()));
             }
         }
+        self.lbinds[li].overlay = self.in_overlay;
         self.group(el, &props, frame, &mut vis);
         let field = match (el, arg) {
             (El::Field, Some(text)) => Some(self.paint_field(&props, text, frame, &vis.draw)),

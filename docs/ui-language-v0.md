@@ -234,7 +234,7 @@ Its themes (phase-2/04 added tokens and the themes `light` and `contrast`),
 // Themes of the kit (phase-2/04). Every theme defines the same tokens; the
 // app picks one at run time (`Ui::set_theme`). Colours: surfaces bg, panel,
 // line; text, dim; accent and on_accent (text and marks on an accent fill);
-// warn, danger; shadow. Shape: radius (controls), radius_sm (fields, menus),
+// warn, danger; shadow; press (pressed fill under text). Shape: radius (controls), radius_sm (fields, menus),
 // radius_lg (cards, dialogs). Space: gap (inside a control), pad (inside a
 // card). Type: family, text_sm, text_md, text_lg, text_xl. Motion: fast
 // (hover, press), base (enter, leave), slow (values).
@@ -242,7 +242,7 @@ Its themes (phase-2/04 added tokens and the themes `light` and `contrast`),
 theme dark {
   bg: #0c0f14; panel: #151a22; line: #232a35; text: #e8ecf2
   dim: #8591a3; accent: #2fd6a3; on_accent: #06231a; warn: #ffb547; danger: #ff5d5d
-  shadow: #000000
+  shadow: #000000; press: #232a35
   family: "Inter"
   radius: 10; radius_sm: 8; radius_lg: 14
   gap: 10; pad: 16
@@ -252,8 +252,8 @@ theme dark {
 
 theme light {
   bg: #f4f6f9; panel: #ffffff; line: #d5dbe3; text: #141a23
-  dim: #5d6878; accent: #0a8f6a; on_accent: #ffffff; warn: #b86e00; danger: #d42c2c
-  shadow: #3b4656
+  dim: #525d6c; accent: #00664e; on_accent: #ffffff; warn: #8a5300; danger: #a81c1c
+  shadow: #3b4656; press: #d5dbe3
   family: "Inter"
   radius: 10; radius_sm: 8; radius_lg: 14
   gap: 10; pad: 16
@@ -266,7 +266,7 @@ theme light {
 theme contrast {
   bg: #000000; panel: #000000; line: #ffffff; text: #ffffff
   dim: #e0e0e0; accent: #ffd400; on_accent: #000000; warn: #ff9e00; danger: #ff4040
-  shadow: #000000
+  shadow: #000000; press: #3a3a3a
   family: "Inter"
   radius: 2; radius_sm: 2; radius_lg: 4
   gap: 12; pad: 18
@@ -490,10 +490,18 @@ a person. What that asks of the design, and where it is met:
   focusable, focused, hovered, pressed). Elements out of the layout (a
   false `if`, an unused repeat slot) are only counted (`hidden`). Golden
   file: snapshots/dump_controls.json.
-- **A closed loop (planned, Phase 2):** lints (phase-2/06b: text that does
-  not fit, low contrast, small touch targets, elements off the screen,
-  unused properties), a `glidepane` command and an MCP server with the same
-  functions (07).
+- **Lints (phase-2/06b):** `Ui::lint()` (and `dashboard --gp FILE --lint`,
+  exit 1 when there are any) checks the shown screen as it is now:
+  `text-fit` (a text needs more than its box), `contrast` (text against
+  what is drawn below it under WCAG 2 AA: 4.5:1, 3:1 for large text;
+  disabled components exempt), `target-size` (an element that takes clicks,
+  drags or keys under 24 x 24 px, WCAG 2.2 AA), `off-screen` (a box partly
+  or fully outside the screen, unless inside a `scroll` or a clipping
+  group), `unused` (a component parameter or declaration, or a screen's
+  `in` or `prop`, that nothing reads; with `file:line:col`). Every example
+  screen is free of lints; the kit screens in every theme.
+- **A closed loop (planned, phase-2/07):** a `glidepane` command and an MCP
+  server with the same functions.
 - **A machine-readable schema (planned, phase-1/02):** every element,
   property, type and default as JSON, generated from the parser's own
   tables, so the documentation and the parser cannot disagree.

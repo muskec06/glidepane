@@ -82,7 +82,7 @@ fn reads(e: &Expr, sc: &Scope, out: &mut Vec<String>) {
     });
 }
 
-fn kind(el: El) -> &'static str {
+pub(super) fn kind(el: El) -> &'static str {
     match el {
         El::Group => "group",
         El::Rect => "rect",

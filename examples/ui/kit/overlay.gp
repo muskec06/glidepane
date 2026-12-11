@@ -75,7 +75,7 @@ component Dropdown(options: list<string>, value: string, placeholder: string = "
       repeat o, i in options {
         rect {
           at: 4, 4 + i * 36; size: width - 8, 36; radius: 6
-          fill: o == value ? alpha($accent, 0.16) : hovered ? $line : transparent
+          fill: o == value ? alpha($accent, 0.16) : hovered ? $press : transparent
           on click: {
             emit change(o)
             open = false

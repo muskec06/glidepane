@@ -4,6 +4,8 @@
 //!   dashboard --png out.png [--at MS] [--gpu]
 //!   dashboard --dump out.json [--at MS]    scene dump of a `.gp` screen
 //!                                          (`-` for stdout, phase-2/06a)
+//!   dashboard --lint [--at MS]             lints of a `.gp` screen (exit 1
+//!                                          when there are any, phase-2/06b)
 //!   dashboard --bench N [--gpu] [--full]   headless, N frames at 60 Hz
 //! The screen is examples/ui/dashboard.gp; `--gp FILE [--screen NAME]` another,
 //! `--rust` the Rust-built one (demo.rs). `--gpu` needs `--features gpu`.
@@ -62,6 +64,15 @@ fn run() -> Result<(), String> {
     let mut screen = gp::Screen::from_args(has("--rust"), val("--gp").as_deref(), val("--screen").as_deref())?;
     if let Some(at) = val("--at") {
         screen.seek(at.parse().map_err(|e| format!("--at: {e}"))?);
+    }
+    if has("--lint") {
+        let gp::Screen::Gp(g) = &screen else { return Err("--lint needs a .gp screen".into()) };
+        let lints = g.ui.lint();
+        println!("{{\"lints\":{}}}", glidepane::ui::lints_json(&lints));
+        if !lints.is_empty() {
+            std::process::exit(1);
+        }
+        return Ok(());
     }
     if let Some(out) = val("--dump") {
         let gp::Screen::Gp(g) = &screen else { return Err("--dump needs a .gp screen".into()) };

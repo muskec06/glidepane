@@ -14,7 +14,7 @@ component Button(label: string, kind: string = "secondary", disabled: bool = fal
   prop down: bool = pressed && !disabled
   prop over: bool = hovered && !disabled
   prop main: bool = kind == "primary"
-  prop plain: color = kind == "ghost" ? (down ? $line : over ? $panel : transparent) : (down ? $line : over ? lighter($panel, 6%) : $panel)
+  prop plain: color = kind == "ghost" ? (down ? $press : over ? $panel : transparent) : (down ? $press : over ? lighter($panel, 6%) : $panel)
   size: 112, 40; radius: $radius; input: !disabled; focusable: !disabled
   border: (focused ? 2 : 1) (focused ? $text : main || kind == "ghost" ? transparent : (over ? $dim : $line))
   fill: disabled ? $panel : main ? (down ? darker($accent, 25%) : over ? lighter($accent, 10%) : $accent) : plain
@@ -69,7 +69,7 @@ component Toggle(on: bool, label: string = "", disabled: bool = false) row {
 
 component Checkbox(checked: bool, label: string, disabled: bool = false) row {
   event change
-  gap: $gap; align: start center; input: !disabled; focusable: !disabled
+  h: 24; gap: $gap; align: start center; input: !disabled; focusable: !disabled
   on click: emit change(!checked)
   rect {
     size: 20, 20; radius: 5; fill: checked ? (disabled ? $line : $accent) : transparent
@@ -84,7 +84,7 @@ component Checkbox(checked: bool, label: string, disabled: bool = false) row {
 // `on select` where it is used; the group's choice decides `selected`.
 component Radio(selected: bool, label: string, disabled: bool = false) row {
   event select
-  gap: $gap; align: start center; input: !disabled; focusable: !disabled
+  h: 24; gap: $gap; align: start center; input: !disabled; focusable: !disabled
   on click: emit select
   rect {
     size: 20, 20; radius: 10; fill: transparent

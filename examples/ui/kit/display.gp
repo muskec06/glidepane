@@ -81,7 +81,7 @@ component Tabs(labels: list<string>, current: int, width: float = 120) group {
 
 // One row of a List.
 component ListRow(title: string, sub: string, selected: bool = false) rect {
-  size: parent.w, 52; radius: $radius_sm; fill: selected ? alpha($accent, 0.16) : (hovered ? $panel : transparent)
+  size: parent.w, 52; radius: $radius_sm; fill: selected ? alpha($accent, 0.12) : (hovered ? $panel : transparent)
   animate fill: $fast
   rect { at: 12, 12; size: 28, 28; radius: 14; fill: selected ? $accent : $line }
   text title { at: 52, 9; font: $text_md 600 }
@@ -92,7 +92,7 @@ component ListRow(title: string, sub: string, selected: bool = false) rect {
 // `on select: line = event.value` with the index.
 component List(items: list<string>, selected: int = -1, sub: string = "") column {
   event select
-  size: 320, fill; gap: 4
+  size: fill, fill; gap: 4
   repeat item, i in items {
     ListRow {
       title: item; sub: sub; selected: i == selected

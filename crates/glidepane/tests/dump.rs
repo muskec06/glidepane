@@ -120,7 +120,7 @@ fn dump_follows_input_theme_and_if() {
     ui.frame(3000.0);
     let d = ui.dump();
     assert!(d.contains("\"theme\":\"light\""));
-    assert!(d.contains("\"fill\":\"#0a8f6a\""), "the primary Button in the light accent");
+    assert!(d.contains("\"fill\":\"#00664e\""), "the primary Button in the light accent");
     // a closed dialog is hidden; open it, and its elements are in the dump
     let mut ui = load("overlays.gp", None);
     let closed = ui.dump();

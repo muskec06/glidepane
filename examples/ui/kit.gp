@@ -121,7 +121,7 @@ component Sparkline(values: list<float>, label: string, value: string) rect {
 }
 
 component ListRow(title: string, sub: string, selected: bool = false, badge: string = "") rect {
-  size: 320, 52; radius: 8; fill: selected ? #12352b : (hovered ? $panel : transparent)
+  size: 320, 52; radius: 8; fill: selected ? #0f2a24 : (hovered ? $panel : transparent)
   rect { at: 12, 12; size: 28, 28; radius: 14; fill: $line }
   text title { at: 52, 9; font: 14 600 }
   text sub { at: 52, 28; color: $dim; font: 12 }
@@ -196,7 +196,7 @@ component Dropdown(value: string, options: list<string>, open: bool) group {
   }
 }
 
-screen Buttons { size: 400, 240; fill: $bg
+screen Buttons { size: 420, 240; fill: $bg
   column { padding: 24; gap: 16
     row { gap: 12; Button { label: "Start"; kind: "primary" }; Button { label: "Hover"; kind: "primary"; state: "hover" }; Button { label: "Pressed"; kind: "primary"; state: "pressed" } }
     row { gap: 12; Button { label: "Recipe" }; Button { label: "Hover"; state: "hover" }; Button { label: "Pressed"; state: "pressed" } }
@@ -226,7 +226,7 @@ screen Radios { size: 400, 240; fill: $bg
 screen Sliders { size: 400, 240; fill: $bg
   column { padding: 24; gap: 22; Slider { value: 0.62; label: "Feed rate" }; Slider { value: 0.3; label: "Dragging"; state: "drag" } }
 }
-screen TextFields { size: 400, 240; fill: $bg
+screen TextFields { size: 400, 290; fill: $bg
   column { padding: 24; gap: 4
     TextField { value: ""; placeholder: "Batch number"; label: "Batch" }
     TextField { value: "A-1024"; placeholder: ""; label: "Focused"; state: "focus" }
@@ -276,7 +276,7 @@ screen Tooltips { size: 400, 240; fill: $bg
   Tooltip { at: 120, 40; tip: "Emergency stop" }
   IconButton { at: 180, 84; d: svg("M6 6 L18 18 M18 6 L6 18"); state: "hover" }
 }
-screen Dropdowns { size: 400, 240; fill: $bg
+screen Dropdowns { size: 504, 240; fill: $bg
   Dropdown { at: 24, 24; value: "Recipe B"; options: ["Recipe A", "Recipe B", "Recipe C"]; open: false }
   Dropdown { at: 260, 24; value: "Recipe B"; options: ["Recipe A", "Recipe B", "Recipe C"]; open: true }
 }
@@ -289,11 +289,14 @@ screen ScrollViews { size: 400, 240; fill: $bg
   }
 }
 screen PageStacks { size: 400, 240; fill: $bg
-  rect { at: -120, 0; size: 400, 240; fill: $panel
-    text "Lines" { at: 20, 16; font: 17 600; color: $dim }
-  }
-  rect { at: 160, 0; size: 400, 240; fill: $bg; shadow: -8 0 24 #00000099
-    IconButton { at: 12, 8; d: svg("M15 6 L9 12 L15 18") }
-    text "Line 2" { at: 64, 16; font: 17 600 }
+  // a push caught half way: both pages are clipped by the screen on purpose
+  group { size: 400, 240; clip: true
+    rect { at: -120, 0; size: 400, 240; fill: $panel
+      text "Lines" { at: 20, 16; font: 17 600; color: $dim }
+    }
+    rect { at: 160, 0; size: 400, 240; fill: $bg; shadow: -8 0 24 #00000099
+      IconButton { at: 12, 8; d: svg("M15 6 L9 12 L15 18") }
+      text "Line 2" { at: 64, 16; font: 17 600 }
+    }
   }
 }

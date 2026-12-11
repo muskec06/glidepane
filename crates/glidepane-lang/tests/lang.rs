@@ -66,7 +66,7 @@ fn reference_dashboard_loads() {
         Err(errs) => panic!("{}", errs.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n")),
     };
     assert_eq!(p.files.len(), 2);
-    assert_eq!(p.tokens.len(), 23);
+    assert_eq!(p.tokens.len(), 24);
     let screen = p.screen("Dashboard").unwrap();
     assert_eq!(screen.children.len(), 8, "status row, line, gauge, 3 tiles, chart, buttons");
     assert!(p.elements > 40 && p.elements < 200, "{} elements", p.elements);
