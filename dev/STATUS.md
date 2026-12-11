@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 3 — Devices (Phase 2 gate passed; user chose to continue, D-041; Phase 2 table in dev/history/phase-1.md)
-**Next step:** phase-3/06-device-measure [DEVICE] (needs the user's boards)
+**Next step:** phase-3/06-device-measure [DEVICE]: waiting for the user to run `scripts/device_bench.py` on Raspberry Pi 4/5 and an x86_64 PC (user chose these first; i.MX 8M and RK356x later)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 | [03-touch](steps/phase-3/03-touch.md) | done | 6f5545c |
 | [04-arm64-release](steps/phase-3/04-arm64-release.md) | done | e250046 |
 | [05-yocto](steps/phase-3/05-yocto.md) | done | e22975b |
-| [06-device-measure](steps/phase-3/06-device-measure.md) | pending [DEVICE] | — |
+| [06-device-measure](steps/phase-3/06-device-measure.md) | partial: script ready, board runs pending [DEVICE] | b2fb948 |
 | [07-gate](steps/phase-3/07-gate.md) | pending | — |
 
 ## Tried and dropped (max 5 lines)
