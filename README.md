@@ -50,8 +50,8 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
 - One `glidepane` binary: `check`, `lint`, `dump`, `render` and an MCP
   server (`glidepane mcp`) with the same tools.
 - `glidepane run FILE`: the screen on a display through DRM/KMS, no
-  compositor (Linux; tested on the kernel's virtual display; touch input
-  planned).
+  compositor, with touch screens and keyboards read from evdev (Linux;
+  tested on the kernel's virtual display and virtual input devices).
 
 Guides: [getting started](docs/guide/getting-started.md) ·
 [kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·

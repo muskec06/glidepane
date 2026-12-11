@@ -1,100 +1,201 @@
 {
- "step": "phase-3/02",
- "source": "CI kms workflow run 48773404380 (commit df84f74), vkms virtual display 1024x768 @ 60 Hz",
- "command": "sudo python3 scripts/kms_test.py",
- "note": "first_frame_ms counts from the start of kms::run (after loading the .gp file) to the first mode set; render/copy/interval for examples/ui/kitbench.gp, 600 frames",
+ "step": "phase-3/02, 03",
+ "source": "CI kms workflow run 48777427330 (commit 59e3721), vkms 1024x768 @ 60 Hz (driver checked: the runners also have simple-framebuffer / hyperv_drm cards, not used)",
+ "commands": [
+  "sudo python3 scripts/kms_test.py",
+  "sudo python3 scripts/touch_test.py"
+ ],
+ "note": "first_frame_ms counts from the start of kms::run (after loading the .gp file) to the first mode set; kitbench = examples/ui/kitbench.gp, 600 frames. Replaces the numbers of run 48773404380, whose card may not have been vkms.",
  "runs": {
   "x86_64": {
-   "cards": [
-    "card0",
-    "card1"
-   ],
-   "display": [
-    1024,
-    768
-   ],
-   "connector": "Virtual",
-   "refresh_hz": 60,
-   "first_frame_ms": 3.0,
-   "kitbench": {
-    "mode": "kms",
+   "kms": {
+    "cards": {
+     "card0": "vkms",
+     "card1": "hyperv_drm"
+    },
     "device": "/dev/dri/card0",
-    "connector": "Virtual",
+    "driver": "vkms",
     "display": [
      1024,
      768
     ],
+    "connector": "Virtual",
     "refresh_hz": 60,
-    "screen": [
-     800,
-     480
-    ],
-    "rotation": 0,
-    "frames": 600,
-    "render": {
-     "median_ms": 0.078,
-     "p99_ms": 0.138,
-     "max_ms": 5.597
+    "first_frame_ms": 2.7,
+    "kitbench": {
+     "mode": "kms",
+     "device": "/dev/dri/card0",
+     "connector": "Virtual",
+     "display": [
+      1024,
+      768
+     ],
+     "refresh_hz": 60,
+     "screen": [
+      800,
+      480
+     ],
+     "rotation": 0,
+     "frames": 600,
+     "render": {
+      "median_ms": 0.084,
+      "p99_ms": 0.12,
+      "max_ms": 4.385
+     },
+     "copy": {
+      "median_ms": 0.11,
+      "p99_ms": 0.148,
+      "max_ms": 1.215
+     },
+     "interval": {
+      "median_ms": 16.665,
+      "p99_ms": 16.695,
+      "max_ms": 18.917
+     },
+     "first_frame_ms": 21.5,
+     "input_actions": 0,
+     "values": {
+      "ask": false,
+      "busy": true,
+      "done": 0.3,
+      "feed": 0.5,
+      "lines": [
+       "Line 1",
+       "Line 2",
+       "Line 3"
+      ],
+      "load": 0.5,
+      "msg": "",
+      "name": "Ada",
+      "pump": false,
+      "recipe": "Recipe A",
+      "tab": 0,
+      "temps": [
+       0.3,
+       0.4,
+       0.35,
+       0.5,
+       0.6,
+       0.55,
+       0.7,
+       0.65,
+       0.8,
+       0.75
+      ]
+     }
     },
-    "copy": {
-     "median_ms": 0.109,
-     "p99_ms": 0.152,
-     "max_ms": 1.235
-    },
-    "interval": {
-     "median_ms": 16.666,
-     "p99_ms": 16.905,
-     "max_ms": 16.962
-    },
-    "first_frame_ms": 20.7
+    "passed": true
    },
-   "passed": true
+   "touch": {
+    "display": [
+     1024,
+     768
+    ],
+    "two taps and Tab + Enter press the button three times": {
+     "ok": true,
+     "detail": "count 3, 8 input actions"
+    },
+    "a drag on a turned screen moves the slider, nothing else changes": {
+     "ok": true,
+     "detail": "feed 0.93, pump True, log False"
+    },
+    "passed": true
+   }
   },
   "aarch64": {
-   "cards": [
-    "card0",
-    "card1"
-   ],
-   "display": [
-    1024,
-    768
-   ],
-   "connector": "Virtual",
-   "refresh_hz": 60,
-   "first_frame_ms": 2.5,
-   "kitbench": {
-    "mode": "kms",
+   "kms": {
+    "cards": {
+     "card0": "vkms",
+     "card1": "hyperv_drm"
+    },
     "device": "/dev/dri/card0",
-    "connector": "Virtual",
+    "driver": "vkms",
     "display": [
      1024,
      768
     ],
+    "connector": "Virtual",
     "refresh_hz": 60,
-    "screen": [
-     800,
-     480
-    ],
-    "rotation": 0,
-    "frames": 600,
-    "render": {
-     "median_ms": 0.077,
-     "p99_ms": 0.107,
-     "max_ms": 4.733
+    "first_frame_ms": 2.5,
+    "kitbench": {
+     "mode": "kms",
+     "device": "/dev/dri/card0",
+     "connector": "Virtual",
+     "display": [
+      1024,
+      768
+     ],
+     "refresh_hz": 60,
+     "screen": [
+      800,
+      480
+     ],
+     "rotation": 0,
+     "frames": 600,
+     "render": {
+      "median_ms": 0.085,
+      "p99_ms": 0.125,
+      "max_ms": 4.601
+     },
+     "copy": {
+      "median_ms": 0.219,
+      "p99_ms": 0.321,
+      "max_ms": 0.974
+     },
+     "interval": {
+      "median_ms": 16.665,
+      "p99_ms": 16.75,
+      "max_ms": 16.922
+     },
+     "first_frame_ms": 22.3,
+     "input_actions": 0,
+     "values": {
+      "ask": false,
+      "busy": true,
+      "done": 0.3,
+      "feed": 0.5,
+      "lines": [
+       "Line 1",
+       "Line 2",
+       "Line 3"
+      ],
+      "load": 0.5,
+      "msg": "",
+      "name": "Ada",
+      "pump": false,
+      "recipe": "Recipe A",
+      "tab": 0,
+      "temps": [
+       0.3,
+       0.4,
+       0.35,
+       0.5,
+       0.6,
+       0.55,
+       0.7,
+       0.65,
+       0.8,
+       0.75
+      ]
+     }
     },
-    "copy": {
-     "median_ms": 0.2,
-     "p99_ms": 0.242,
-     "max_ms": 0.824
-    },
-    "interval": {
-     "median_ms": 16.665,
-     "p99_ms": 17.108,
-     "max_ms": 17.361
-    },
-    "first_frame_ms": 19.9
+    "passed": true
    },
-   "passed": true
+   "touch": {
+    "display": [
+     1024,
+     768
+    ],
+    "two taps and Tab + Enter press the button three times": {
+     "ok": true,
+     "detail": "count 3, 8 input actions"
+    },
+    "a drag on a turned screen moves the slider, nothing else changes": {
+     "ok": true,
+     "detail": "feed 0.93, pump True, log False"
+    },
+    "passed": true
+   }
   }
  }
 }

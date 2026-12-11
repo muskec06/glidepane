@@ -188,3 +188,11 @@
 - Measured: — (docs only)
 - Decision: D-039 (kit built into the binary as `@kit`; every gp/rust doc block is a file checked by tests)
 - Open: ui-language-v0.md fragments are covered by the existing parse test, not the file rule; kit-v0.md is the design doc (kept)
+
+### 09-gate — gate passed, decision pending (74322ec)
+- What exists: scripts/gate_phase2.py (KIT map: component -> example, snapshots, test; lint sweep; scripted MCP session; window bench with peak RSS; reload bench), render.yml step; results/2026-12-11-gate-phase2-{x86_64,ci}.json; dev/steps/phase-3/ (proposal); report dev/reports/2026-12-11-phase-2-final.md
+- Next step uses: the user's answers (go/stop, kit name, Phase 3 scope) -> DECISIONS, then phase-3/01
+- Run: `xvfb-run -a python3 scripts/gate_phase2.py --no-tests`
+- Measured: CI x86_64/arm64: kit window frame p99 0.18/0.14 ms, peak RSS 23.3/21.6 MB; reload p99 4.2/3.4 ms; MCP session 17/13 ms
+- Decision: D-040 (gate counts display-only components by a state/motion test; kit docs show real-component snapshots)
+- Open: no board, touch or DRM/KMS numbers (Phase 3)

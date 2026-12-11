@@ -28,10 +28,16 @@ buffers flipped on vblank, only damaged regions redrawn. Options: `--device
 /dev/dri/cardN`, `--mode WxH` (default: the display's preferred mode),
 `--rotate 0|90|180|270`, `--theme`, `--screen`; Ctrl-C stops it and gives
 the display back. It needs the DRM master (root, or no compositor running).
-Measured on the kernel's virtual display (vkms, CI x86_64 and arm64): frame
-interval p99 16.9–17.1 ms at 60 Hz, render p99 0.1 ms for an animated kit
-screen ([results](../../results/2026-12-12-kms-vkms-ci.json)). Touch input:
-planned (phase-3/03). Real boards: not measured.
+Touch screens and keyboards under `/dev/input` are found and read directly
+(the first finger is the pointer; nothing stays hovered after a lift);
+`--input /dev/input/eventN` names them, `--touch-rotate` turns a panel
+mounted differently from the display, `--no-input` reads none. Events the
+screen emits print as `{"event":"name"}` lines. Measured on the kernel's
+virtual display (vkms, CI x86_64 and arm64): frame interval p99 16.7–16.8 ms
+at 60 Hz, render p99 0.12 ms for an animated kit screen; touch and keys
+tested through virtual devices (uinput)
+([results](../../results/2026-12-12-kms-vkms-ci.json)). Real boards: not
+measured.
 
 ## Hot reload
 
