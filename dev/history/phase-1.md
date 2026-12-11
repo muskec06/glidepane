@@ -211,3 +211,11 @@
 - Run: —
 - Measured: —
 - Decision: D-041 (continue; kit name open until Phase 4), D-042 (scope)
+
+### 03-touch — done (6f5545c; test fixes fa71842, 59e3721)
+- What exists: input.rs (Decoder: MT protocol B / single touch / keys -> Action; key_name; Mapping panel->screen; Linux Devices::open/poll, EVIOCGRAB); kms.rs applies input each frame and while idle, prints {"event":..}, final line has "values"; `run --input --no-input --touch-rotate`; scripts/touch_test.py (uinput) in kms.yml
+- Next step uses: `glidepane run` as the device binary; kms.yml for arm64 builds
+- Run: `sudo python3 scripts/touch_test.py` (needs /dev/uinput, /dev/dri)
+- Measured: vkms (driver checked) x86_64/arm64: interval p99 16.70/16.75 ms, render p99 0.12/0.13 ms, copy p99 0.15/0.32 ms, first frame 21.5/22.3 ms after load (results/2026-12-12-kms-vkms-ci.json)
+- Decision: D-044 (evdev read directly, no libinput; first finger = pointer; devices grabbed; tests pick vkms by device name)
+- Open: no mouse/wheel on KMS; no hot-plug of input devices; no multi-finger gestures; input latency not measured

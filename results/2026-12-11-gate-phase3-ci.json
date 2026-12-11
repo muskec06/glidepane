@@ -1,0 +1,342 @@
+{
+ "step": "phase-3/07",
+ "source": "kms workflow run 48805550550, commit 8d355ae",
+ "runs": {
+  "x86_64": {
+   "step": "phase-3/07",
+   "machine": "x86_64, 4 cpus",
+   "gate": "passed",
+   "rows": [
+    {
+     "kind": "gate",
+     "name": "release binary builds (x86_64)",
+     "status": "met",
+     "numbers": ""
+    },
+    {
+     "kind": "gate",
+     "name": "workspace tests",
+     "status": "met",
+     "numbers": ""
+    },
+    {
+     "kind": "gate",
+     "name": "DRM/KMS: scanout = render (4 rotations), mode check, vblank pacing",
+     "status": "met",
+     "numbers": {
+      "driver": "vkms",
+      "kitbench": {
+       "mode": "kms",
+       "device": "/dev/dri/card0",
+       "connector": "Virtual",
+       "display": [
+        1024,
+        768
+       ],
+       "refresh_hz": 60,
+       "screen": [
+        800,
+        480
+       ],
+       "rotation": 0,
+       "frames": 600,
+       "render": {
+        "median_ms": 0.068,
+        "p99_ms": 0.108,
+        "max_ms": 4.208
+       },
+       "copy": {
+        "median_ms": 0.1,
+        "p99_ms": 0.134,
+        "max_ms": 1.134
+       },
+       "interval": {
+        "median_ms": 16.665,
+        "p99_ms": 16.697,
+        "max_ms": 16.707
+       },
+       "first_frame_ms": 21.8,
+       "input_actions": 0,
+       "values": {
+        "ask": false,
+        "busy": true,
+        "done": 0.3,
+        "feed": 0.5,
+        "lines": [
+         "Line 1",
+         "Line 2",
+         "Line 3"
+        ],
+        "load": 0.5,
+        "msg": "",
+        "name": "Ada",
+        "pump": false,
+        "recipe": "Recipe A",
+        "tab": 0,
+        "temps": [
+         0.3,
+         0.4,
+         0.35,
+         0.5,
+         0.6,
+         0.55,
+         0.7,
+         0.65,
+         0.8,
+         0.75
+        ]
+       }
+      }
+     }
+    },
+    {
+     "kind": "gate",
+     "name": "touch and keys through evdev (uinput)",
+     "status": "met",
+     "numbers": {
+      "two taps and Tab + Enter press the button three times": true,
+      "a drag on a turned screen moves the slider, nothing else changes": true
+     }
+    },
+    {
+     "kind": "gate",
+     "name": "Yocto: crate list matches Cargo.lock (parse and fetch: yocto workflow)",
+     "status": "met",
+     "numbers": "ok"
+    },
+    {
+     "kind": "target",
+     "name": "release binary under 10 MB (section 7)",
+     "status": "met",
+     "numbers": {
+      "bytes": 4993584
+     }
+    },
+    {
+     "kind": "target",
+     "name": "first frame under 150 ms (process start to first KMS frame)",
+     "status": "met",
+     "numbers": {
+      "kms_first_frame": {
+       "median_ms": 16.0,
+       "max_ms": 16.0
+      },
+      "render_gallery": {
+       "median_ms": 22.0,
+       "max_ms": 22.2
+      },
+      "device": "/dev/dri/card0"
+     }
+    },
+    {
+     "kind": "target",
+     "name": "dashboard frame time, CPU, damage-only (section 7: <= 2.6 ms median full frame)",
+     "status": "met",
+     "numbers": {
+      "frames": 600,
+      "kit": {
+       "ui_frame": {
+        "median_ms": 0.031,
+        "p99_ms": 0.091,
+        "max_ms": 0.558
+       },
+       "render_cpu": {
+        "median_ms": 0.057,
+        "p99_ms": 3.81,
+        "max_ms": 3.939
+       },
+       "avg_dirty_share": 0.0281
+      },
+      "dashboard": {
+       "ui_frame": {
+        "median_ms": 0.031,
+        "p99_ms": 0.046,
+        "max_ms": 0.055
+       },
+       "render_cpu": {
+        "median_ms": 0.185,
+        "p99_ms": 0.361,
+        "max_ms": 0.369
+       },
+       "avg_dirty_share": 0.1771
+      }
+     }
+    },
+    {
+     "kind": "target",
+     "name": "board numbers (phase-3/06)",
+     "status": "not measured",
+     "numbers": "not measured: phase-3/06 deferred by the user, no results/*-device-*.json yet"
+    }
+   ]
+  },
+  "aarch64": {
+   "step": "phase-3/07",
+   "machine": "aarch64, 4 cpus",
+   "gate": "passed",
+   "rows": [
+    {
+     "kind": "gate",
+     "name": "release binary builds (aarch64)",
+     "status": "met",
+     "numbers": ""
+    },
+    {
+     "kind": "gate",
+     "name": "workspace tests",
+     "status": "met",
+     "numbers": ""
+    },
+    {
+     "kind": "gate",
+     "name": "DRM/KMS: scanout = render (4 rotations), mode check, vblank pacing",
+     "status": "met",
+     "numbers": {
+      "driver": "vkms",
+      "kitbench": {
+       "mode": "kms",
+       "device": "/dev/dri/card0",
+       "connector": "Virtual",
+       "display": [
+        1024,
+        768
+       ],
+       "refresh_hz": 60,
+       "screen": [
+        800,
+        480
+       ],
+       "rotation": 0,
+       "frames": 600,
+       "render": {
+        "median_ms": 0.074,
+        "p99_ms": 0.104,
+        "max_ms": 4.491
+       },
+       "copy": {
+        "median_ms": 0.209,
+        "p99_ms": 0.25,
+        "max_ms": 0.832
+       },
+       "interval": {
+        "median_ms": 16.665,
+        "p99_ms": 17.296,
+        "max_ms": 19.738
+       },
+       "first_frame_ms": 23.4,
+       "input_actions": 0,
+       "values": {
+        "ask": false,
+        "busy": true,
+        "done": 0.3,
+        "feed": 0.5,
+        "lines": [
+         "Line 1",
+         "Line 2",
+         "Line 3"
+        ],
+        "load": 0.5,
+        "msg": "",
+        "name": "Ada",
+        "pump": false,
+        "recipe": "Recipe A",
+        "tab": 0,
+        "temps": [
+         0.3,
+         0.4,
+         0.35,
+         0.5,
+         0.6,
+         0.55,
+         0.7,
+         0.65,
+         0.8,
+         0.75
+        ]
+       }
+      }
+     }
+    },
+    {
+     "kind": "gate",
+     "name": "touch and keys through evdev (uinput)",
+     "status": "met",
+     "numbers": {
+      "two taps and Tab + Enter press the button three times": true,
+      "a drag on a turned screen moves the slider, nothing else changes": true
+     }
+    },
+    {
+     "kind": "gate",
+     "name": "Yocto: crate list matches Cargo.lock (parse and fetch: yocto workflow)",
+     "status": "met",
+     "numbers": "ok"
+    },
+    {
+     "kind": "target",
+     "name": "release binary under 10 MB (section 7)",
+     "status": "met",
+     "numbers": {
+      "bytes": 3938016
+     }
+    },
+    {
+     "kind": "target",
+     "name": "first frame under 150 ms (process start to first KMS frame)",
+     "status": "met",
+     "numbers": {
+      "kms_first_frame": {
+       "median_ms": 15.8,
+       "max_ms": 15.9
+      },
+      "render_gallery": {
+       "median_ms": 23.4,
+       "max_ms": 23.8
+      },
+      "device": "/dev/dri/card0"
+     }
+    },
+    {
+     "kind": "target",
+     "name": "dashboard frame time, CPU, damage-only (section 7: <= 2.6 ms median full frame)",
+     "status": "met",
+     "numbers": {
+      "frames": 600,
+      "kit": {
+       "ui_frame": {
+        "median_ms": 0.031,
+        "p99_ms": 0.119,
+        "max_ms": 0.662
+       },
+       "render_cpu": {
+        "median_ms": 0.075,
+        "p99_ms": 5.68,
+        "max_ms": 5.809
+       },
+       "avg_dirty_share": 0.0281
+      },
+      "dashboard": {
+       "ui_frame": {
+        "median_ms": 0.046,
+        "p99_ms": 0.072,
+        "max_ms": 0.078
+       },
+       "render_cpu": {
+        "median_ms": 0.236,
+        "p99_ms": 0.489,
+        "max_ms": 0.512
+       },
+       "avg_dirty_share": 0.1771
+      }
+     }
+    },
+    {
+     "kind": "target",
+     "name": "board numbers (phase-3/06)",
+     "status": "not measured",
+     "numbers": "not measured: phase-3/06 deferred by the user, no results/*-device-*.json yet"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,19 @@
+# Phase 4 — Launch (draft, written at the Phase 3 gate)
+
+Starting point (measured, Phase 3): `glidepane run` draws straight to a
+DRM/KMS display with touch and keys from evdev (tested on vkms and uinput in
+CI, x86_64 and arm64); release archives for x86_64, aarch64 and armv7 (glibc
+2.31, 3.9–5.0 MB binaries); a Yocto layer that parses on scarthgap and
+whinlatter. Not measured: any real board (phase-3/06 deferred by the user,
+carried over as step 06 here), a full Yocto image build.
+
+| Step | What | Who |
+| --- | --- | --- |
+| 01-scope | Version, channels, announcement places, commercial-licence contact, HMI kit name | user |
+| 02-releases | Tagged GitHub Releases: archives + SHA256SUMS, built by CI from a tag | Claude |
+| 03-install | Install paths tested on clean containers: archive, `cargo install`, .deb | Claude |
+| 04-readme | README rewritten from measured numbers only; pictures from snapshots | Claude |
+| 05-docs | Docs pass: one path from install to a screen on a board; troubleshooting | Claude |
+| 06-device-measure | [DEVICE] board numbers (carried over from phase-3/06) | user |
+| 07-announce | dev/LAUNCH.md checklist and post drafts; the user posts | both |
+| 08-gate | scripts/gate_phase4.py | both |
