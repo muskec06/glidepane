@@ -6,7 +6,7 @@
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-scope](steps/phase-4/01-scope.md) | done (D-050) | — |
-| [01a-input-hardening](review-0.1.0.md) | done (review §A) | COMMIT |
+| [01a-input-hardening](review-0.1.0.md) | done (review §A) | be27be0 |
 | [01b-device-fixes](review-0.1.0.md) | pending (review §B) | — |
 | [01c-runtime-fixes](review-0.1.0.md) | pending (review §C) | — |
 | [01d-package-fixes](review-0.1.0.md) | pending (review §D 1-3, 6-8, 11, 12) | — |
@@ -23,7 +23,7 @@
 
 ## Handoff notes (last 3)
 
-### 01a-input-hardening — done (COMMIT)
+### 01a-input-hardening — done (be27be0)
 - What exists: limits for hostile .gp/MCP input: runtime element budget + screen size limit (ui/mod.rs `budget`, `check_built`, MAX_BUILT/MAX_SIDE/MAX_PIXELS); string cap (value.rs `capped`); memoized params/defaults (value.rs `memo`); linear cycle check + depth guard (loader.rs `cycle`, `Expander::fill`); non-literal repeats counted as 1000 (`RUNTIME_REPEAT`); finite literals (lexer); NaN-safe clamp, bounded arc; MCP: byte-capped lines, non-UTF-8 and panics answered (mcp.rs `serve`); same error for missing/outside paths (`loader::lexical`); regular files only, read through take(); grid cell cap
 - Next step uses: crates/glidepane/tests/hostile.rs pattern (run the binary, exit 0/1 within a time limit)
 - Run: `cargo test --release -q -p glidepane --test hostile`
