@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 3 — Devices (Phase 2 gate passed; user chose to continue, D-041; Phase 2 table in dev/history/phase-1.md)
-**Next step:** phase-3/05-yocto
+**Next step:** phase-3/06-device-measure [DEVICE] (needs the user's boards)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -9,13 +9,21 @@
 | [02-drm-kms](steps/phase-3/02-drm-kms.md) | done | df84f74 |
 | [03-touch](steps/phase-3/03-touch.md) | done | 6f5545c |
 | [04-arm64-release](steps/phase-3/04-arm64-release.md) | done | e250046 |
-| [05-yocto](steps/phase-3/05-yocto.md) | pending | — |
+| [05-yocto](steps/phase-3/05-yocto.md) | done | e22975b |
 | [06-device-measure](steps/phase-3/06-device-measure.md) | pending [DEVICE] | — |
 | [07-gate](steps/phase-3/07-gate.md) | pending | — |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 05-yocto — done (e22975b; CI fixes 9cb0262, 56278d6)
+- What exists: yocto/meta-glidepane (glidepane_git.bb cargo class, skipped below Rust 1.85; glidepane-bin from GLIDEPANE_ARCHIVE, RPROVIDES glidepane; fonts-inter_4.1.bb; glidepane-demo: app.gp + glidepane-app.service); scripts/yocto_crates.py (writes glidepane-crates.inc, --check, --srcrev); .github/workflows/yocto.yml
+- Next step uses: `IMAGE_INSTALL:append = " glidepane-demo"` on the user's board image; the release tarball for glidepane-bin
+- Run: `python3 scripts/yocto_crates.py --check`
+- Measured: CI run 48789680826: scarthgap parse ok (glidepane skipped, demo graph resolves via glidepane-bin); whinlatter parse + `-c fetch` of git, 394 crates and Inter ok, demo graph 1181 tasks resolves. Image build: not measured
+- Decision: D-046
+- Open: no full bitbake build (too big for a hosted runner) -> step 06 on the user's build machine; SRCREV must be bumped by hand (yocto_crates.py --srcrev)
 
 ### 04-arm64-release — done (e250046)
 - What exists: .github/workflows/release.yml (build in rust:1-bullseye, package glidepane-linux-<arch>.tar.gz with fonts/ + licences + 2 examples, run on debian:11-slim, measure); scripts/startup.py; scripts/release_profiles.py; profiles release-s/-z; Fonts::inter() looks in `fonts/` beside the exe
