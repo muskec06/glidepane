@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 2 — Kit and tools (Phase 1 gate passed; user chose to continue, D-029; Phase 1 table in dev/history/phase-1.md)
-**Next step:** phase-2/06b-lints
+**Next step:** phase-2/07-mcp-server
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 | [04-themes](steps/phase-2/04-themes.md) | done | baa9002 |
 | [05-hot-reload](steps/phase-2/05-hot-reload.md) | done | e057d1b |
 | [06a-scene-dump](steps/phase-2/06-scene-dump-lints.md) | done | a67fbc9 |
-| [06b-lints](steps/phase-2/06-scene-dump-lints.md) | pending | |
+| [06b-lints](steps/phase-2/06-scene-dump-lints.md) | done | 02feea8 |
 | [07-mcp-server](steps/phase-2/07-mcp-server.md) | pending | |
 | [08-docs](steps/phase-2/08-docs.md) | pending | |
 | [09-gate](steps/phase-2/09-gate.md) | pending | |
@@ -23,6 +23,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 06b-lints — done (02feea8)
+- What exists: ui/lint.rs (Ui::lint, Ui::lint_screen -> Option<Vec<Lint>>, lints_json, contrast(); rules text-fit, contrast, target-size, off-screen, unused); LBind.overlay; `dashboard --gp F --lint` (exit 1 on lints); tests/lint.rs + tests/lint/*_bad.gp / *_ok.gp
+- Next step uses: Ui::dump, Ui::lint + lints_json, Ui::reload, set_theme for the MCP tools and the `glidepane` command
+- Run: `cargo test -p glidepane --test lint`
+- Measured: — (lint time not measured)
+- Decision: D-037 (WCAG AA numbers, 24 px targets, disabled exempt, clipped content exempt; dashboard and kit.gp linted in dark only, kit screens in all themes)
+- Open: contrast ignores opacity, shadows, images and paths below text; lints see the current state only (hover/open states need input first)
 
 ### 06a-scene-dump — done (a67fbc9)
 - What exists: ui/dump.rs (Ui::dump, Ui::dump_screen(name) -> Option<String>, value_json); LBind.parent/comp; `dashboard --gp F --dump out.json|- [--at MS]`; tests/dump.rs (golden snapshots/dump_controls.json, input/theme/if)
@@ -39,11 +47,3 @@
 - Measured: reload median/p99 dashboard 2.2/3.7 ms, gallery 3.9/7.7 ms; with full CPU render 4.2/6.9 and 7.7/13.5 ms (Xeon 2.1 GHz, results/2026-12-10-reload-x86_64.json); window test 7/7 under Xvfb
 - Decision: D-035 (std polling, no watcher crate; whole-UI rebuild)
 - Open: prop values, focus and scroll offsets reset on reload; a changed screen size changes the scene size (window not resized)
-
-### 04-themes — done (baa9002)
-- What exists: tokens are signals (value::Tokens); Ui::set_theme(name, ms), Ui::themes, Ui::theme (ThemeAnim: colours linear, others at once; screen fill follows); `animate x: $token` allowed; 0 ms tween = no motion; theme.gp: dark, light, contrast (23 tokens); kit uses colour/radius/gap/pad/type/motion tokens; examples/ui/gallery.gp; tests/themes.rs (3 snapshots, switch tests); GP_THEME and `emit next_theme` in the gp_dashboard example
-- Next step uses: Ui::load + set_theme (keep the theme across a reload); Loader file list for watching
-- Run: `cargo test -p glidepane --test themes`
-- Measured: — (switch cost not measured)
-- Decision: D-034 (theme switch is host API, no language statement; animated props snap while tokens change)
-- Open: theme chosen from .gp not possible; Gauge/List motion and focus-ring radii stay literal; snapshots checked by pixel counts only

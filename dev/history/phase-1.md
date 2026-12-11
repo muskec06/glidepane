@@ -102,3 +102,11 @@
 - Measured: kit screen vs dashboard, ui_frame p99 0.27 / 0.18 ms, CPU render p99 4.2 / 0.6 ms (CI x86_64); GPU on CI software Vulkan only (results/2026-12-10-kit-bench-*.json)
 - Decision: page stack = Rust Transition::Push/Pop (no new syntax); offset placed in the layout so drawing and input agree
 - Open: no overscroll bounce; kit p99 render is the busy band over a larger area; nothing looked at (pixel counts only)
+
+### 04-themes — done (baa9002)
+- What exists: tokens are signals (value::Tokens); Ui::set_theme(name, ms), Ui::themes, Ui::theme (ThemeAnim: colours linear, others at once; screen fill follows); `animate x: $token` allowed; 0 ms tween = no motion; theme.gp: dark, light, contrast (23 tokens); kit uses colour/radius/gap/pad/type/motion tokens; examples/ui/gallery.gp; tests/themes.rs (3 snapshots, switch tests); GP_THEME and `emit next_theme` in the gp_dashboard example
+- Next step uses: Ui::load + set_theme (keep the theme across a reload); Loader file list for watching
+- Run: `cargo test -p glidepane --test themes`
+- Measured: — (switch cost not measured)
+- Decision: D-034 (theme switch is host API, no language statement; animated props snap while tokens change)
+- Open: theme chosen from .gp not possible; Gauge/List motion and focus-ring radii stay literal; snapshots checked by pixel counts only
