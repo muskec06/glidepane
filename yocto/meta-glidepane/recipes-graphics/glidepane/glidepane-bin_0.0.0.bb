@@ -1,0 +1,37 @@
+SUMMARY = "Glidepane runtime, prebuilt (for releases whose Rust is older than 1.85)"
+DESCRIPTION = "Installs the glidepane binary from a release archive \
+(glidepane-linux-<arch>.tar.gz, built against glibc 2.31; the `release` \
+workflow of the Glidepane repository makes it). Set GLIDEPANE_ARCHIVE to \
+its fetcher URI, e.g. in local.conf: \
+GLIDEPANE_ARCHIVE = \"file:///path/glidepane-linux-aarch64.tar.gz\" \
+or an https:// URI with ;sha256sum=..."
+HOMEPAGE = "https://github.com/muskec06/glidepane"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=eb1e647870add0502f8f010b19de32af"
+
+GLIDEPANE_ARCHIVE ??= ""
+SRC_URI = "${GLIDEPANE_ARCHIVE}"
+
+GLIDEPANE_ARCH = "${@ {'x86_64': 'x86_64', 'aarch64': 'aarch64'}.get(d.getVar('TARGET_ARCH'), 'unsupported')}"
+COMPATIBLE_HOST = "(x86_64|aarch64).*-linux"
+
+# kirkstone and scarthgap unpack into WORKDIR, later releases into UNPACKDIR
+S = "${@d.getVar("UNPACKDIR") or d.getVar("WORKDIR")}/glidepane-linux-${GLIDEPANE_ARCH}"
+
+python () {
+    if not d.getVar("GLIDEPANE_ARCHIVE"):
+        raise bb.parse.SkipRecipe("set GLIDEPANE_ARCHIVE to a glidepane-linux-<arch>.tar.gz")
+}
+
+do_configure[noexec] = "1"
+do_compile[noexec] = "1"
+
+do_install() {
+    install -d ${D}${bindir}
+    install -m 0755 ${S}/glidepane ${D}${bindir}/glidepane
+}
+
+RDEPENDS:${PN} += "fonts-inter"
+RPROVIDES:${PN} += "glidepane"
+RCONFLICTS:${PN} += "glidepane"
+INSANE_SKIP:${PN} += "already-stripped ldflags"

@@ -1,0 +1,18 @@
+[Unit]
+Description=Glidepane screen on the display
+After=systemd-udev-settle.service systemd-user-sessions.service
+Conflicts=getty@tty1.service
+
+[Service]
+# root: glidepane run takes the DRM master and reads /dev/input
+ExecStart=/usr/bin/glidepane run /usr/share/glidepane/app.gp
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+
+[Install]
+WantedBy=multi-user.target

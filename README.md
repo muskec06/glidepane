@@ -52,6 +52,9 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
 - `glidepane run FILE`: the screen on a display through DRM/KMS, no
   compositor, with touch screens and keyboards read from evdev (Linux;
   tested on the kernel's virtual display and virtual input devices).
+- A Yocto layer, [`meta-glidepane`](yocto/meta-glidepane/README.md): the
+  runtime, fonts and a boot unit in one `IMAGE_INSTALL` line (parse and
+  fetch checked in CI; image build not measured).
 
 Guides: [getting started](docs/guide/getting-started.md) ·
 [kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·

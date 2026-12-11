@@ -39,6 +39,11 @@ tested through virtual devices (uinput)
 ([results](../../results/2026-12-12-kms-vkms-ci.json)). Real boards: not
 measured.
 
+For a Yocto image, the layer in [`yocto/meta-glidepane`](../../yocto/meta-glidepane/README.md)
+adds the runtime, the Inter fonts and a systemd unit that runs a screen at
+boot: `IMAGE_INSTALL:append = " glidepane-demo"`. CI parses it on scarthgap
+and whinlatter and fetches its sources; a full image build: not measured.
+
 ## Hot reload
 
 In a window, edited `.gp` files are reloaded while the app runs:
