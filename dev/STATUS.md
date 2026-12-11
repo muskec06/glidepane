@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 2 — Kit and tools (Phase 1 gate passed; user chose to continue, D-029; Phase 1 table in dev/history/phase-1.md)
-**Next step:** phase-2/06-scene-dump-lints
+**Next step:** phase-2/06b-lints
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -14,7 +14,8 @@
 | [03c-scroll-bench](steps/phase-2/03-components-b.md) | done | 9c40916 |
 | [04-themes](steps/phase-2/04-themes.md) | done | baa9002 |
 | [05-hot-reload](steps/phase-2/05-hot-reload.md) | done | e057d1b |
-| [06-scene-dump-lints](steps/phase-2/06-scene-dump-lints.md) | pending | |
+| [06a-scene-dump](steps/phase-2/06-scene-dump-lints.md) | done | a67fbc9 |
+| [06b-lints](steps/phase-2/06-scene-dump-lints.md) | pending | |
 | [07-mcp-server](steps/phase-2/07-mcp-server.md) | pending | |
 | [08-docs](steps/phase-2/08-docs.md) | pending | |
 | [09-gate](steps/phase-2/09-gate.md) | pending | |
@@ -22,6 +23,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 06a-scene-dump — done (a67fbc9)
+- What exists: ui/dump.rs (Ui::dump, Ui::dump_screen(name) -> Option<String>, value_json); LBind.parent/comp; `dashboard --gp F --dump out.json|- [--at MS]`; tests/dump.rs (golden snapshots/dump_controls.json, input/theme/if)
+- Next step uses: lbinds (el, props, frame, gone, comp), targets, value_json; lints can walk the same tree and report element ids and boxes
+- Run: `cargo run -p glidepane --example dashboard -- --gp examples/ui/controls.gp --dump -`
+- Measured: — (dump time not measured)
+- Decision: D-036 (06 split into 06a dump / 06b lints; hidden elements only counted; boxes are layout boxes before group transforms)
+- Open: no `glidepane` CLI yet (07); enter/slide transforms not in boxes
 
 ### 05-hot-reload — done (e057d1b)
 - What exists: ui/reload.rs (Watch: mtime+size of Program.paths; Ui::files_changed, Ui::reload(now) -> Reloaded {ms, kept, files}); keeps in/out of same type, built screens, current screen, theme, callbacks; errors keep the old UI; gp_dashboard polls every 250 ms and prints {"reload":..}; fix: callbacks ran again for untaken events (Ui.dispatched); tests/reload.rs, scripts/window_reload_test.py (render.yml), examples/reload_bench.rs
@@ -38,11 +47,3 @@
 - Measured: — (switch cost not measured)
 - Decision: D-034 (theme switch is host API, no language statement; animated props snap while tokens change)
 - Open: theme chosen from .gp not possible; Gauge/List motion and focus-ring radii stay literal; snapshots checked by pixel counts only
-
-### 03c-scroll-bench — done (9c40916)
-- What exists: element `scroll` (ScrollState, Drag, Ui::wheel, Ui::scroll_offset; Layout::set_scroll/replace/content; Target.clips), Transition::Push/Pop, kit PageHeader, examples/ui/scrolling.gp, tests/scrolling.rs; examples/kit_bench.rs + kitbench.gp (render.yml)
-- Next step uses: kit files examples/ui/kit/{input,display,overlay}.gp and theme.gp tokens (themes in 04)
-- Run: `cargo run --release -p glidepane --example kit_bench -- --bench 600`
-- Measured: kit screen vs dashboard, ui_frame p99 0.27 / 0.18 ms, CPU render p99 4.2 / 0.6 ms (CI x86_64); GPU on CI software Vulkan only (results/2026-12-10-kit-bench-*.json)
-- Decision: page stack = Rust Transition::Push/Pop (no new syntax); offset placed in the layout so drawing and input agree
-- Open: no overscroll bounce; kit p99 render is the busy band over a larger area; nothing looked at (pixel counts only)
