@@ -110,3 +110,11 @@
 - Measured: — (switch cost not measured)
 - Decision: D-034 (theme switch is host API, no language statement; animated props snap while tokens change)
 - Open: theme chosen from .gp not possible; Gauge/List motion and focus-ring radii stay literal; snapshots checked by pixel counts only
+
+### 05-hot-reload — done (e057d1b)
+- What exists: ui/reload.rs (Watch: mtime+size of Program.paths; Ui::files_changed, Ui::reload(now) -> Reloaded {ms, kept, files}); keeps in/out of same type, built screens, current screen, theme, callbacks; errors keep the old UI; gp_dashboard polls every 250 ms and prints {"reload":..}; fix: callbacks ran again for untaken events (Ui.dispatched); tests/reload.rs, scripts/window_reload_test.py (render.yml), examples/reload_bench.rs
+- Next step uses: Program.paths, Loader errors (errors_json) for lint output; Ui::counts for the scene dump
+- Run: `cargo run --release -p glidepane --example reload_bench -- 200`
+- Measured: reload median/p99 dashboard 2.2/3.7 ms, gallery 3.9/7.7 ms; with full CPU render 4.2/6.9 and 7.7/13.5 ms (Xeon 2.1 GHz, results/2026-12-10-reload-x86_64.json); window test 7/7 under Xvfb
+- Decision: D-035 (std polling, no watcher crate; whole-UI rebuild)
+- Open: prop values, focus and scroll offsets reset on reload; a changed screen size changes the scene size (window not resized)

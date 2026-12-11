@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 2 — Kit and tools (Phase 1 gate passed; user chose to continue, D-029; Phase 1 table in dev/history/phase-1.md)
-**Next step:** phase-2/07-mcp-server
+**Next step:** phase-2/08-docs
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -16,13 +16,21 @@
 | [05-hot-reload](steps/phase-2/05-hot-reload.md) | done | e057d1b |
 | [06a-scene-dump](steps/phase-2/06-scene-dump-lints.md) | done | a67fbc9 |
 | [06b-lints](steps/phase-2/06-scene-dump-lints.md) | done | 02feea8 |
-| [07-mcp-server](steps/phase-2/07-mcp-server.md) | pending | |
+| [07-mcp-server](steps/phase-2/07-mcp-server.md) | done | 946f679 |
 | [08-docs](steps/phase-2/08-docs.md) | pending | |
 | [09-gate](steps/phase-2/09-gate.md) | pending | |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 07-mcp-server — done (946f679)
+- What exists: bin `glidepane` (src/main.rs: check, lint, dump, render, mcp), session.rs (Session::new(allowed), Session::tools, Session::call -> Output), mcp.rs (serve: initialize, ping, tools/list, tools/call), Ui::load_in(allowed), Ui::screen_names/get_json/values_json; serde_json; docs/mcp.md; tests/mcp.rs (agent session over the protocol, refusals, command)
+- Next step uses: docs/mcp.md, docs/ui-language-v0.md, docs/kit-v0.md, results/ for the README (08)
+- Run: `cargo run -p glidepane -- mcp --allow-dir examples/ui`
+- Measured: release binary 4.9 MB; check gallery 8.1 ms, render 27 ms, MCP session 28 ms (Xeon 2.1 GHz, results/2026-12-11-glidepane-cli-x86_64.json)
+- Decision: D-038 (serde_json for JSON input; one session per process; load .gp only; time moves only with `frame`; load settles 1000 ms)
+- Open: no window mode in the MCP server; no MCP client tested other than the test harness
 
 ### 06b-lints — done (02feea8)
 - What exists: ui/lint.rs (Ui::lint, Ui::lint_screen -> Option<Vec<Lint>>, lints_json, contrast(); rules text-fit, contrast, target-size, off-screen, unused); LBind.overlay; `dashboard --gp F --lint` (exit 1 on lints); tests/lint.rs + tests/lint/*_bad.gp / *_ok.gp
@@ -39,11 +47,3 @@
 - Measured: — (dump time not measured)
 - Decision: D-036 (06 split into 06a dump / 06b lints; hidden elements only counted; boxes are layout boxes before group transforms)
 - Open: no `glidepane` CLI yet (07); enter/slide transforms not in boxes
-
-### 05-hot-reload — done (e057d1b)
-- What exists: ui/reload.rs (Watch: mtime+size of Program.paths; Ui::files_changed, Ui::reload(now) -> Reloaded {ms, kept, files}); keeps in/out of same type, built screens, current screen, theme, callbacks; errors keep the old UI; gp_dashboard polls every 250 ms and prints {"reload":..}; fix: callbacks ran again for untaken events (Ui.dispatched); tests/reload.rs, scripts/window_reload_test.py (render.yml), examples/reload_bench.rs
-- Next step uses: Program.paths, Loader errors (errors_json) for lint output; Ui::counts for the scene dump
-- Run: `cargo run --release -p glidepane --example reload_bench -- 200`
-- Measured: reload median/p99 dashboard 2.2/3.7 ms, gallery 3.9/7.7 ms; with full CPU render 4.2/6.9 and 7.7/13.5 ms (Xeon 2.1 GHz, results/2026-12-10-reload-x86_64.json); window test 7/7 under Xvfb
-- Decision: D-035 (std polling, no watcher crate; whole-UI rebuild)
-- Open: prop values, focus and scroll offsets reset on reload; a changed screen size changes the scene size (window not resized)
