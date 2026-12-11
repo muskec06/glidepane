@@ -1,4 +1,4 @@
-# 01 — Phase 3 scope (user decision)
+# 01 — Phase 3 scope (user decision; done, D-042)
 
 **Goal:** Know which devices and stacks Phase 3 must support.
 

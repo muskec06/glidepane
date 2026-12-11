@@ -1,4 +1,4 @@
-# 08 — Phase 3 gate
+# 07 — Phase 3 gate
 
 **Goal:** Decide whether Glidepane is ready to launch (Phase 4).
 

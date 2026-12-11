@@ -3,7 +3,7 @@
 **Goal:** Ready-to-copy binaries for the boards chosen in 01.
 
 **Do**
-- Release builds for aarch64 (and armv7 if 01 needs it) in CI, with
+- Release builds for aarch64 (Pi 4/5, i.MX 8M, RK3566/3568) and x86_64 in CI, with
   size-optimised profiles (LTO, strip, panic=abort compared by measurement).
 - Measure binary size and start-up (process start to first frame, headless
   and on vkms) per target; results/ file.

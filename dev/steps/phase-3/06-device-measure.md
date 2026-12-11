@@ -4,7 +4,8 @@
 
 **Do**
 - Prepare one command that runs the dashboard and kit gallery benches on
-  the board and writes results JSON; the user runs it and pushes or pastes
+  each board the user has (Pi 4/5, i.MX 8M,
+  RK3566/3568, x86_64 PC) and writes results JSON; the user runs it and pushes or pastes
   the file.
 - Report first frame, frame time, memory, touch-to-pixel latency (if a
   camera or a test pin is available; else not measured).
