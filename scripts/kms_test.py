@@ -58,8 +58,12 @@ def png_rgba(path):
 
 
 def driver(card):
-    """The kernel driver of /dev/dri/<card> (e.g. vkms, hyperv_drm)."""
-    link = f"/sys/class/drm/{card}/device/driver"
+    """What drives /dev/dri/<card>: `vkms` (on newer kernels a faux device
+    named vkms), else the kernel driver (simple-framebuffer, hyperv_drm ...)."""
+    dev = f"/sys/class/drm/{card}/device"
+    if os.path.basename(os.path.realpath(dev)) == "vkms":
+        return "vkms"
+    link = dev + "/driver"
     return os.path.basename(os.readlink(link)) if os.path.islink(link) else "?"
 
 
