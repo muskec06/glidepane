@@ -196,3 +196,18 @@
 - Measured: CI x86_64/arm64: kit window frame p99 0.18/0.14 ms, peak RSS 23.3/21.6 MB; reload p99 4.2/3.4 ms; MCP session 17/13 ms
 - Decision: D-040 (gate counts display-only components by a state/motion test; kit docs show real-component snapshots)
 - Open: no board, touch or DRM/KMS numbers (Phase 3)
+
+### 02-drm-kms — done (df84f74)
+- What exists: kms.rs (Rotation, place, blit, grab; Linux: run(&mut Ui, &Options) -> JSON line; dumb buffers, vblank flips, damage per buffer, CRTC restore, SIGINT/SIGTERM); `glidepane run FILE [--device --mode --rotate --frames --seconds --grab]`; scripts/kms_test.py; .github/workflows/kms.yml (vkms, x86_64 + arm64)
+- Next step uses: the present loop in kms.rs (input goes where `ui.frame` is called); Ui::pointer/key
+- Run: `sudo python3 scripts/kms_test.py` (needs /dev/dri; CI loads vkms)
+- Measured: superseded — that run may have used the runner's own card, not vkms; see 03
+- Decision: D-043 (drm crate; CPU dumb buffers, no GPU path; screen keeps its .gp size, centred, software rotation)
+- Open: no scaling to the mode; not on a real board yet; GPU (GBM/EGL) only if 06 needs it
+
+### 01-scope — done
+- What exists: D-042 (boards Pi 4/5, i.MX 8M, RK3566/3568, x86_64 PC; DRM/KMS first; Yocto layer only); dev/steps/phase-3/ updated (integration step dropped, gate is 07)
+- Next step uses: crates/glidepane/examples/dashboard/window.rs present path; Ui::frame damage rects
+- Run: —
+- Measured: —
+- Decision: D-041 (continue; kit name open until Phase 4), D-042 (scope)

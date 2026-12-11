@@ -62,12 +62,13 @@ them is a file that CI loads, lints and renders.
 
 | What | Result | Data |
 | --- | --- | --- |
-| `glidepane` release binary (x86_64 Linux) | 4.9 MB | [results](results/2026-12-11-glidepane-cli-x86_64.json) |
+| `glidepane` release binary, x86_64 / aarch64 (glibc 2.31 and newer) | 5.0 / 3.9 MB | [results](results/2026-12-12-release-ci.json) |
+| Process start to first frame on a display (DRM/KMS, virtual display, CI) | 15.9 ms | [results](results/2026-12-12-release-ci.json) |
 | `check` of the kit gallery / `render` / an MCP session, process start to exit | 8.1 / 27 / 28 ms median (Xeon 2.1 GHz) | [results](results/2026-12-11-glidepane-cli-x86_64.json) |
 | Hot reload of the kit gallery | 3.9 ms median, 7.7 ms p99 | [results](results/2026-12-10-reload-x86_64.json) |
 | 10 reference animations in a window, Glidepane / Slint / Flutter (CI x86_64, Xvfb) | dropped frames 0 / 0 / 11; CPU 0.4–1.2 % / 2.3–6.5 % / 16–65 %; peak memory 19–21 / 122–129 / 232–246 MB | [results](results/2026-12-09-animations-ci.json) |
 
-Start-up time of a window app and binary size on ARM: not measured.
+Numbers on real boards: not measured.
 
 ## Licence
 

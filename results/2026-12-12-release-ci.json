@@ -1,0 +1,65 @@
+{
+ "step": "phase-3/04",
+ "source": "CI release workflow run 48784404265 (commit e250046); binaries built in rust:1-bullseye (glibc 2.31), run on debian:11-slim",
+ "note": "kms_first_frame: process start to the first mode set on vkms (examples/guide/hello.gp, fonts beside the binary); render_gallery: process start to exit",
+ "runs": {
+  "aarch64": {
+   "step": "phase-3/04",
+   "machine": "aarch64, 4 cpus",
+   "binary": "glidepane",
+   "binary_bytes": 3933792,
+   "static": false,
+   "file": "ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=e1131ad90e10c42f6b1568d9",
+   "needs": [
+    "libgcc_s.so.1",
+    "libpthread.so.0",
+    "libm.so.6",
+    "libdl.so.2",
+    "libc.so.6",
+    "/lib/ld-linux-aarch64.so.1"
+   ],
+   "version_exec": {
+    "median_ms": 1.0,
+    "max_ms": 1.1
+   },
+   "render_gallery": {
+    "median_ms": 22.7,
+    "max_ms": 23.1
+   },
+   "kms_first_frame": {
+    "median_ms": 15.9,
+    "max_ms": 16.0
+   },
+   "kms_device": "/dev/dri/card0"
+  },
+  "x86_64": {
+   "step": "phase-3/04",
+   "machine": "x86_64, 4 cpus",
+   "binary": "glidepane",
+   "binary_bytes": 5010312,
+   "static": false,
+   "file": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=9171589",
+   "needs": [
+    "libgcc_s.so.1",
+    "libpthread.so.0",
+    "libm.so.6",
+    "libdl.so.2",
+    "libc.so.6",
+    "/lib64/ld-linux-x86-64.so.2"
+   ],
+   "version_exec": {
+    "median_ms": 0.6,
+    "max_ms": 0.9
+   },
+   "render_gallery": {
+    "median_ms": 18.3,
+    "max_ms": 20.1
+   },
+   "kms_first_frame": {
+    "median_ms": 15.9,
+    "max_ms": 16.0
+   },
+   "kms_device": "/dev/dri/card1"
+  }
+ }
+}
