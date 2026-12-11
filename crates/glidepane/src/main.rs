@@ -8,6 +8,7 @@
 //!   glidepane mcp [--allow-dir DIR]...                          MCP server on stdio
 //!   glidepane run FILE [--screen S] [--theme T] [--device DEV] [--mode WxH]
 //!                 [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT]
+//!                 [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]
 //!                                                               on a display, DRM/KMS (Linux)
 //!
 //! Results are JSON on stdout, logs on stderr. Exit code 1: load errors or
@@ -22,7 +23,8 @@ const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme
        glidepane render FILE --png OUT [--screen S] [--theme T] [--at MS]
        glidepane mcp [--allow-dir DIR]...   (default: the current folder)
        glidepane run FILE [--screen S] [--theme T] [--device /dev/dri/cardN] [--mode WxH]
-                     [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT.png]";
+                     [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT.png]
+                     [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -141,6 +143,10 @@ fn run_display(args: &[String]) -> Result<ExitCode, String> {
         frames: num("--frames")?.map(|n| n as u64),
         seconds: num("--seconds")?,
         grab: val(args, "--grab").map(PathBuf::from),
+        input: args.iter().zip(args.iter().skip(1)).filter(|(f, _)| *f == "--input").map(|(_, d)| d.into()).collect(),
+        no_input: args.iter().any(|a| a == "--no-input"),
+        touch_rotation: Rotation::from_degrees(num("--touch-rotate")?.unwrap_or(0.0) as u32)
+            .ok_or("--touch-rotate: 0, 90, 180 or 270")?,
     };
     let path = Path::new(file);
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));

@@ -1,10 +1,10 @@
-# phase-3/02: `glidepane run` on DRM/KMS, on the kernel's virtual display
+# phase-3/02, 03: `glidepane run` on DRM/KMS with touch and keys, on the kernel's virtual display
 # (vkms). Results go to the `kms-*` artifact.
 name: kms
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", ".github/workflows/kms.yml"]
+    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", ".github/workflows/kms.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q fonts-inter "linux-modules-extra-$(uname -r)" || sudo apt-get install -y -q fonts-inter
           sudo modprobe vkms
+          sudo modprobe uinput || true
           ls -l /dev/dri
       - name: Rust toolchain
         run: rustup update stable --no-self-update && rustup default stable
@@ -39,6 +40,8 @@ jobs:
         run: |
           mkdir -p out
           sudo python3 scripts/kms_test.py --out out/kms.json
+      - name: Touch and keys through uinput (phase-3/03)
+        run: sudo python3 scripts/touch_test.py --out out/touch.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -113,6 +113,13 @@ pub struct Options {
     pub seconds: Option<f64>,
     /// Write what the display shows at the end (the screen area) as PNG.
     pub grab: Option<std::path::PathBuf>,
+    /// Input devices; empty: every touch screen and keyboard found
+    /// (phase-3/03).
+    pub input: Vec<std::path::PathBuf>,
+    /// Read no input devices.
+    pub no_input: bool,
+    /// How the touch panel is turned against the display, clockwise.
+    pub touch_rotation: Rotation,
 }
 
 #[cfg(target_os = "linux")]
@@ -259,7 +266,20 @@ mod device {
             libc::signal(libc::SIGTERM, on_signal as *const () as libc::sighandler_t);
         }
 
-        let result = present_loop(&card, &out, &mut frames, ui, opts, at);
+        let inputs =
+            if opts.no_input { crate::input::Devices::none() } else { crate::input::Devices::open(&opts.input) };
+        for (p, kind) in inputs.list() {
+            eprintln!("glidepane run: input {p} ({kind})");
+        }
+        let map = crate::input::Mapping {
+            panel: opts.touch_rotation,
+            display: (dw, dh),
+            at,
+            rotation: opts.rotation,
+            screen: (sw, sh),
+        };
+        let mut input = Input { devs: inputs, map, actions: 0 };
+        let result = present_loop(&card, &out, &mut frames, ui, opts, at, &mut input);
 
         // give the display back as it was
         if let Some(c) = saved {
@@ -282,7 +302,7 @@ mod device {
             g?;
         }
         Ok(format!(
-            "{{\"mode\":\"kms\",\"device\":\"{}\",\"connector\":\"{:?}\",\"display\":[{dw},{dh}],\"refresh_hz\":{},\"screen\":[{sw},{sh}],\"rotation\":{},\"frames\":{},\"render\":{},\"copy\":{},\"interval\":{},\"first_frame_ms\":{:.1}}}",
+            "{{\"mode\":\"kms\",\"device\":\"{}\",\"connector\":\"{:?}\",\"display\":[{dw},{dh}],\"refresh_hz\":{},\"screen\":[{sw},{sh}],\"rotation\":{},\"frames\":{},\"render\":{},\"copy\":{},\"interval\":{},\"first_frame_ms\":{:.1},\"input_actions\":{},\"values\":{}}}",
             path.display(),
             out.con.interface(),
             out.mode.vrefresh(),
@@ -296,8 +316,38 @@ mod device {
             stats(r.render),
             stats(r.copy),
             stats(r.interval),
-            r.first_frame_ms
+            r.first_frame_ms,
+            input.actions,
+            ui.values_json()
         ))
+    }
+
+    /// Input devices and where their touches land on the screen.
+    struct Input {
+        devs: crate::input::Devices,
+        map: crate::input::Mapping,
+        actions: u64,
+    }
+
+    impl Input {
+        /// Hands waiting input to `ui`; prints the events the screen emits.
+        fn apply(&mut self, ui: &mut Ui) {
+            use crate::input::Action;
+            for a in self.devs.poll() {
+                self.actions += 1;
+                match a {
+                    Action::Pointer { x, y, down } => {
+                        let (x, y) = self.map.to_screen(x, y);
+                        ui.pointer(x, y, down);
+                    }
+                    Action::Leave => ui.pointer(-1e6, -1e6, false),
+                    Action::Key(k) => ui.key(&k),
+                }
+            }
+            for e in ui.take_events() {
+                println!("{{\"event\":\"{e}\"}}");
+            }
+        }
     }
 
     struct Ran {
@@ -316,6 +366,7 @@ mod device {
         ui: &mut Ui,
         opts: &Options,
         at: (u32, u32),
+        input: &mut Input,
     ) -> Result<Ran, String> {
         let start = Instant::now();
         let mut cpu = CpuRenderer::new(Fonts::inter()?, 0);
@@ -340,6 +391,7 @@ mod device {
             if damage.is_empty() {
                 // nothing moved: wait a frame and look again
                 std::thread::sleep(std::time::Duration::from_millis(16));
+                input.apply(ui);
                 let now = start.elapsed().as_secs_f64() * 1e3;
                 damage = ui.frame(now);
                 last_flip = None; // an idle gap is not a frame interval
@@ -395,6 +447,7 @@ mod device {
             ran.frames += 1;
             ran.front = back;
             back = 1 - back;
+            input.apply(ui);
             damage = ui.frame(start.elapsed().as_secs_f64() * 1e3);
         }
     }
