@@ -26,10 +26,13 @@ sudo glidepane run examples/guide/hello.gp
 draws the screen straight to the display through DRM/KMS (Linux): two
 buffers flipped on vblank, only damaged regions redrawn. Options: `--device
 /dev/dri/cardN`, `--mode WxH` (default: the display's preferred mode),
-`--rotate 0|90|180|270`, `--theme`, `--screen`; Ctrl-C stops it and gives
-the display back. It needs the DRM master (root, or no compositor running).
-Touch screens and keyboards under `/dev/input` are found and read directly
-(the first finger is the pointer; nothing stays hovered after a lift);
+`--rotate 0|90|180|270`, `--theme`, `--screen`; Ctrl-C (also on the
+grabbed keyboard), SIGTERM or SIGHUP stops it and gives the display back. It
+needs the DRM master (root, or no compositor running). It draws in XRGB8888,
+or XBGR8888 or RGB565 when the display offers only those.
+Touch screens (devices marked as direct input, not touchpads) and keyboards
+under `/dev/input` are found and read directly (the first finger is the
+pointer; nothing stays hovered after a lift; an unplugged device is dropped);
 `--input /dev/input/eventN` names them, `--touch-rotate` turns a panel
 mounted differently from the display, `--no-input` reads none. Events the
 screen emits print as `{"event":"name"}` lines. Measured on the kernel's

@@ -1,5 +1,6 @@
 //! Direct DRM/KMS output (phase-3/02): a `.gp` screen on a display without a
-//! compositor. Two dumb buffers (XRGB8888) are flipped on vblank; the CPU
+//! compositor. Two dumb buffers (XRGB8888, else XBGR8888 or RGB565, whichever
+//! the display offers) are flipped on vblank; the CPU
 //! renderer keeps a full pixmap and only the damaged regions are drawn and
 //! copied. The screen keeps its size from the `.gp` file and is centred in
 //! the display mode, turned by 0, 90, 180 or 270 degrees.
@@ -57,42 +58,88 @@ pub fn place(w: u32, h: u32, rot: Rotation, dw: u32, dh: u32) -> Option<(u32, u3
     (tw <= dw && th <= dh).then(|| ((dw - tw) / 2, (dh - th) / 2))
 }
 
-/// Copies `rect` of `src` (RGBA) into an XRGB8888 buffer (little endian:
-/// B, G, R, X) with `pitch` bytes per row, turned by `rot` and placed at `at`.
-pub fn blit(src: &Pixmap, rect: IRect, dst: &mut [u8], pitch: usize, rot: Rotation, at: (u32, u32)) {
+/// Pixel format of the display buffers: what the display's planes offer,
+/// in this order of preference (BeagleBone-class LCD controllers may lack
+/// XRGB8888).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    /// Little endian B, G, R, X.
+    Xrgb8888,
+    /// Little endian R, G, B, X.
+    Xbgr8888,
+    /// 16 bits: 5 red, 6 green, 5 blue, little endian.
+    Rgb565,
+}
+
+impl Format {
+    pub fn bytes(self) -> usize {
+        if self == Format::Rgb565 { 2 } else { 4 }
+    }
+
+    #[inline]
+    fn put(self, p: &[u8], d: &mut [u8]) {
+        match self {
+            Format::Xrgb8888 => d.copy_from_slice(&[p[2], p[1], p[0], 0xff]),
+            Format::Xbgr8888 => d.copy_from_slice(&[p[0], p[1], p[2], 0xff]),
+            Format::Rgb565 => {
+                let v = ((p[0] as u16 >> 3) << 11) | ((p[1] as u16 >> 2) << 5) | (p[2] as u16 >> 3);
+                d.copy_from_slice(&v.to_le_bytes());
+            }
+        }
+    }
+
+    /// RGBA of a buffer pixel (565 widened by repeating the high bits).
+    fn get(self, d: &[u8]) -> [u8; 4] {
+        match self {
+            Format::Xrgb8888 => [d[2], d[1], d[0], 0xff],
+            Format::Xbgr8888 => [d[0], d[1], d[2], 0xff],
+            Format::Rgb565 => {
+                let v = u16::from_le_bytes([d[0], d[1]]);
+                let (r, g, b) = ((v >> 11) as u8, ((v >> 5) & 0x3f) as u8, (v & 0x1f) as u8);
+                [(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2), 0xff]
+            }
+        }
+    }
+}
+
+/// Copies `rect` of `src` (RGBA) into a display buffer of format `fmt` with
+/// `pitch` bytes per row, turned by `rot` and placed at `at`.
+pub fn blit(src: &Pixmap, rect: IRect, dst: &mut [u8], pitch: usize, rot: Rotation, at: (u32, u32), fmt: Format) {
     let (w, h) = (src.width, src.height);
+    let bp = fmt.bytes();
     let x1 = (rect.x + rect.w).min(w);
     let y1 = (rect.y + rect.h).min(h);
     for y in rect.y.min(h)..y1 {
         let row = (y * w) as usize * 4;
         if rot == Rotation::R0 {
             // the common case: one run per row
-            let o = (at.1 + y) as usize * pitch + (at.0 + rect.x) as usize * 4;
+            let o = (at.1 + y) as usize * pitch + (at.0 + rect.x) as usize * bp;
             let s = &src.data[row + rect.x as usize * 4..row + x1 as usize * 4];
-            for (d, p) in dst[o..o + s.len()].chunks_exact_mut(4).zip(s.chunks_exact(4)) {
-                d.copy_from_slice(&[p[2], p[1], p[0], 0xff]);
+            for (d, p) in dst[o..o + s.len() / 4 * bp].chunks_exact_mut(bp).zip(s.chunks_exact(4)) {
+                fmt.put(p, d);
             }
             continue;
         }
         for x in rect.x.min(w)..x1 {
             let p = &src.data[row + x as usize * 4..row + x as usize * 4 + 4];
             let (tx, ty) = rot.map(x, y, w, h);
-            let o = (at.1 + ty) as usize * pitch + (at.0 + tx) as usize * 4;
-            dst[o..o + 4].copy_from_slice(&[p[2], p[1], p[0], 0xff]);
+            let o = (at.1 + ty) as usize * pitch + (at.0 + tx) as usize * bp;
+            fmt.put(p, &mut dst[o..o + bp]);
         }
     }
 }
 
-/// Reads the screen back from an XRGB8888 buffer (the inverse of `blit` over
-/// the whole screen): what the display shows, as RGBA.
-pub fn grab(dst: &[u8], pitch: usize, w: u32, h: u32, rot: Rotation, at: (u32, u32)) -> Pixmap {
+/// Reads the screen back out of a display buffer (the inverse of [`blit`]),
+/// for tests and `--grab`.
+pub fn grab(dst: &[u8], pitch: usize, w: u32, h: u32, rot: Rotation, at: (u32, u32), fmt: Format) -> Pixmap {
+    let bp = fmt.bytes();
     let mut pm = Pixmap::new(w, h);
     for y in 0..h {
         for x in 0..w {
             let (tx, ty) = rot.map(x, y, w, h);
-            let o = (at.1 + ty) as usize * pitch + (at.0 + tx) as usize * 4;
+            let o = (at.1 + ty) as usize * pitch + (at.0 + tx) as usize * bp;
             let i = (y * w + x) as usize * 4;
-            pm.data[i..i + 4].copy_from_slice(&[dst[o + 2], dst[o + 1], dst[o], 0xff]);
+            pm.data[i..i + 4].copy_from_slice(&fmt.get(&dst[o..o + bp]));
         }
     }
     pm
@@ -129,11 +176,12 @@ pub use device::run;
 mod device {
     use super::*;
     use crate::ui::Ui;
+    use drm::ClientCapability;
     use drm::Device as _;
-    use drm::buffer::{Buffer, DrmFourcc};
+    use drm::buffer::{Buffer, DrmFourcc, DrmModifier, PlanarBuffer};
     use drm::control::{
-        Device as ControlDevice, Event, Mode, ModeTypeFlags, PageFlipFlags, connector, crtc, dumbbuffer::DumbBuffer,
-        framebuffer,
+        Device as ControlDevice, Event, FbCmd2Flags, Mode, ModeTypeFlags, PageFlipFlags, connector, crtc,
+        dumbbuffer::DumbBuffer, framebuffer,
     };
     use glidepane_render::{CpuRenderer, Fonts, Renderer};
     use std::os::fd::{AsFd, BorrowedFd};
@@ -155,6 +203,112 @@ mod device {
         STOP.store(true, Ordering::SeqCst);
     }
 
+    /// SIGINT, SIGTERM, SIGHUP and SIGQUIT stop the loop (which then gives the
+    /// display back). No SA_RESTART: a blocking call returns EINTR.
+    fn catch_signals() {
+        unsafe {
+            let mut sa: libc::sigaction = std::mem::zeroed();
+            sa.sa_sigaction = on_signal as *const () as libc::sighandler_t;
+            libc::sigemptyset(&mut sa.sa_mask);
+            for s in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGQUIT] {
+                libc::sigaction(s, &sa, std::ptr::null_mut());
+            }
+        }
+    }
+
+    /// A line on stdout for whoever started us; a closed pipe is not an error
+    /// (`println!` would panic and skip giving the display back).
+    fn say(line: &str) {
+        use std::io::Write;
+        let mut out = std::io::stdout().lock();
+        let _ = writeln!(out, "{line}").and_then(|_| out.flush());
+    }
+
+    /// A dumb buffer as a framebuffer source with an explicit format.
+    struct Planar<'a>(&'a DumbBuffer);
+    impl PlanarBuffer for Planar<'_> {
+        fn size(&self) -> (u32, u32) {
+            self.0.size()
+        }
+        fn format(&self) -> DrmFourcc {
+            self.0.format()
+        }
+        fn modifier(&self) -> Option<DrmModifier> {
+            None
+        }
+        fn pitches(&self) -> [u32; 4] {
+            [self.0.pitch(), 0, 0, 0]
+        }
+        fn handles(&self) -> [Option<drm::buffer::Handle>; 4] {
+            [Some(self.0.handle()), None, None, None]
+        }
+        fn offsets(&self) -> [u32; 4] {
+            [0; 4]
+        }
+    }
+
+    /// The format to draw in: the first of XRGB8888, XBGR8888, RGB565 that a
+    /// plane of `crtc` offers (XRGB8888 when the driver does not tell).
+    fn pick_format(card: &Card, crtc: crtc::Handle) -> Result<Format, String> {
+        let _ = card.set_client_capability(ClientCapability::UniversalPlanes, true);
+        let (Ok(res), Ok(planes)) = (card.resource_handles(), card.plane_handles()) else {
+            return Ok(Format::Xrgb8888);
+        };
+        let mut offered: Vec<u32> = vec![];
+        for p in planes {
+            let Ok(info) = card.get_plane(p) else { continue };
+            if res.filter_crtcs(info.possible_crtcs()).contains(&crtc) {
+                offered.extend_from_slice(info.formats());
+            }
+        }
+        if offered.is_empty() {
+            return Ok(Format::Xrgb8888);
+        }
+        for (fmt, cc) in [
+            (Format::Xrgb8888, DrmFourcc::Xrgb8888),
+            (Format::Xbgr8888, DrmFourcc::Xbgr8888),
+            (Format::Rgb565, DrmFourcc::Rgb565),
+        ] {
+            if offered.contains(&(cc as u32)) {
+                return Ok(fmt);
+            }
+        }
+        let names: Vec<String> = offered
+            .iter()
+            .map(|f| DrmFourcc::try_from(*f).map(|c| format!("{c:?}")).unwrap_or(format!("{f:#x}")))
+            .collect();
+        Err(format!("the display offers none of XRGB8888, XBGR8888, RGB565 (it has: {})", names.join(" ")))
+    }
+
+    fn fourcc(f: Format) -> DrmFourcc {
+        match f {
+            Format::Xrgb8888 => DrmFourcc::Xrgb8888,
+            Format::Xbgr8888 => DrmFourcc::Xbgr8888,
+            Format::Rgb565 => DrmFourcc::Rgb565,
+        }
+    }
+
+    /// Gives the CRTC back as it was when dropped, also on an error or a
+    /// panic in the loop (a CRTC that was off is turned off).
+    struct Restore<'a> {
+        card: &'a Card,
+        crtc: crtc::Handle,
+        con: connector::Handle,
+        saved: Option<crtc::Info>,
+    }
+    impl Drop for Restore<'_> {
+        fn drop(&mut self) {
+            match self.saved.as_ref().filter(|c| c.mode().is_some() && c.framebuffer().is_some()) {
+                Some(c) => {
+                    let _ = self.card.set_crtc(self.crtc, c.framebuffer(), c.position(), &[self.con], c.mode());
+                }
+                None => {
+                    let _ = self.card.set_crtc(self.crtc, None, (0, 0), &[], None);
+                }
+            }
+        }
+    }
+
     /// A connected connector, its mode and a CRTC that can drive it.
     struct Output {
         con: connector::Info,
@@ -173,13 +327,21 @@ mod device {
 
     fn find_output(card: &Card, want: Option<(u32, u32)>) -> Result<Output, String> {
         let res = card.resource_handles().map_err(|e| format!("not a KMS device: {e}"))?;
+        let mut missing = vec![];
         for &h in res.connectors() {
             let Ok(con) = card.get_connector(h, true) else { continue };
             if con.state() != connector::State::Connected || con.modes().is_empty() {
                 continue;
             }
             let mode = match want {
-                Some((w, h)) => con.modes().iter().find(|m| m.size() == (w as u16, h as u16)).copied(),
+                // of the modes of that size, the preferred one, else the
+                // highest refresh rate
+                Some((w, h)) => con
+                    .modes()
+                    .iter()
+                    .filter(|m| (m.size().0 as u32, m.size().1 as u32) == (w, h))
+                    .max_by_key(|m| (m.mode_type().contains(ModeTypeFlags::PREFERRED), m.vrefresh()))
+                    .copied(),
                 None => con
                     .modes()
                     .iter()
@@ -188,26 +350,29 @@ mod device {
                     .copied(),
             };
             let Some(mode) = mode else {
-                let have: Vec<String> = con.modes().iter().map(|m| format!("{}x{}", m.size().0, m.size().1)).collect();
-                return Err(format!(
-                    "no mode {:?} on {:?}; modes: {}",
-                    want.unwrap_or_default(),
-                    con.interface(),
-                    have.join(" ")
-                ));
+                let mut have: Vec<String> =
+                    con.modes().iter().map(|m| format!("{}x{}", m.size().0, m.size().1)).collect();
+                have.dedup();
+                missing.push(format!("{:?}: {}", con.interface(), have.join(" ")));
+                continue;
             };
-            // the CRTC of the current encoder, else any the encoders allow
+            // the CRTC of the current encoder, else one the encoders allow,
+            // preferring one that drives nothing (not another display)
             let current = con.current_encoder().and_then(|e| card.get_encoder(e).ok()).and_then(|e| e.crtc());
-            let crtc = current.or_else(|| {
-                con.encoders()
-                    .iter()
-                    .filter_map(|&e| card.get_encoder(e).ok())
-                    .flat_map(|e| res.filter_crtcs(e.possible_crtcs()))
-                    .next()
-            });
+            let possible: Vec<crtc::Handle> = con
+                .encoders()
+                .iter()
+                .filter_map(|&e| card.get_encoder(e).ok())
+                .flat_map(|e| res.filter_crtcs(e.possible_crtcs()))
+                .collect();
+            let free = possible.iter().copied().find(|&c| card.get_crtc(c).is_ok_and(|i| i.mode().is_none()));
+            let crtc = current.or(free).or(possible.first().copied());
             if let Some(crtc) = crtc {
                 return Ok(Output { con, mode, crtc });
             }
+        }
+        if let (Some((w, h)), false) = (want, missing.is_empty()) {
+            return Err(format!("no mode {w}x{h} on a connected display; modes: {}", missing.join("; ")));
         }
         Err("no connected display".into())
     }
@@ -251,20 +416,21 @@ mod device {
             format!("the screen ({sw}x{sh}, turned {:?}) does not fit the mode {dw}x{dh}", opts.rotation)
         })?;
         let saved = card.get_crtc(out.crtc).ok();
+        let fmt = pick_format(&card, out.crtc)?;
 
         let mut frames = Vec::new();
         for _ in 0..2 {
-            let mut db =
-                card.create_dumb_buffer((dw, dh), DrmFourcc::Xrgb8888, 32).map_err(|e| format!("dumb buffer: {e}"))?;
+            let mut db = card
+                .create_dumb_buffer((dw, dh), fourcc(fmt), fmt.bytes() as u32 * 8)
+                .map_err(|e| format!("dumb buffer ({fmt:?}): {e}"))?;
             card.map_dumb_buffer(&mut db).map_err(|e| e.to_string())?.fill(0);
-            let fb = card.add_framebuffer(&db, 24, 32).map_err(|e| format!("framebuffer: {e}"))?;
+            let fb = card
+                .add_planar_framebuffer(&Planar(&db), FbCmd2Flags::empty())
+                .map_err(|e| format!("framebuffer ({fmt:?}): {e}"))?;
             frames.push(Frame { db, fb });
         }
 
-        unsafe {
-            libc::signal(libc::SIGINT, on_signal as *const () as libc::sighandler_t);
-            libc::signal(libc::SIGTERM, on_signal as *const () as libc::sighandler_t);
-        }
+        catch_signals();
 
         let inputs =
             if opts.no_input { crate::input::Devices::none() } else { crate::input::Devices::open(&opts.input) };
@@ -279,17 +445,15 @@ mod device {
             screen: (sw, sh),
         };
         let mut input = Input { devs: inputs, map, actions: 0 };
-        let result = present_loop(&card, &out, &mut frames, ui, opts, at, &mut input);
-
+        let restore = Restore { card: &card, crtc: out.crtc, con: out.con.handle(), saved };
+        let result = present_loop(&card, &out, &mut frames, ui, opts, at, fmt, &mut input);
         // give the display back as it was
-        if let Some(c) = saved {
-            let _ = card.set_crtc(out.crtc, c.framebuffer(), c.position(), &[out.con.handle()], c.mode());
-        }
+        drop(restore);
         let grab = opts.grab.as_ref().map(|p| -> Result<(), String> {
             let f = &mut frames[result.as_ref().map(|r| r.front).unwrap_or(0)];
             let pitch = f.db.pitch() as usize;
             let map = card.map_dumb_buffer(&mut f.db).map_err(|e| e.to_string())?;
-            let pm = grab(&map, pitch, sw, sh, opts.rotation, at);
+            let pm = grab(&map, pitch, sw, sh, opts.rotation, at, fmt);
             std::fs::write(p, pm.encode_png().map_err(|e| e.to_string())?).map_err(|e| e.to_string())
         });
         for f in frames {
@@ -302,7 +466,7 @@ mod device {
             g?;
         }
         Ok(format!(
-            "{{\"mode\":\"kms\",\"device\":\"{}\",\"connector\":\"{:?}\",\"display\":[{dw},{dh}],\"refresh_hz\":{},\"screen\":[{sw},{sh}],\"rotation\":{},\"frames\":{},\"render\":{},\"copy\":{},\"interval\":{},\"first_frame_ms\":{:.1},\"input_actions\":{},\"values\":{}}}",
+            "{{\"mode\":\"kms\",\"device\":\"{}\",\"connector\":\"{:?}\",\"display\":[{dw},{dh}],\"refresh_hz\":{},\"format\":\"{fmt:?}\",\"screen\":[{sw},{sh}],\"rotation\":{},\"frames\":{},\"render\":{},\"copy\":{},\"interval\":{},\"first_frame_ms\":{:.1},\"input_actions\":{},\"values\":{}}}",
             path.display(),
             out.con.interface(),
             out.mode.vrefresh(),
@@ -341,11 +505,14 @@ mod device {
                         ui.pointer(x, y, down);
                     }
                     Action::Leave => ui.pointer(-1e6, -1e6, false),
+                    // the keyboard is grabbed, so the console never sees
+                    // Ctrl+C: it stops Glidepane here
+                    Action::Key(k) if k == "Ctrl+c" => STOP.store(true, Ordering::SeqCst),
                     Action::Key(k) => ui.key(&k),
                 }
             }
             for e in ui.take_events() {
-                println!("{{\"event\":\"{e}\"}}");
+                say(&format!("{{\"event\":\"{e}\"}}"));
             }
         }
     }
@@ -359,6 +526,19 @@ mod device {
         first_frame_ms: f64,
     }
 
+    /// Waits until one of `fds` can be read, a signal arrives or `ms` pass.
+    /// True when an fd is ready.
+    fn wait(fds: &[i32], ms: i32) -> bool {
+        let mut p: Vec<libc::pollfd> =
+            fds.iter().map(|&fd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 }).collect();
+        if p.is_empty() {
+            std::thread::sleep(std::time::Duration::from_millis(ms as u64));
+            return false;
+        }
+        unsafe { libc::poll(p.as_mut_ptr(), p.len() as _, ms) > 0 }
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn present_loop(
         card: &Card,
         out: &Output,
@@ -366,8 +546,14 @@ mod device {
         ui: &mut Ui,
         opts: &Options,
         at: (u32, u32),
+        fmt: Format,
         input: &mut Input,
     ) -> Result<Ran, String> {
+        use std::os::fd::AsRawFd;
+        let drm_fd = card.0.as_raw_fd();
+        // false once the driver refused a page flip: then each frame is a
+        // mode set, paced by a frame-long wait
+        let mut flips = true;
         let start = Instant::now();
         let mut cpu = CpuRenderer::new(Fonts::inter()?, 0);
         let (sw, sh) = (ui.scene().width, ui.scene().height);
@@ -389,8 +575,8 @@ mod device {
                 return Ok(ran);
             }
             if damage.is_empty() {
-                // nothing moved: wait a frame and look again
-                std::thread::sleep(std::time::Duration::from_millis(16));
+                // nothing moved: wait up to a frame (input wakes us sooner)
+                wait(&input.devs.fds(), 16);
                 input.apply(ui);
                 let now = start.elapsed().as_secs_f64() * 1e3;
                 damage = ui.frame(now);
@@ -407,7 +593,7 @@ mod device {
             {
                 let mut map = card.map_dumb_buffer(&mut f.db).map_err(|e| e.to_string())?;
                 for r in owed[back].drain(..) {
-                    blit(&pm, r, &mut map, pitch, opts.rotation, at);
+                    blit(&pm, r, &mut map, pitch, opts.rotation, at, fmt);
                 }
             }
             let t2 = Instant::now();
@@ -417,27 +603,48 @@ mod device {
                 modeset = false;
                 ran.first_frame_ms = start.elapsed().as_secs_f64() * 1e3;
                 // a line for whoever started us (start-up measurement, phase-3/04)
-                println!("{{\"first_frame\":true}}");
-            } else {
-                card.page_flip(out.crtc, f.fb, PageFlipFlags::EVENT, None).map_err(|e| format!("page flip: {e}"))?;
-                // wait for the flip (vblank); a signal ends the wait early
-                'wait: loop {
-                    match card.receive_events() {
-                        Ok(events) => {
-                            for e in events {
-                                if let Event::PageFlip(_) = e {
-                                    break 'wait;
+                say("{\"first_frame\":true}");
+            } else if flips {
+                if let Err(e) = card.page_flip(out.crtc, f.fb, PageFlipFlags::EVENT, None) {
+                    if !matches!(e.raw_os_error(), Some(libc::EINVAL | libc::EOPNOTSUPP)) {
+                        return Err(format!("page flip: {e}"));
+                    }
+                    eprintln!("glidepane run: page flip not supported ({e}); setting the mode each frame");
+                    flips = false;
+                    card.set_crtc(out.crtc, Some(f.fb), (0, 0), &[out.con.handle()], Some(out.mode))
+                        .map_err(|e| format!("mode set: {e}"))?;
+                } else {
+                    // wait for the flip (vblank); a signal ends the wait, and
+                    // a flip that never comes (display unplugged) after 1 s
+                    let asked = Instant::now();
+                    'wait: loop {
+                        if STOP.load(Ordering::SeqCst) {
+                            break 'wait;
+                        }
+                        if asked.elapsed().as_millis() > 1000 {
+                            eprintln!("glidepane run: no vblank for 1 s (display gone?); going on");
+                            break 'wait;
+                        }
+                        if !wait(&[drm_fd], 100) {
+                            continue;
+                        }
+                        match card.receive_events() {
+                            Ok(events) => {
+                                for e in events {
+                                    if let Event::PageFlip(_) = e {
+                                        break 'wait;
+                                    }
                                 }
                             }
+                            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                            Err(e) => return Err(format!("drm events: {e}")),
                         }
-                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {
-                            if STOP.load(Ordering::SeqCst) {
-                                break 'wait;
-                            }
-                        }
-                        Err(e) => return Err(format!("drm events: {e}")),
                     }
                 }
+            } else {
+                card.set_crtc(out.crtc, Some(f.fb), (0, 0), &[out.con.handle()], Some(out.mode))
+                    .map_err(|e| format!("mode set: {e}"))?;
+                std::thread::sleep(std::time::Duration::from_millis(16));
             }
             let now = Instant::now();
             if let Some(l) = last_flip {
@@ -488,8 +695,8 @@ mod tests {
             let at = place(3, 2, rot, 8, 6).unwrap();
             let pitch = 8 * 4 + 8; // rows may be padded
             let mut buf = vec![0u8; pitch * 6];
-            blit(&src, IRect { x: 0, y: 0, w: 3, h: 2 }, &mut buf, pitch, rot, at);
-            let back = grab(&buf, pitch, 3, 2, rot, at);
+            blit(&src, IRect { x: 0, y: 0, w: 3, h: 2 }, &mut buf, pitch, rot, at, Format::Xrgb8888);
+            let back = grab(&buf, pitch, 3, 2, rot, at, Format::Xrgb8888);
             assert_eq!(back.data, src.data, "{d} degrees");
             // pixels outside the turned screen stay untouched
             let (tw, th) = rot.turned(3, 2);
@@ -503,7 +710,7 @@ mod tests {
         let src = screen();
         let pitch = 2 * 4;
         let mut buf = vec![0u8; pitch * 3];
-        blit(&src, IRect { x: 0, y: 0, w: 3, h: 2 }, &mut buf, pitch, Rotation::R90, (0, 0));
+        blit(&src, IRect { x: 0, y: 0, w: 3, h: 2 }, &mut buf, pitch, Rotation::R90, (0, 0), Format::Xrgb8888);
         // the screen's top-left pixel (0, 0) is at the top right after 90 degrees
         assert_eq!(&buf[4..8], &[7, 1, 1, 0xff]);
         // its bottom-left (0, 1) is at the top left
@@ -515,7 +722,7 @@ mod tests {
         let src = screen();
         let pitch = 3 * 4;
         let mut buf = vec![0u8; pitch * 2];
-        blit(&src, IRect { x: 1, y: 1, w: 1, h: 1 }, &mut buf, pitch, Rotation::R0, (0, 0));
+        blit(&src, IRect { x: 1, y: 1, w: 1, h: 1 }, &mut buf, pitch, Rotation::R0, (0, 0), Format::Xrgb8888);
         assert_eq!(buf.chunks_exact(4).filter(|p| p[3] == 0xff).count(), 1);
         assert_eq!(&buf[(3 + 1) * 4..(3 + 1) * 4 + 4], &[7, 11, 11, 0xff]);
     }
@@ -525,5 +732,24 @@ mod tests {
         assert_eq!(place(800, 480, Rotation::R0, 1024, 768), Some((112, 144)));
         assert_eq!(place(800, 480, Rotation::R90, 1024, 768), None);
         assert_eq!(place(480, 800, Rotation::R90, 1024, 768), Some((112, 144)));
+    }
+
+    #[test]
+    fn other_formats_round_trip() {
+        let src = screen();
+        for (fmt, bp) in [(Format::Xbgr8888, 4), (Format::Rgb565, 2)] {
+            let pitch = 3 * bp + 2;
+            let mut buf = vec![0u8; pitch * 2];
+            blit(&src, IRect { x: 0, y: 0, w: 3, h: 2 }, &mut buf, pitch, Rotation::R0, (0, 0), fmt);
+            let back = grab(&buf, pitch, 3, 2, Rotation::R0, (0, 0), fmt);
+            for (a, b) in back.data.iter().zip(&src.data) {
+                // 565 keeps 5 or 6 bits per channel
+                assert!((*a as i32 - *b as i32).abs() <= 8, "{fmt:?}: {a} vs {b}");
+            }
+        }
+        // XBGR8888 is R, G, B, X in memory
+        let mut buf = vec![0u8; 12];
+        blit(&src, IRect { x: 0, y: 0, w: 1, h: 1 }, &mut buf, 12, Rotation::R0, (0, 0), Format::Xbgr8888);
+        assert_eq!(&buf[0..4], &[1, 1, 7, 0xff]);
     }
 }

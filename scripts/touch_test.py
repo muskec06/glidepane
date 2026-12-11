@@ -162,6 +162,18 @@ def main():
         check("a drag on a turned screen moves the slider, nothing else changes",
               v.get("feed", 0) > 0.85 and v.get("pump") is True and v.get("log") is False,
               f"feed {v.get('feed')}, pump {v.get('pump')}, log {v.get('log')}")
+
+        # 3. Ctrl+C on the grabbed keyboard stops it well before --seconds 6,
+        # with the usual final line (the display was given back)
+        p = start(bin_, "examples/guide/hello.gp", inputs)
+        time.sleep(2.0)
+        t0 = time.monotonic()
+        keys.emit((EV_KEY, 29, 1))  # left Ctrl down
+        key(keys, 46)  # c
+        keys.emit((EV_KEY, 29, 0))
+        line, _, err = finish(p)
+        took = time.monotonic() - t0
+        check("Ctrl+C on the grabbed keyboard stops it", took < 2.0, f"stopped {took:.2f} s after the key")
     except Exception as e:  # report and fail, never hang the job
         check("touch test ran", False, str(e)[-500:])
     finally:
