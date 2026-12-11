@@ -2,6 +2,8 @@
 //! bench/slint-dash:
 //!   dashboard [--gpu]                      window (see window.rs)
 //!   dashboard --png out.png [--at MS] [--gpu]
+//!   dashboard --dump out.json [--at MS]    scene dump of a `.gp` screen
+//!                                          (`-` for stdout, phase-2/06a)
 //!   dashboard --bench N [--gpu] [--full]   headless, N frames at 60 Hz
 //! The screen is examples/ui/dashboard.gp; `--gp FILE [--screen NAME]` another,
 //! `--rust` the Rust-built one (demo.rs). `--gpu` needs `--features gpu`.
@@ -60,6 +62,16 @@ fn run() -> Result<(), String> {
     let mut screen = gp::Screen::from_args(has("--rust"), val("--gp").as_deref(), val("--screen").as_deref())?;
     if let Some(at) = val("--at") {
         screen.seek(at.parse().map_err(|e| format!("--at: {e}"))?);
+    }
+    if let Some(out) = val("--dump") {
+        let gp::Screen::Gp(g) = &screen else { return Err("--dump needs a .gp screen".into()) };
+        let json = g.ui.dump();
+        return if out == "-" {
+            println!("{json}");
+            Ok(())
+        } else {
+            std::fs::write(&out, json + "\n").map_err(|e| e.to_string())
+        };
     }
     if val("--png").is_none() && val("--bench").is_none() {
         return window::run(gpu, screen);

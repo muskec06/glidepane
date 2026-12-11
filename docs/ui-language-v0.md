@@ -481,10 +481,19 @@ a person. What that asks of the design, and where it is met:
   chains, no user functions; what you read is what is drawn.
 - **Errors an agent can act on:** file:line:column, a hint, and the same
   errors as JSON (phase-1/02).
-- **A closed loop (planned, Phase 2):** `glidepane check --json` (errors and
-  lints: overflow, overlap, clipped text, low contrast), `glidepane render
-  file.gp --png out.png` (headless, deterministic time), a scene dump with
-  each element's final box, and an MCP server with the same functions.
+- **A scene dump (phase-2/06a):** `Ui::dump()` (and `dashboard --gp FILE
+  --dump out.json [--at MS]` until the `glidepane` command exists in 07)
+  gives the shown screen as JSON: its declarations' values, the theme, and
+  the element tree with each element's kind, component and parameters,
+  layout box `[x, y, w, h]`, text, resolved properties, what each binding
+  reads (`"fill": ["hovered", "$accent"]`) and input state (handlers,
+  focusable, focused, hovered, pressed). Elements out of the layout (a
+  false `if`, an unused repeat slot) are only counted (`hidden`). Golden
+  file: snapshots/dump_controls.json.
+- **A closed loop (planned, Phase 2):** lints (phase-2/06b: text that does
+  not fit, low contrast, small touch targets, elements off the screen,
+  unused properties), a `glidepane` command and an MCP server with the same
+  functions (07).
 - **A machine-readable schema (planned, phase-1/02):** every element,
   property, type and default as JSON, generated from the parser's own
   tables, so the documentation and the parser cannot disagree.

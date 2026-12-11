@@ -16,6 +16,7 @@
 //! - Pointer input (`pointer`) runs `on click/press/release/hover/leave`
 //!   handlers of the topmost element under the pointer.
 
+mod dump;
 mod field;
 mod reload;
 mod value;
@@ -114,6 +115,10 @@ struct LBind {
     /// `Vis::layout` of the element; `gone` is its last value negated.
     conds: Conds,
     gone: bool,
+    /// Layout node of the parent element (or the screen root); the
+    /// component it is the base element of (scene dump).
+    parent: usize,
+    comp: Option<Rc<str>>,
 }
 
 type Conds = Rc<Vec<(Expr, Rc<Scope>)>>;
@@ -348,6 +353,8 @@ pub struct Ui {
     /// Tokens changed this frame: animated props take their new value at
     /// once (the switch itself is the motion).
     theme_frame: bool,
+    /// While building: the component of the next element (scene dump).
+    next_comp: Option<Rc<str>>,
     /// The files this UI was loaded from (hot reload).
     watch: Option<reload::Watch>,
     /// The first screen's props: its `fill` (or `$bg`) is the scene background.
@@ -494,6 +501,7 @@ impl Ui {
             theme_anim: None,
             theme_frame: false,
             watch: None,
+            next_comp: None,
             bg_props: None,
             screens: vec![],
             current: 0,
@@ -829,6 +837,7 @@ impl Ui {
         let mut handlers = own_handlers(&c.body, &sc);
         handlers.extend(pointer);
         let el = element_kind(&c.base.text);
+        self.next_comp = Some(c.name.text.as_str().into());
         self.element(el, Props::new(props), None, handlers, vec![(&c.body, sc), (block, caller_sc)], lparent, vis, b);
     }
 
@@ -868,6 +877,8 @@ impl Ui {
             deps: vec![],
             conds,
             gone: false,
+            parent: lparent,
+            comp: self.next_comp.take(),
         });
         let mut vis = match props.get("visible") {
             Some((p, sc)) if !p.values.is_empty() => vis.with(p.values[0].clone(), sc.clone(), false),
