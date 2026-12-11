@@ -1,0 +1,14 @@
+{
+ "step": "phase-3/06",
+ "source": "CI release run (armv7 job 150035642914), commit 17e7e7f",
+ "target": "armv7-unknown-linux-gnueabihf, built in rust:1-bullseye (glibc 2.31)",
+ "binary_bytes": 4124508,
+ "archive_bytes": 5075588,
+ "tests_under_qemu_user": {
+  "passed": 110,
+  "failed": 0
+ },
+ "runs_on": "debian:11-slim linux/arm/v7 (qemu-user), nothing installed",
+ "gallery_render_vs_x86_64": "byte-identical PNG",
+ "timing": "not measured (emulated; times mean nothing)"
+}

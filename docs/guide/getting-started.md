@@ -18,8 +18,8 @@ cargo build --release -p glidepane
 ```
 
 The binary is `target/release/glidepane`; the examples below call it
-`glidepane`. CI also builds ready-to-copy archives for x86_64 and
-aarch64 Linux (glibc 2.31 or newer, fonts included; the `release` workflow's
+`glidepane`. CI also builds ready-to-copy archives for x86_64,
+aarch64 and armv7 Linux (glibc 2.31 or newer, fonts included; the `release` workflow's
 artifacts, not yet published as releases).
 
 ## 2. A first screen

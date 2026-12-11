@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 3 — Devices (Phase 2 gate passed; user chose to continue, D-041; Phase 2 table in dev/history/phase-1.md)
-**Next step:** phase-3/06-device-measure [DEVICE]: waiting for the user to run `scripts/device_bench.py` on Raspberry Pi 4/5 and an x86_64 PC (user chose these first; i.MX 8M and RK356x later)
+**Next step:** phase-3/06-device-measure [DEVICE]: waiting for the user to run `scripts/device_bench.py` on Raspberry Pi 4/5 and an x86_64 PC (user chose these first), then T3 Gemstone O1 (TI AM67A, aarch64) and BeagleBone Black (armv7, release archive); i.MX 8M and RK356x later
 
 | Step | State | Commit |
 | --- | --- | --- |
