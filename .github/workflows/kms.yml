@@ -4,7 +4,7 @@ name: kms
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", ".github/workflows/kms.yml"]
+    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", ".github/workflows/kms.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,13 +35,28 @@ jobs:
             target
           key: kms-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
       - name: Build
-        run: cargo build --release --locked -q -p glidepane --bin glidepane
+        run: cargo build --release --locked -q -p glidepane --bin glidepane --example kit_bench
       - name: glidepane run on vkms
         run: |
           mkdir -p out
           sudo python3 scripts/kms_test.py --out out/kms.json
       - name: Touch and keys through uinput (phase-3/03)
         run: sudo python3 scripts/touch_test.py --out out/touch.json
+      - name: Board bench script on vkms (phase-3/06)
+        run: |
+          dev=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import kms_test; print(kms_test.pick_card()[0])")
+          sudo python3 scripts/device_bench.py --device "$dev" --runs 3 --frames 120 --out out/device.json
+          python3 - <<'X'
+          import json
+          d = json.load(open("out/device.json"))
+          k = d["kms"]
+          assert isinstance(k, dict) and "error" not in k, k
+          for s, n in (("dashboard", 1), ("kitbench", 120)):
+              assert "error" not in k[s] and k[s]["frames"] >= n and k[s]["peak_rss_mb"], k[s]
+          h = d["headless"]
+          assert h["gallery"]["peak_rss_mb"] and h["frame_time"]["dashboard"]["render_cpu"], h
+          print("device_bench ok", k["first_frame_from_process_start"], k["kitbench"]["interval"])
+          X
       - uses: actions/upload-artifact@v4
         if: always()
         with:
