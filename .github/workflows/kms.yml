@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # yocto_crates.py --check reads Cargo.lock at the recipe's SRCREV
       - name: Packages and the vkms module
         run: |
           sudo apt-get update -q
