@@ -151,6 +151,11 @@ impl Loader {
             return Err(Error::new(Kind::File, src, span, "URLs are not allowed").hint("use a file path"));
         }
         let joined = base_dir.join(raw);
+        // outside by name: the same answer whether the file exists or not
+        if !self.allowed.iter().any(|a| lexical(&joined).starts_with(a)) {
+            return Err(Error::new(Kind::File, src, span, format!("`{raw}` is outside the allowed folders"))
+                .hint("the app decides which folders a screen may read"));
+        }
         let canon = joined
             .canonicalize()
             .map_err(|e| Error::new(Kind::File, src, span, format!("cannot open `{raw}`: {e}")))?;
@@ -170,11 +175,22 @@ impl Loader {
             return Ok(Source::new(path.display().to_string(), text.clone()));
         }
         let meta = std::fs::metadata(path).map_err(|e| fail(Kind::File, format!("cannot open `{shown}`: {e}")))?;
+        if !meta.is_file() {
+            return Err(fail(Kind::File, format!("`{shown}` is not a regular file")));
+        }
         if meta.len() > self.limits.file_bytes {
             return Err(fail(Kind::Limit, format!("`{shown}` is larger than {} bytes", self.limits.file_bytes)));
         }
-        let text =
-            std::fs::read_to_string(path).map_err(|e| fail(Kind::File, format!("cannot read `{shown}`: {e}")))?;
+        // read at most the limit, even if the file grew since metadata()
+        let mut text = String::new();
+        std::fs::File::open(path)
+            .and_then(|f| {
+                std::io::Read::read_to_string(&mut std::io::Read::take(f, self.limits.file_bytes + 1), &mut text)
+            })
+            .map_err(|e| fail(Kind::File, format!("cannot read `{shown}`: {e}")))?;
+        if text.len() as u64 > self.limits.file_bytes {
+            return Err(fail(Kind::Limit, format!("`{shown}` is larger than {} bytes", self.limits.file_bytes)));
+        }
         Ok(Source::new(shown, text))
     }
 
@@ -343,10 +359,11 @@ impl Loader {
             f.screens.iter().for_each(|s| check(&s.body));
         }
         // component cycles
+        let mut done = HashSet::new();
         for (name, (fi, ci)) in &comps {
             let c = &files[*fi].components[*ci];
             let mut path = vec![name.clone()];
-            if let Some(cycle) = cycle(&files, &comps, &c.body, &mut path) {
+            if let Some(cycle) = cycle(&files, &comps, &c.body, &mut path, &mut done) {
                 errors.push(
                     Error::new(Kind::Cycle, &files[*fi].source, c.name.span, format!("component `{name}` uses itself"))
                         .hint(cycle.join(" → ")),
@@ -359,7 +376,7 @@ impl Loader {
             return Err(errors);
         }
         // expansion
-        let mut ex = Expander { files: &files, comps: &comps, limits: self.limits, count: 0, errors: vec![] };
+        let mut ex = Expander { files: &files, comps: &comps, limits: self.limits, count: 0, depth: 0, errors: vec![] };
         let mut screens = vec![];
         for (fi, f) in files.iter().enumerate() {
             for s in &f.screens {
@@ -423,12 +440,40 @@ impl Loader {
     }
 }
 
+/// `p` with `.` and `..` resolved by name only (no file system access).
+pub fn lexical(p: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for c in p.components() {
+        match c {
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::CurDir => {}
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Slots the runtime builds at most for a repeat over a non-literal list
+/// (glidepane's MAX_REPEAT); counted so that nested repeats hit the limit
+/// at load time instead of exhausting memory at run time.
+pub const RUNTIME_REPEAT: usize = 1000;
+
+/// A component that uses itself, directly or through others: the path to it
+/// (None: no cycle). Depth-first over the component graph with a visited
+/// set, so a wide or deep graph is linear, not exponential.
 fn cycle(
     files: &[File],
     comps: &HashMap<String, (usize, usize)>,
     block: &Block,
     path: &mut Vec<String>,
+    done: &mut HashSet<String>,
 ) -> Option<Vec<String>> {
+    if path.len() > 4 * crate::parser::MAX_DEPTH {
+        return None; // too deep to be a screen: the expansion reports the nesting
+    }
     for item in &block.items {
         let Item::Child(c) = item else { continue };
         let found = match c {
@@ -439,15 +484,20 @@ fn cycle(
                     return Some(p);
                 }
                 let mut r = None;
-                if let Some((fi, ci)) = comps.get(&name.text) {
-                    path.push(name.text.clone());
-                    r = cycle(files, comps, &files[*fi].components[*ci].body, path);
-                    path.pop();
+                if !done.contains(&name.text) {
+                    if let Some((fi, ci)) = comps.get(&name.text) {
+                        path.push(name.text.clone());
+                        r = cycle(files, comps, &files[*fi].components[*ci].body, path, done);
+                        path.pop();
+                        if r.is_none() {
+                            done.insert(name.text.clone());
+                        }
+                    }
                 }
-                r.or_else(|| cycle(files, comps, block, path))
+                r.or_else(|| cycle(files, comps, block, path, done))
             }
             Child::Element { block, .. } | Child::Repeat { block, .. } | Child::If { block, .. } => {
-                cycle(files, comps, block, path)
+                cycle(files, comps, block, path, done)
             }
         };
         if found.is_some() {
@@ -462,6 +512,7 @@ struct Expander<'a> {
     comps: &'a HashMap<String, (usize, usize)>,
     limits: Limits,
     count: usize,
+    depth: usize,
     errors: Vec<Error>,
 }
 
@@ -470,6 +521,21 @@ impl Expander<'_> {
     /// times this block exists (literal repeat counts multiply).
     fn fill(&mut self, node: &mut Node, fi: usize, block: &Block, mult: usize) {
         let src = self.files[fi].source.clone();
+        if self.depth > 2 * self.limits.depth {
+            if self.errors.is_empty() {
+                self.errors.push(
+                    Error::new(Kind::Limit, &src, block.span, format!("nesting deeper than {}", self.limits.depth))
+                        .hint("flatten the screen or its components"),
+                );
+            }
+            return;
+        }
+        self.depth += 1;
+        self.fill_items(node, fi, block, mult, &src);
+        self.depth -= 1;
+    }
+
+    fn fill_items(&mut self, node: &mut Node, fi: usize, block: &Block, mult: usize, src: &Arc<Source>) {
         for item in &block.items {
             match item {
                 Item::Property(p) => node.props.push(p.clone()),
@@ -477,7 +543,7 @@ impl Expander<'_> {
                     if !self.errors.is_empty() {
                         return;
                     }
-                    let child = self.child(fi, c, mult, &src);
+                    let child = self.child(fi, c, mult, src);
                     if let Some(child) = child {
                         node.children.push(child);
                     }
@@ -488,7 +554,7 @@ impl Expander<'_> {
     }
 
     fn bump(&mut self, src: &Arc<Source>, span: Span, mult: usize) -> bool {
-        self.count += mult;
+        self.count = self.count.saturating_add(mult);
         if self.count > self.limits.elements {
             self.errors.push(
                 Error::new(
@@ -580,7 +646,8 @@ impl Expander<'_> {
                         (*v as usize).max(1)
                     }
                     ExprKind::List(items) => items.len().max(1),
-                    _ => 1, // an app list: capped at run time
+                    // an app list: up to the run-time cap of slots
+                    _ => RUNTIME_REPEAT,
                 };
                 let mut n = Node {
                     file: fi,

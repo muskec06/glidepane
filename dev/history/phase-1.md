@@ -231,3 +231,11 @@
 | [05-yocto](steps/phase-3/05-yocto.md) | done | e22975b |
 | [06-device-measure](steps/phase-3/06-device-measure.md) | deferred by the user to phase-4/06 (D-048); script ready | b2fb948 |
 | [07-gate](steps/phase-3/07-gate.md) | done, gate passed; user chose to continue | dc77f96 |
+
+### 04-arm64-release — done (e250046)
+- What exists: .github/workflows/release.yml (build in rust:1-bullseye, package glidepane-linux-<arch>.tar.gz with fonts/ + licences + 2 examples, run on debian:11-slim, measure); scripts/startup.py; scripts/release_profiles.py; profiles release-s/-z; Fonts::inter() looks in `fonts/` beside the exe
+- Next step uses: the bullseye build command and the tarball layout for the Yocto recipe
+- Run: `python3 scripts/startup.py --bin target/release/glidepane [--device /dev/dri/cardN]`
+- Measured: CI x86_64/aarch64: binary 5.0/3.9 MB (archive 3.3/3.0 MB); exec 0.6/1.0 ms; render gallery 18.3/22.7 ms; process start to first KMS frame 15.9/15.9 ms (results/2026-12-12-release-ci.json); profiles (x86_64 VM): opt 3/s/z = 5.0/3.9/3.7 MB, gallery render 22/42/46 ms (results/2026-12-12-release-profiles-x86_64.json); musl static: kit render p99 +28 % (not kept)
+- Decision: D-045 (opt-level 3; glibc 2.31 dynamic build, not musl; fonts shipped beside the binary)
+- Open: no signed/published releases (Phase 4); armv7 not built

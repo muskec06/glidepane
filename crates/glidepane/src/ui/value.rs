@@ -253,7 +253,53 @@ fn frame_field(f: &Value, field: &str) -> Value {
     }
 }
 
+/// Values by (env or scope, reader, name).
+type Memo = HashMap<(usize, usize, String), Value>;
+
+thread_local! {
+    /// Nesting of [`eval`] and the values of component parameters and
+    /// defaults read during the outermost call: a parameter read twice is
+    /// evaluated once (chains like `x: x + x` would otherwise take 2^depth).
+    static EVAL: std::cell::RefCell<(usize, Memo)> = Default::default();
+}
+
 pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
+    EVAL.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.0 == 0 {
+            m.1.clear();
+        }
+        m.0 += 1;
+    });
+    let v = eval_expr(e, sc, r);
+    EVAL.with(|m| m.borrow_mut().0 -= 1);
+    v
+}
+
+/// [`eval`] of a parameter or default, once per outermost evaluation.
+fn memo(key: (usize, &str), r: &dyn Read, f: impl FnOnce() -> Value) -> Value {
+    let k = (key.0, r as *const dyn Read as *const () as usize, key.1.to_string());
+    if let Some(v) = EVAL.with(|m| m.borrow().1.get(&k).cloned()) {
+        return v;
+    }
+    let v = f();
+    EVAL.with(|m| m.borrow_mut().1.insert(k, v.clone()));
+    v
+}
+
+/// Longest string a `.gp` expression can build (as long as a literal).
+fn capped(mut s: String) -> Value {
+    if s.len() > glidepane_lang::parser::MAX_STRING {
+        let mut end = glidepane_lang::parser::MAX_STRING;
+        while !s.is_char_boundary(end) {
+            end -= 1;
+        }
+        s.truncate(end);
+    }
+    Value::Str(s)
+}
+
+fn eval_expr(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
     match &e.kind {
         ExprKind::Number(v, u) => Value::Num(match u {
             Unit::S => v * 1000.0,
@@ -266,6 +312,7 @@ pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
             let mut s = String::new();
             for p in parts {
                 match p {
+                    _ if s.len() > glidepane_lang::parser::MAX_STRING => break,
                     StrPart::Lit(l) => s.push_str(l),
                     StrPart::Expr { expr, decimals } => match eval(expr, sc, r) {
                         Value::Num(v) => s.push_str(&fmt_num(v, *decimals)),
@@ -273,7 +320,7 @@ pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
                     },
                 }
             }
-            Value::Str(s)
+            capped(s)
         }
         ExprKind::Token(t) => sc.env.tokens.get(t).map(|s| r.read(*s)).unwrap_or_default(),
         ExprKind::Name(n) => name(n, sc, r),
@@ -302,8 +349,8 @@ pub fn eval(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
                 ">" => Value::Bool(a.num() > b.num()),
                 ">=" => Value::Bool(a.num() >= b.num()),
                 "+" => match (&a, &b) {
-                    (Value::Str(x), y) => Value::Str(format!("{x}{}", y.text())),
-                    (x, Value::Str(y)) => Value::Str(format!("{}{y}", x.text())),
+                    (Value::Str(x), y) => capped(format!("{x}{}", y.text())),
+                    (x, Value::Str(y)) => capped(format!("{}{y}", x.text())),
                     _ => Value::Num(a.num() + b.num()),
                 },
                 "-" => Value::Num(a.num() - b.num()),
@@ -343,10 +390,10 @@ fn name(n: &str, sc: &Scope, r: &dyn Read) -> Value {
         return r.read(*s);
     }
     if let Some((expr, caller)) = env.params.get(n) {
-        return eval(expr, caller, r);
+        return memo((Rc::as_ptr(env) as usize, n), r, || eval(expr, caller, r));
     }
     if let Some(d) = env.defaults.get(n) {
-        return eval(d, sc, r);
+        return memo((sc as *const Scope as usize, n), r, || eval(d, sc, r));
     }
     match n {
         "parent" => r.read(sc.parent_frame),
@@ -360,10 +407,19 @@ fn name(n: &str, sc: &Scope, r: &dyn Read) -> Value {
     }
 }
 
+/// An arc; a sweep beyond a full turn is one turn and a radius beyond
+/// [`MAX_COORD`] (or any non-finite value) draws nothing, so a hostile file
+/// cannot make kurbo emit millions of segments.
 fn arc_path(cx: f64, cy: f64, radius: f64, from: f64, to: f64) -> BezPath {
+    let to = from + (to - from).clamp(-360.0, 360.0);
+    if ![cx, cy, radius, from, to].iter().all(|v| v.is_finite()) || radius.abs() > MAX_COORD {
+        return BezPath::new();
+    }
     KArc::new(Point::new(cx, cy), Vec2::new(radius, radius), from.to_radians(), (to - from).to_radians(), 0.0)
         .into_path(0.1)
 }
+
+const MAX_COORD: f64 = 1e5;
 
 fn points(v: &Value) -> Vec<Point> {
     match v {
@@ -411,7 +467,8 @@ fn call(f: &str, a: &[Value]) -> Value {
         "abs" => Value::Num(n(0).abs()),
         "min" => Value::Num(a.iter().map(Value::num).fold(f64::INFINITY, f64::min)),
         "max" => Value::Num(a.iter().map(Value::num).fold(f64::NEG_INFINITY, f64::max)),
-        "clamp" => Value::Num(n(0).clamp(n(1).min(n(2)), n(2).max(n(1)))),
+        // max/min, not f64::clamp: that panics on NaN bounds
+        "clamp" => Value::Num(n(0).max(n(1).min(n(2))).min(n(2).max(n(1)))),
         "sin" => Value::Num(n(0).to_radians().sin()),
         "cos" => Value::Num(n(0).to_radians().cos()),
         // internal: the condition of a repeat slot (no `.gp` name has `#`)

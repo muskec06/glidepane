@@ -4,7 +4,7 @@ Four independent reviews (security, device code, core correctness, release
 readiness). Items marked (R) were reproduced; others were read in the code.
 Fix steps: phase-4/01a–01d in dev/STATUS.md. Scratch reproductions are not kept.
 
-## A. Hostile input (.gp files, MCP) — step 01a
+## A. Hostile input (.gp files, MCP) — step 01a: all fixed, crates/glidepane/tests/hostile.rs
 1. (R) Exponential string growth: `p1 = p0 + p0` chains → OOM abort. ui/value.rs:304. Cap string results at MAX_STRING.
 2. (R) Runtime repeat expansion: nested `repeat` over non-literal counts / lists (32 slots each) → OOM. ui/mod.rs:766, loader.rs:583. Running element count at build; count non-literal repeats as max.
 3. (R) `self.count += mult` wraps after saturation → limit bypassed. loader.rs:491. `saturating_add`.

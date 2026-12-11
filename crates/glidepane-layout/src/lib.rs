@@ -371,8 +371,9 @@ fn taffy_style(kind: &Kind, s: &Style, parent: Option<&Kind>) -> taffy::Style {
             t.position = Position::Relative;
             t.size = Size { width: dim_no_fill(s.w), height: dim_no_fill(s.h) };
             if let Some((c, r, cs, rs)) = s.cell {
-                t.grid_column = Line { start: line((c + 1) as i16), end: span(cs.max(1)) };
-                t.grid_row = Line { start: line((r + 1) as i16), end: span(rs.max(1)) };
+                // grid lines are i16 in taffy: cap far above any real grid
+                t.grid_column = Line { start: line((c.min(MAX_CELL) + 1) as i16), end: span(cs.clamp(1, MAX_CELL)) };
+                t.grid_row = Line { start: line((r.min(MAX_CELL) + 1) as i16), end: span(rs.clamp(1, MAX_CELL)) };
             }
         }
         // placed with `at` in a box (or the root)
@@ -396,6 +397,9 @@ fn taffy_style(kind: &Kind, s: &Style, parent: Option<&Kind>) -> taffy::Style {
     }
     t
 }
+
+/// Largest grid cell index or span (taffy grid lines are i16).
+const MAX_CELL: u16 = 1000;
 
 #[cfg(test)]
 mod tests {

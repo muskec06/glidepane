@@ -343,6 +343,9 @@ struct ScreenState {
 }
 
 pub struct Ui {
+    /// Elements built so far (all screens) and the first build limit hit.
+    built: usize,
+    build_error: Option<String>,
     store: Store,
     scene: Scene,
     layout: Layout,
@@ -480,7 +483,17 @@ impl Ui {
         let mut ui = Ui::new(program.files, fonts);
         ui.watch = Some(reload::Watch::new(path, &program.paths, allowed));
         ui.add_screen(&name);
+        ui.check_built(path)?;
         Ok(ui)
+    }
+
+    /// The build limits (elements after run-time expansion, screen size) as
+    /// a load error: a hostile file must not exhaust memory.
+    pub(crate) fn check_built(&mut self, path: &Path) -> Result<(), Vec<Error>> {
+        match self.build_error.take() {
+            Some(m) => Err(vec![Error::bare(glidepane_lang::Kind::Limit, &path.display().to_string(), m)]),
+            None => Ok(()),
+        }
     }
 
     fn new(files: Vec<File>, fonts: SharedFonts) -> Ui {
@@ -504,6 +517,8 @@ impl Ui {
             tokens.insert(k, store.signal(v));
         }
         Ui {
+            built: 0,
+            build_error: None,
             scene: Scene::new(1, 1, Color::rgb(0, 0, 0)),
             store,
             layout: Layout::new(),
@@ -583,7 +598,13 @@ impl Ui {
         if first {
             self.bg_props = Some(props.clone());
             let size = props.values("size", &self.store).unwrap_or_default();
-            let (w, h) = (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num));
+            let (mut w, mut h) = (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num));
+            if !(w >= 1.0 && h >= 1.0 && w <= MAX_SIDE && h <= MAX_SIDE && w * h <= MAX_PIXELS) {
+                self.build_error.get_or_insert(format!(
+                    "screen size {w} x {h}: each side 1..{MAX_SIDE}, at most {MAX_PIXELS} pixels"
+                ));
+                (w, h) = (1.0, 1.0);
+            }
             self.scene = Scene::new(w as u32, h as u32, bg);
         }
         let (w, h) = (self.scene.width as f64, self.scene.height as f64);
@@ -736,6 +757,19 @@ impl Ui {
         }
     }
 
+    /// Counts one more built child; false once over [`MAX_BUILT`] (the
+    /// build stops and the load fails with a limit error).
+    fn budget(&mut self) -> bool {
+        self.built += 1;
+        if self.built > MAX_BUILT {
+            self.build_error.get_or_insert(format!(
+                "more than {MAX_BUILT} elements after expanding repeats (nested repeats over lists multiply)"
+            ));
+            return false;
+        }
+        true
+    }
+
     fn children(
         &mut self,
         block: &Block,
@@ -748,6 +782,7 @@ impl Ui {
         for item in &block.items {
             let Item::Child(c) = item else { continue };
             match c {
+                _ if !self.budget() => return,
                 Child::Element { name, arg, block } => {
                     let sc = Rc::new(scope.child(self.store.signal(Value::Frame([0.0; 4])), pframe));
                     let el = element_kind(&name.text);
@@ -2062,6 +2097,11 @@ fn empty_env(st: &mut Store, tokens: Tokens, clock: Signal<Value>, root: Signal<
 
 /// Slots a repeat over a changing list gets at least (06 lints longer lists).
 const REPEAT_SLOTS: usize = 32;
+/// Elements one Ui builds at most (all screens, after run-time repeats).
+const MAX_BUILT: usize = 50_000;
+/// Screen size limits (a screen is one RGBA pixmap of this size).
+const MAX_SIDE: f64 = 8192.0;
+const MAX_PIXELS: f64 = 16_777_216.0;
 /// Most items any repeat shows.
 const MAX_REPEAT: usize = 1000;
 

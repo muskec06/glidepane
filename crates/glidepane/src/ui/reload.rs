@@ -127,6 +127,12 @@ impl Ui {
         } else if next.screens.iter().any(|s| s.name == current) {
             next.show(&current, Transition::None);
         }
+        if let Err(e) = next.check_built(&path) {
+            if let Some(w) = &mut self.watch {
+                w.touch();
+            }
+            return Err(e);
+        }
         next.callbacks = std::mem::take(&mut self.callbacks);
         next.clipboard = std::mem::take(&mut self.clipboard);
         next.last_frame = now_ms;

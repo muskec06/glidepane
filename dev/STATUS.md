@@ -1,12 +1,12 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01a-input-hardening (pre-release review: dev/review-0.1.0.md)
+**Next step:** phase-4/01b-device-fixes (dev/review-0.1.0.md §B)
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-scope](steps/phase-4/01-scope.md) | done (D-050) | — |
-| [01a-input-hardening](review-0.1.0.md) | pending (review §A) | — |
+| [01a-input-hardening](review-0.1.0.md) | done (review §A) | COMMIT |
 | [01b-device-fixes](review-0.1.0.md) | pending (review §B) | — |
 | [01c-runtime-fixes](review-0.1.0.md) | pending (review §C) | — |
 | [01d-package-fixes](review-0.1.0.md) | pending (review §D 1-3, 6-8, 11, 12) | — |
@@ -15,12 +15,20 @@
 | [04-readme](steps/phase-4/04-readme.md) | pending | — |
 | [05-docs](steps/phase-4/05-docs.md) | pending | — |
 | [06-device-measure](steps/phase-4/06-device-measure.md) | pending [DEVICE] | — |
+| [06b-public-repo](review-0.1.0.md) | pending: new public repo without dev/, CLAUDE.md, private data; clean history, the user as sole author (D-051) | — |
 | [07-announce](steps/phase-4/07-announce.md) | pending | — |
 | [08-gate](steps/phase-4/08-gate.md) | pending | — |
 
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 01a-input-hardening — done (COMMIT)
+- What exists: limits for hostile .gp/MCP input: runtime element budget + screen size limit (ui/mod.rs `budget`, `check_built`, MAX_BUILT/MAX_SIDE/MAX_PIXELS); string cap (value.rs `capped`); memoized params/defaults (value.rs `memo`); linear cycle check + depth guard (loader.rs `cycle`, `Expander::fill`); non-literal repeats counted as 1000 (`RUNTIME_REPEAT`); finite literals (lexer); NaN-safe clamp, bounded arc; MCP: byte-capped lines, non-UTF-8 and panics answered (mcp.rs `serve`); same error for missing/outside paths (`loader::lexical`); regular files only, read through take(); grid cell cap
+- Next step uses: crates/glidepane/tests/hostile.rs pattern (run the binary, exit 0/1 within a time limit)
+- Run: `cargo test --release -q -p glidepane --test hostile`
+- Measured: x86_64 VM: every review case refused or drawn in < 0.1 s; panic=unwind binary 5,273,376 B vs 5,021,232 B (+5 %); gallery render 24.5 ms median of 5 (was ~22)
+- Decision: D-052 (release profile panic = "unwind")
 
 ### 07-gate — done, gate passed (dc77f96; CI fix 8d355ae)
 - What exists: scripts/gate_phase3.py (run in kms.yml on vkms + uinput); dev/steps/phase-4/ (draft, 8 steps); scripts/device_bench.py; armv7 release job (17e7e7f)
@@ -37,11 +45,3 @@
 - Measured: CI run 48789680826: scarthgap parse ok (glidepane skipped, demo graph resolves via glidepane-bin); whinlatter parse + `-c fetch` of git, 394 crates and Inter ok, demo graph 1181 tasks resolves. Image build: not measured
 - Decision: D-046
 - Open: no full bitbake build (too big for a hosted runner) -> step 06 on the user's build machine; SRCREV must be bumped by hand (yocto_crates.py --srcrev)
-
-### 04-arm64-release — done (e250046)
-- What exists: .github/workflows/release.yml (build in rust:1-bullseye, package glidepane-linux-<arch>.tar.gz with fonts/ + licences + 2 examples, run on debian:11-slim, measure); scripts/startup.py; scripts/release_profiles.py; profiles release-s/-z; Fonts::inter() looks in `fonts/` beside the exe
-- Next step uses: the bullseye build command and the tarball layout for the Yocto recipe
-- Run: `python3 scripts/startup.py --bin target/release/glidepane [--device /dev/dri/cardN]`
-- Measured: CI x86_64/aarch64: binary 5.0/3.9 MB (archive 3.3/3.0 MB); exec 0.6/1.0 ms; render gallery 18.3/22.7 ms; process start to first KMS frame 15.9/15.9 ms (results/2026-12-12-release-ci.json); profiles (x86_64 VM): opt 3/s/z = 5.0/3.9/3.7 MB, gallery render 22/42/46 ms (results/2026-12-12-release-profiles-x86_64.json); musl static: kit render p99 +28 % (not kept)
-- Decision: D-045 (opt-level 3; glibc 2.31 dynamic build, not musl; fonts shipped beside the binary)
-- Open: no signed/published releases (Phase 4); armv7 not built

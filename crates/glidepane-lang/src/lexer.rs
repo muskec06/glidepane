@@ -112,6 +112,9 @@ pub fn lex(src: &Arc<Source>, start: usize, end: usize) -> Result<Vec<Token>, Er
                     }
                 }
                 let v: f64 = text[s..i].parse().map_err(|_| err(s, i, "bad number"))?;
+                if !v.is_finite() || v > 1e15 {
+                    return Err(err(s, i, "number too large"));
+                }
                 let u = ident_end(b, i, end);
                 let unit = match &text[i..u] {
                     "" if i < end && b[i] == b'%' => {

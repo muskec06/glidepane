@@ -152,6 +152,10 @@ impl Session {
         }
         let p = Path::new(raw);
         let p = if p.is_absolute() { p.to_path_buf() } else { self.allowed[0].join(p) };
+        // outside by name: the same answer whether the file exists or not
+        if !self.allowed.iter().any(|a| glidepane_lang::loader::lexical(&p).starts_with(a)) {
+            return Err(format!("{raw} is outside the allowed folders"));
+        }
         let c = p.canonicalize().map_err(|e| format!("cannot open {raw}: {e}"))?;
         if !self.allowed.iter().any(|a| c.starts_with(a)) {
             return Err(format!("{raw} is outside the allowed folders"));
