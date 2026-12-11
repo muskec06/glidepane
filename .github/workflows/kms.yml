@@ -4,7 +4,7 @@ name: kms
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", ".github/workflows/kms.yml"]
+    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", "scripts/gate_phase3.py", "scripts/startup.py", "scripts/yocto_crates.py", "yocto/**", ".github/workflows/kms.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,6 +57,8 @@ jobs:
           assert h["gallery"]["peak_rss_mb"] and h["frame_time"]["dashboard"]["render_cpu"], h
           print("device_bench ok", k["first_frame_from_process_start"], k["kitbench"]["interval"])
           X
+      - name: Phase 3 gate (phase-3/07)
+        run: python3 scripts/gate_phase3.py --out out/gate3.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
