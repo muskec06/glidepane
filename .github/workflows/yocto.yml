@@ -37,6 +37,8 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q chrpath diffstat gawk lz4 zstd cpio file locales
           sudo locale-gen en_US.UTF-8
+          # BitBake needs unprivileged user namespaces, which AppArmor blocks on 24.04
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Clone ${{ matrix.release }}
         run: |
           if [ "${{ matrix.release }}" = scarthgap ]; then
