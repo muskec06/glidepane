@@ -126,3 +126,11 @@
 - Measured: — (dump time not measured)
 - Decision: D-036 (06 split into 06a dump / 06b lints; hidden elements only counted; boxes are layout boxes before group transforms)
 - Open: no `glidepane` CLI yet (07); enter/slide transforms not in boxes
+
+### 06b-lints — done (02feea8)
+- What exists: ui/lint.rs (Ui::lint, Ui::lint_screen -> Option<Vec<Lint>>, lints_json, contrast(); rules text-fit, contrast, target-size, off-screen, unused); LBind.overlay; `dashboard --gp F --lint` (exit 1 on lints); tests/lint.rs + tests/lint/*_bad.gp / *_ok.gp
+- Next step uses: Ui::dump, Ui::lint + lints_json, Ui::reload, set_theme for the MCP tools and the `glidepane` command
+- Run: `cargo test -p glidepane --test lint`
+- Measured: — (lint time not measured)
+- Decision: D-037 (WCAG AA numbers, 24 px targets, disabled exempt, clipped content exempt; dashboard and kit.gp linted in dark only, kit screens in all themes)
+- Open: contrast ignores opacity, shadows, images and paths below text; lints see the current state only (hover/open states need input first)
