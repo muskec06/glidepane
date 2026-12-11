@@ -57,14 +57,30 @@ def png_rgba(path):
     return w, h, px
 
 
-def main():
-    args = sys.argv[1:]
-    bin_ = args[args.index("--bin") + 1] if "--bin" in args else os.path.join(ROOT, "target/release/glidepane")
+def driver(card):
+    """The kernel driver of /dev/dri/<card> (e.g. vkms, hyperv_drm)."""
+    link = f"/sys/class/drm/{card}/device/driver"
+    return os.path.basename(os.readlink(link)) if os.path.islink(link) else "?"
+
+
+def pick_card():
+    """The vkms card if there is one (CI runners also have their own virtual
+    GPU, whose flips may not wait for vblank), else the first card."""
     cards = sorted(n for n in os.listdir("/dev/dri") if n.startswith("card")) if os.path.isdir("/dev/dri") else []
     if not cards:
         sys.exit("no /dev/dri/cardN (load vkms: sudo modprobe vkms)")
+    drivers = {c: driver(c) for c in cards}
+    card = next((c for c in cards if drivers[c] == "vkms"), cards[0])
+    return f"/dev/dri/{card}", drivers
+
+
+def main():
+    args = sys.argv[1:]
+    bin_ = args[args.index("--bin") + 1] if "--bin" in args else os.path.join(ROOT, "target/release/glidepane")
+    device, drivers = pick_card()
     tmp = tempfile.mkdtemp()
-    results, fails = {"cards": cards}, []
+    results, fails = {"cards": drivers, "device": device, "driver": drivers[os.path.basename(device)]}, []
+    print("device", device, "drivers", drivers)
 
     def check(name, ok, detail=""):
         print(("ok  " if ok else "FAIL"), name, detail)
@@ -72,7 +88,7 @@ def main():
             fails.append(name)
 
     def run(*a):
-        return subprocess.run([bin_, "run", *a], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        return subprocess.run([bin_, "run", *a, "--device", device, "--no-input"], cwd=ROOT, capture_output=True, text=True, timeout=120)
 
     screen = "examples/guide/hello.gp"
     ref = os.path.join(tmp, "render.png")
@@ -103,7 +119,9 @@ def main():
         line = json.loads(r.stdout.strip().splitlines()[-1])
         results["kitbench"] = line
         iv = line["interval"]
-        check("kit screen, 600 frames flipped on vblank", line["frames"] == 600 and iv is not None,
+        period = 1000.0 / line["refresh_hz"]
+        paced = iv is not None and abs(iv["median_ms"] - period) < 0.1 * period
+        check("kit screen, 600 frames flipped on vblank", line["frames"] == 600 and paced,
               f"interval median {iv['median_ms']} ms p99 {iv['p99_ms']} ms; render p99 {line['render']['p99_ms']} ms; "
               f"copy p99 {line['copy']['p99_ms']} ms")
     else:

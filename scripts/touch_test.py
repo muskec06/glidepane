@@ -91,8 +91,14 @@ def key(dev, code):
     dev.emit((EV_KEY, code, 0))
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kms_test import pick_card  # noqa: E402
+
+DEVICE = pick_card()[0]
+
+
 def start(bin_, screen, inputs, *extra):
-    args = [bin_, "run", screen, "--seconds", "6"] + sum((["--input", p] for p in inputs), []) + list(extra)
+    args = [bin_, "run", screen, "--seconds", "6", "--device", DEVICE] + sum((["--input", p] for p in inputs), []) + list(extra)
     return subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
