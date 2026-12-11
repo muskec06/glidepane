@@ -219,3 +219,15 @@
 - Measured: vkms (driver checked) x86_64/arm64: interval p99 16.70/16.75 ms, render p99 0.12/0.13 ms, copy p99 0.15/0.32 ms, first frame 21.5/22.3 ms after load (results/2026-12-12-kms-vkms-ci.json)
 - Decision: D-044 (evdev read directly, no libinput; first finger = pointer; devices grabbed; tests pick vkms by device name)
 - Open: no mouse/wheel on KMS; no hot-plug of input devices; no multi-finger gestures; input latency not measured
+
+## Phase 3 table (closed 2026-12-11, gate passed, D-049)
+
+| Step | State | Commit |
+| --- | --- | --- |
+| [01-scope](steps/phase-3/01-scope.md) | done (D-042) | — |
+| [02-drm-kms](steps/phase-3/02-drm-kms.md) | done | df84f74 |
+| [03-touch](steps/phase-3/03-touch.md) | done | 6f5545c |
+| [04-arm64-release](steps/phase-3/04-arm64-release.md) | done | e250046 |
+| [05-yocto](steps/phase-3/05-yocto.md) | done | e22975b |
+| [06-device-measure](steps/phase-3/06-device-measure.md) | deferred by the user to phase-4/06 (D-048); script ready | b2fb948 |
+| [07-gate](steps/phase-3/07-gate.md) | done, gate passed; user chose to continue | dc77f96 |

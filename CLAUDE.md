@@ -89,4 +89,4 @@ Talk to the user in Turkish, briefly. The repository is English, except
 dev/reports/.
 
 ## Current phase
-Phase 3 — Devices. Steps: dev/steps/phase-3/ (scope D-042), gate dev/steps/phase-3/07-gate.md.
+Phase 4 — Launch. Steps: dev/steps/phase-4/, gate dev/steps/phase-4/08-gate.md.

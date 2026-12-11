@@ -1,17 +1,18 @@
 # Status
 
-**Phase:** 3 — Devices (Phase 2 gate passed; user chose to continue, D-041; Phase 2 table in dev/history/phase-1.md)
-**Next step:** user decision at the Phase 3 gate (continue to Phase 4 / change / stop); Phase 4 draft in dev/steps/phase-4/
+**Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
+**Next step:** phase-4/01-scope (user decisions)
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-scope](steps/phase-3/01-scope.md) | done (D-042) | — |
-| [02-drm-kms](steps/phase-3/02-drm-kms.md) | done | df84f74 |
-| [03-touch](steps/phase-3/03-touch.md) | done | 6f5545c |
-| [04-arm64-release](steps/phase-3/04-arm64-release.md) | done | e250046 |
-| [05-yocto](steps/phase-3/05-yocto.md) | done | e22975b |
-| [06-device-measure](steps/phase-3/06-device-measure.md) | deferred by the user to phase-4/06 (D-048); script ready | b2fb948 |
-| [07-gate](steps/phase-3/07-gate.md) | done, gate passed; waiting for the user's decision | dc77f96 |
+| [01-scope](steps/phase-4/01-scope.md) | in progress (questions to the user) | — |
+| [02-releases](steps/phase-4/02-releases.md) | pending | — |
+| [03-install](steps/phase-4/03-install.md) | pending | — |
+| [04-readme](steps/phase-4/04-readme.md) | pending | — |
+| [05-docs](steps/phase-4/05-docs.md) | pending | — |
+| [06-device-measure](steps/phase-4/06-device-measure.md) | pending [DEVICE] | — |
+| [07-announce](steps/phase-4/07-announce.md) | pending | — |
+| [08-gate](steps/phase-4/08-gate.md) | pending | — |
 
 ## Tried and dropped (max 5 lines)
 
