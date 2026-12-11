@@ -1,11 +1,15 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/02-releases
+**Next step:** phase-4/01a-input-hardening (pre-release review: dev/review-0.1.0.md)
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-scope](steps/phase-4/01-scope.md) | done (D-050) | — |
+| [01a-input-hardening](review-0.1.0.md) | pending (review §A) | — |
+| [01b-device-fixes](review-0.1.0.md) | pending (review §B) | — |
+| [01c-runtime-fixes](review-0.1.0.md) | pending (review §C) | — |
+| [01d-package-fixes](review-0.1.0.md) | pending (review §D 1-3, 6-8, 11, 12) | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
 | [04-readme](steps/phase-4/04-readme.md) | pending | — |
