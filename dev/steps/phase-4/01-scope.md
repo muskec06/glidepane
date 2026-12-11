@@ -1,4 +1,4 @@
-# 01 — Launch scope (user decision)
+# 01 — Launch scope (user decision; done, D-050)
 
 **Goal:** Know what is launched, where, and under which name.
 

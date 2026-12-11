@@ -9,7 +9,7 @@ carried over as step 06 here), a full Yocto image build.
 
 | Step | What | Who |
 | --- | --- | --- |
-| 01-scope | Version, channels, announcement places, commercial-licence contact, HMI kit name | user |
+| 01-scope | Version 0.1.0; GitHub Releases, crates.io, .deb, separate Yocto repo; announcements; e-mail later (done, D-050) | user |
 | 02-releases | Tagged GitHub Releases: archives + SHA256SUMS, built by CI from a tag | Claude |
 | 03-install | Install paths tested on clean containers: archive, `cargo install`, .deb | Claude |
 | 04-readme | README rewritten from measured numbers only; pictures from snapshots | Claude |
