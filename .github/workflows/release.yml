@@ -1,4 +1,4 @@
-# phase-3/04: ready-to-copy Linux binaries for x86_64 and aarch64 boards,
+# phase-3/04: ready-to-copy Linux binaries for x86_64, aarch64 and armv7 boards,
 # built against glibc 2.31 (Debian 11) so they run on any newer system, with
 # the Inter fonts beside them; size and start-up measured, the binary run on
 # a bare Debian 11 to show it needs nothing else (D-045).
@@ -34,13 +34,13 @@ jobs:
       - name: Build in Debian 11 (glibc 2.31)
         run: |
           docker run --rm -v "$PWD:/w" -w /w -e CARGO_HOME=/w/.cargo-bullseye rust:1-bullseye \
-            cargo build --release --locked -p glidepane --bin glidepane --target-dir target/bullseye
+            cargo build --release --locked -p glidepane --bin glidepane --example kit_bench --target-dir target/bullseye
           sudo chown -R "$USER" target .cargo-bullseye
       - name: Package
         run: |
           d="out/$NAME"
           mkdir -p "$d/fonts"
-          cp target/bullseye/release/glidepane "$d/"
+          cp target/bullseye/release/glidepane target/bullseye/release/examples/kit_bench "$d/"
           for f in Regular Medium SemiBold Bold; do cp "/usr/share/fonts/opentype/inter/Inter-$f.otf" "$d/fonts/"; done
           cp /usr/share/doc/fonts-inter/copyright "$d/fonts/LICENSE-Inter.txt"
           cp LICENSE README.md "$d/"
@@ -64,3 +64,59 @@ jobs:
           name: startup-${{ matrix.arch }}
           path: out/startup-*.json
           if-no-files-found: ignore
+
+  # 32-bit ARM (BeagleBone Black class): cross-built in Debian 11, tested under
+  # qemu-user (the whole test suite, and the archive on a bare armhf Debian 11).
+  # Times under emulation mean nothing, so nothing is measured here.
+  armv7:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      NAME: glidepane-linux-armv7
+      TARGET: armv7-unknown-linux-gnueabihf
+      CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
+      CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_RUNNER: qemu-arm-static
+      QEMU_LD_PREFIX: /usr/arm-linux-gnueabihf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-inter file gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user-static
+      - name: Tests under qemu-user
+        run: |
+          rustup update stable --no-self-update && rustup default stable
+          rustup target add "$TARGET"
+          cargo test --release --locked -q --workspace --target "$TARGET"
+      - name: Build in Debian 11 (glibc 2.31)
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w -e CARGO_HOME=/w/.cargo-bullseye \
+            -e CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER rust:1-bullseye sh -ec "
+              apt-get update -q && apt-get install -y -q gcc-arm-linux-gnueabihf libc6-dev-armhf-cross >/dev/null
+              rustup target add $TARGET
+              cargo build --release --locked -p glidepane --bin glidepane --example kit_bench --target $TARGET --target-dir target/bullseye"
+          sudo chown -R "$USER" target .cargo-bullseye
+      - name: Package
+        run: |
+          d="out/$NAME" r="target/bullseye/$TARGET/release"
+          mkdir -p "$d/fonts"
+          cp "$r/glidepane" "$r/examples/kit_bench" "$d/"
+          for f in Regular Medium SemiBold Bold; do cp "/usr/share/fonts/opentype/inter/Inter-$f.otf" "$d/fonts/"; done
+          cp /usr/share/doc/fonts-inter/copyright "$d/fonts/LICENSE-Inter.txt"
+          cp LICENSE README.md "$d/"
+          mkdir -p "$d/examples" && cp examples/guide/hello.gp examples/guide/kit-input.gp "$d/examples/"
+          tar -C out -czf "out/$NAME.tar.gz" "$NAME"
+          ls -l "out/$NAME.tar.gz" "$d/glidepane"
+          file "$d/glidepane"
+      - name: Runs on armhf Debian 11 with nothing installed (qemu-user)
+        run: |
+          docker run --rm --platform linux/arm/v7 -v "$PWD/out/$NAME:/g" -v "$PWD/examples:/e:ro" debian:11-slim \
+            sh -ec "/g/glidepane render /g/examples/hello.gp --png /tmp/h.png && /g/glidepane render /e/ui/gallery.gp --png /g/gallery.png"
+          cargo build --release --locked -q -p glidepane --bin glidepane
+          ./target/release/glidepane render examples/ui/gallery.gp --png /tmp/gallery-x86.png
+          cmp "out/$NAME/gallery.png" /tmp/gallery-x86.png && echo "armv7 render identical to x86_64"
+          sudo rm "out/$NAME/gallery.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: out/${{ env.NAME }}.tar.gz

@@ -18,7 +18,8 @@ and a display that no compositor holds, it also measures on DRM/KMS:
   frames: render, copy and frame-interval median/p99/max, peak memory.
 
 Touch-to-pixel latency needs a camera or a test pin: not measured here.
-Options: --bin PATH, --device /dev/dri/cardN, --runs N, --frames N, --out FILE.
+With a release archive instead of a build: --bin <archive dir>/glidepane
+(kit_bench beside it is used). Options: --bin PATH, --device /dev/dri/cardN, --runs N, --frames N, --out FILE.
 Only the Python standard library; nothing is sent anywhere.
 """
 import datetime, json, os, platform, re, signal, statistics, subprocess, sys, time
@@ -103,8 +104,11 @@ def headless(bin_, runs):
     return res
 
 
-def frame_times(frames):
-    bench = os.path.join(ROOT, "target/release/examples/kit_bench")
+def frame_times(bin_, frames):
+    # beside the binary (release archives), else the cargo build's examples/
+    bench = os.path.join(os.path.dirname(bin_), "kit_bench")
+    if not os.path.exists(bench):
+        bench = os.path.join(ROOT, "target/release/examples/kit_bench")
     if not os.path.exists(bench):
         return "not measured (kit_bench not built)"
     r = subprocess.run([bench, "--bench", str(frames)], cwd=ROOT, capture_output=True, text=True, timeout=600)
@@ -167,7 +171,7 @@ def main():
     print("headless render ...", file=sys.stderr)
     out["headless"] = headless(bin_, runs)
     print(f"frame time, {frames} frames ...", file=sys.stderr)
-    out["headless"]["frame_time"] = frame_times(frames)
+    out["headless"]["frame_time"] = frame_times(bin_, frames)
     if os.geteuid() != 0:
         out["kms"] = "not measured (run with sudo for DRM/KMS)"
     else:
