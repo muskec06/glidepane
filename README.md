@@ -1,20 +1,70 @@
 # Glidepane
 
-A declarative GUI toolkit for embedded Linux and desktop — **planned; nothing
-usable exists yet.** The goal: a small UI language, a retained scene with a
-real animation system, a GPU renderer and a fast CPU renderer that produce the
-same pixels, and tooling that lets a person or an AI agent build and verify a
-screen without a display.
+A declarative GUI toolkit for embedded Linux and desktop. Screens are written
+in a small language (`.gp` files) with motion built in; a retained scene with
+an animation engine draws them with a CPU renderer (and a GPU renderer that
+produces the same pixels). A person or an AI agent can build, run and check a
+screen without a display: render it to PNG, dump it as JSON, lint it, or drive
+it over MCP.
 
-State: Phase 0 (proof). What exists today is the project plan
-([dev/PROJECT.md](dev/PROJECT.md)), the progress table
-([dev/STATUS.md](dev/STATUS.md)) and a measured baseline: the same dashboard
-written in Slint and Flutter ([bench/](bench/),
-[results](results/2026-12-08-baseline-slint-flutter.json)).
+**State: early (Phase 2 of the [plan](dev/PROJECT.md), not released).** Not on
+crates.io; build from source. Linux windows (X11, Wayland) are tested in CI;
+macOS and Windows are not tested.
 
-| The baseline screen in Slint | The same screen in Flutter |
-| --- | --- |
-| ![Slint](docs/images/spike-slint.png) | ![Flutter](docs/images/spike-flutter.png) |
+![The kit gallery in the dark theme](snapshots/themes_gallery_dark.png)
+
+## A screen
+
+<!-- file: examples/guide/hello.gp -->
+```gp
+// The first screen of docs/guide/getting-started.md.
+use "@kit"
+
+screen Hello {
+  size: 360, 200; fill: $bg
+  out count: int = 0
+
+  text "Hello, Glidepane" { at: 24, 24; font: $text_xl 600; color: $text }
+  text "Pressed {count} times" { at: 24, 70; font: $text_md; color: $dim }
+  Button { at: 24, 120; label: "Press"; kind: "primary"; on click: count = count + 1 }
+}
+```
+
+```bash
+cargo build --release -p glidepane
+target/release/glidepane check examples/guide/hello.gp
+target/release/glidepane render examples/guide/hello.gp --png hello.png
+```
+
+## What exists
+
+- The language: 12 elements, components, bindings, `if` and `repeat`,
+  events, keyboard focus, text input, scrolling, overlays, themes
+  ([reference](docs/ui-language-v0.md)).
+- Motion in the language: tweens, springs, enter and leave effects,
+  staggers, loops, screen transitions, animated theme switches.
+- A kit of 20 components with three themes (dark, light, contrast), built
+  into the binary as `use "@kit"`.
+- Hot reload in a window; a scene dump; five lints (text fit, WCAG contrast,
+  target size, off-screen, unused).
+- One `glidepane` binary: `check`, `lint`, `dump`, `render` and an MCP
+  server (`glidepane mcp`) with the same tools.
+
+Guides: [getting started](docs/guide/getting-started.md) ·
+[kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·
+[tools](docs/guide/tools.md) · [MCP server](docs/mcp.md). Every example in
+them is a file that CI loads, lints and renders.
+
+## Measured
+
+| What | Result | Data |
+| --- | --- | --- |
+| `glidepane` release binary (x86_64 Linux) | 4.9 MB | [results](results/2026-12-11-glidepane-cli-x86_64.json) |
+| `check` of the kit gallery / `render` / an MCP session, process start to exit | 8.1 / 27 / 28 ms median (Xeon 2.1 GHz) | [results](results/2026-12-11-glidepane-cli-x86_64.json) |
+| Hot reload of the kit gallery | 3.9 ms median, 7.7 ms p99 | [results](results/2026-12-10-reload-x86_64.json) |
+| 10 reference animations in a window, Glidepane / Slint / Flutter (CI x86_64, Xvfb) | dropped frames 0 / 0 / 11; CPU 0.4–1.2 % / 2.3–6.5 % / 16–65 %; peak memory 19–21 / 122–129 / 232–246 MB | [results](results/2026-12-09-animations-ci.json) |
+
+Start-up time of a window app and binary size on ARM: not measured.
 
 ## Licence
 

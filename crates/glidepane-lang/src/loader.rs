@@ -28,6 +28,9 @@ impl Default for Limits {
 pub struct Loader {
     pub(crate) allowed: Vec<PathBuf>,
     pub limits: Limits,
+    /// Files built into the app, named `@name/file.gp` (phase-2/08: the kit
+    /// as `@kit`). `use "@kit"` reads `@kit/all.gp`.
+    pub(crate) builtin: HashMap<String, String>,
 }
 
 /// One element of an expanded screen.
@@ -95,7 +98,43 @@ impl Loader {
                     .map_err(|e| Error::bare(Kind::File, &p.display().to_string(), format!("allowed folder: {e}")))?,
             );
         }
-        Ok(Self { allowed: out, limits: Limits::default() })
+        Ok(Self { allowed: out, limits: Limits::default(), builtin: HashMap::new() })
+    }
+
+    /// Adds built-in files: (`@name/file.gp`, text).
+    pub fn with_builtin(mut self, files: &[(&str, &str)]) -> Self {
+        for (n, t) in files {
+            self.builtin.insert(n.to_string(), t.to_string());
+        }
+        self
+    }
+
+    /// A built-in file named by `raw` from a file in `base_dir`.
+    fn builtin_path(
+        &self,
+        raw: &str,
+        base_dir: &Path,
+        src: &Arc<Source>,
+        span: Span,
+    ) -> Option<Result<PathBuf, Error>> {
+        let base = base_dir.to_str().unwrap_or_default();
+        let key = if raw.starts_with('@') {
+            if raw.contains('/') { raw.to_string() } else { format!("{raw}/all.gp") }
+        } else if base.starts_with('@') {
+            format!("{base}/{raw}")
+        } else {
+            return None;
+        };
+        Some(if !key.contains("..") && self.builtin.contains_key(&key) {
+            Ok(PathBuf::from(key))
+        } else {
+            let names: Vec<&str> = self.builtin.keys().map(String::as_str).filter(|k| k.ends_with("/all.gp")).collect();
+            let mut e = Error::new(Kind::File, src, span, format!("no built-in file `{raw}`"));
+            if !names.is_empty() {
+                e = e.hint(format!("built in: {}", names.join(", ").replace("/all.gp", "")));
+            }
+            Err(e)
+        })
     }
 
     /// A loader that may read only the folder of `screen_file`.
@@ -105,6 +144,9 @@ impl Loader {
     }
 
     fn check_path(&self, raw: &str, base_dir: &Path, src: &Arc<Source>, span: Span) -> Result<PathBuf, Error> {
+        if let Some(r) = self.builtin_path(raw, base_dir, src, span) {
+            return r;
+        }
         if raw.contains("://") || raw.starts_with("//") {
             return Err(Error::new(Kind::File, src, span, "URLs are not allowed").hint("use a file path"));
         }
@@ -124,6 +166,9 @@ impl Loader {
             Some((src, span)) => Error::new(kind, src, span, msg),
             None => Error::bare(kind, shown, msg),
         };
+        if let Some(text) = path.to_str().and_then(|p| self.builtin.get(p)) {
+            return Ok(Source::new(path.display().to_string(), text.clone()));
+        }
         let meta = std::fs::metadata(path).map_err(|e| fail(Kind::File, format!("cannot open `{shown}`: {e}")))?;
         if meta.len() > self.limits.file_bytes {
             return Err(fail(Kind::Limit, format!("`{shown}` is larger than {} bytes", self.limits.file_bytes)));

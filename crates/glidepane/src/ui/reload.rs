@@ -5,8 +5,8 @@
 //! file with errors keeps the old UI.
 
 use super::{Transition, Ui, Value};
+use glidepane_lang::Error;
 use glidepane_lang::ast::{DeclKind, File, Item};
-use glidepane_lang::{Error, Loader};
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
@@ -85,10 +85,7 @@ impl Ui {
         let Some((path, allowed)) = self.watch.as_ref().map(|w| (w.path.clone(), w.allowed.clone())) else {
             return Err(vec![Error::bare(glidepane_lang::Kind::File, "", "not loaded from a file")]);
         };
-        let loader = match &allowed {
-            Some(a) => Loader::new(a),
-            None => Loader::for_file(&path),
-        };
+        let loader = super::loader_for(&path, allowed.as_deref());
         let program = match loader.map_err(|e| vec![e]).and_then(|l| l.load(&path)) {
             Ok(p) => p,
             Err(e) => {

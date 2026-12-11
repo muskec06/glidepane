@@ -36,7 +36,7 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 
 | Declaration | Meaning |
 | --- | --- |
-| `use "path.gp"` | Loads another file's declarations. The path is relative to the current file and must stay inside the allowed folders (§9). |
+| `use "path.gp"` | Loads another file's declarations. The path is relative to the current file and must stay inside the allowed folders (§9). `use "@kit"` loads the kit built into the app (theme, input, display, overlay; one part: `"@kit/input.gp"`). |
 | `theme name { token: value ... }` | Design tokens: colors, sizes, durations, fonts. Referenced as `$token`, also as an `animate` duration (`animate fill: $fast`). The first theme is active; the app switches with `Ui::set_theme(name, ms)`: colour tokens move linearly in `ms`, other tokens change at once, and animated properties take the new values without their own motion. A tween of 0 ms is no motion. All themes of an app must define the same tokens. |
 | `component Name(params) base { ... }` | A reusable element. `base` is one of the elements of §3; the body sets its properties and adds children. Parameters have a type and an optional default. |
 | `screen Name { ... }` | What the app shows. It declares the app interface (§5) and is the root of the tree. |
@@ -481,8 +481,8 @@ a person. What that asks of the design, and where it is met:
   chains, no user functions; what you read is what is drawn.
 - **Errors an agent can act on:** file:line:column, a hint, and the same
   errors as JSON (phase-1/02).
-- **A scene dump (phase-2/06a):** `Ui::dump()` (and `dashboard --gp FILE
-  --dump out.json [--at MS]` until the `glidepane` command exists in 07)
+- **A scene dump (phase-2/06a):** `Ui::dump()` (and `glidepane dump FILE
+  [--at MS]`)
   gives the shown screen as JSON: its declarations' values, the theme, and
   the element tree with each element's kind, component and parameters,
   layout box `[x, y, w, h]`, text, resolved properties, what each binding
@@ -490,8 +490,8 @@ a person. What that asks of the design, and where it is met:
   focusable, focused, hovered, pressed). Elements out of the layout (a
   false `if`, an unused repeat slot) are only counted (`hidden`). Golden
   file: snapshots/dump_controls.json.
-- **Lints (phase-2/06b):** `Ui::lint()` (and `dashboard --gp FILE --lint`,
-  exit 1 when there are any) checks the shown screen as it is now:
+- **Lints (phase-2/06b):** `Ui::lint()` (and `glidepane lint FILE`, exit 1
+  when there are any) checks the shown screen as it is now:
   `text-fit` (a text needs more than its box), `contrast` (text against
   what is drawn below it under WCAG 2 AA: 4.5:1, 3:1 for large text;
   disabled components exempt), `target-size` (an element that takes clicks,
@@ -500,8 +500,9 @@ a person. What that asks of the design, and where it is met:
   group), `unused` (a component parameter or declaration, or a screen's
   `in` or `prop`, that nothing reads; with `file:line:col`). Every example
   screen is free of lints; the kit screens in every theme.
-- **A closed loop (planned, phase-2/07):** a `glidepane` command and an MCP
-  server with the same functions.
+- **A closed loop (phase-2/07):** the `glidepane` command (`check`, `lint`,
+  `dump`, `render`) and an MCP server with the same functions
+  ([docs/mcp.md](mcp.md)); guides in [docs/guide](guide/getting-started.md).
 - **A machine-readable schema (planned, phase-1/02):** every element,
   property, type and default as JSON, generated from the parser's own
   tables, so the documentation and the parser cannot disagree.

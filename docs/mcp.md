@@ -47,7 +47,8 @@ only with `frame`.
 ## Limits
 
 - Files are read only inside the allowed folders; `load` takes `.gp` files
-  only; a `use` that leaves the folders is a load error. URLs are refused;
+  only; a `use` that leaves the folders is a load error
+  (the kit built into the binary, `use "@kit"`, is always there). URLs are refused;
   nothing is fetched from the network.
 - One session per server process, one request at a time.
 - Not in v0: remote transport, authentication, windows (the server is

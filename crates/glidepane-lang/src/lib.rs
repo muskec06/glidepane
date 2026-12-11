@@ -34,6 +34,6 @@ pub fn check_source(name: &str, text: &str) -> Result<Program, Vec<Error>> {
                 .hint("check_source reads no files"),
         ]);
     }
-    let loader = Loader { allowed: vec![], limits: Limits::default() };
+    let loader = Loader { allowed: vec![], limits: Limits::default(), builtin: Default::default() };
     loader.check_program(vec![file], &[std::path::PathBuf::new()])
 }

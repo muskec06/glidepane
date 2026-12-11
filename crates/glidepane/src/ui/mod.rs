@@ -471,11 +471,7 @@ impl Ui {
         fonts: SharedFonts,
         allowed: Option<&[std::path::PathBuf]>,
     ) -> Result<Ui, Vec<Error>> {
-        let loader = match allowed {
-            Some(a) => Loader::new(a),
-            None => Loader::for_file(path),
-        }
-        .map_err(|e| vec![e])?;
+        let loader = loader_for(path, allowed).map_err(|e| vec![e])?;
         let program = loader.load(path)?;
         let name = match screen {
             Some(s) => s.to_string(),
@@ -2315,4 +2311,24 @@ fn unflatten(template: &Value, nums: &mut impl Iterator<Item = f64>) -> Value {
         Value::List(l) => Value::List(Rc::new(l.iter().map(|x| unflatten(x, nums)).collect())),
         other => other.clone(),
     }
+}
+
+/// The kit built into the binary (phase-2/08): `use "@kit"` reads all of it,
+/// `use "@kit/input.gp"` one part.
+pub const KIT: &[(&str, &str)] = &[
+    ("@kit/all.gp", "use \"theme.gp\"\nuse \"input.gp\"\nuse \"display.gp\"\nuse \"overlay.gp\"\n"),
+    ("@kit/theme.gp", include_str!("../../../../examples/ui/theme.gp")),
+    ("@kit/input.gp", include_str!("../../../../examples/ui/kit/input.gp")),
+    ("@kit/display.gp", include_str!("../../../../examples/ui/kit/display.gp")),
+    ("@kit/overlay.gp", include_str!("../../../../examples/ui/kit/overlay.gp")),
+];
+
+/// A loader for `path` reading inside `allowed` (None: its folder), with the
+/// built-in kit.
+pub(crate) fn loader_for(path: &Path, allowed: Option<&[std::path::PathBuf]>) -> Result<Loader, Error> {
+    Ok(match allowed {
+        Some(a) => Loader::new(a),
+        None => Loader::for_file(path),
+    }?
+    .with_builtin(KIT))
 }
