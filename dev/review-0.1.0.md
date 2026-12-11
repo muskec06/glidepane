@@ -19,7 +19,7 @@ Fix steps: phase-4/01a–01d in dev/STATUS.md. Scratch reproductions are not kep
 12. FIFO in an allowed folder hangs the loader. loader.rs read(). Require is_file, read through take().
 13. Grid `cell: 65535` overflows i16 (debug panic). layout/lib.rs:374. Saturate and cap.
 
-## B. DRM/KMS and evdev — step 01b
+## B. DRM/KMS and evdev — step 01b: fixed 1-10, 12, 13 (61931a6); 11 partly (idle waits on input fds, still wakes every 16 ms: the Ui has no next-deadline API)
 1. `SYN_DROPPED` ignored → stuck touch/modifier on slow boards. input.rs:101-143. Drop to SYN_REPORT, reset state.
 2. `println!` + `panic = "abort"`: closed stdout aborts without restoring the CRTC. kms.rs:348/420. writeln! and ignore EPIPE.
 3. Touchpads/tablets taken as touch screens and grabbed. input.rs:332. Require INPUT_PROP_DIRECT.
