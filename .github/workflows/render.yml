@@ -5,7 +5,7 @@ name: render
 on:
   push:
     branches: [main]
-    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/window_click_test.py", "scripts/window_input_test.py", "scripts/window_reload_test.py", "bench/animations/**", ".github/workflows/render.yml"]
+    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/gate_phase2.py", "scripts/window_click_test.py", "scripts/window_input_test.py", "scripts/window_reload_test.py", "bench/animations/**", ".github/workflows/render.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,6 +64,8 @@ jobs:
         run: cargo run --release --locked -q -p glidepane --example layout_bench -- 2000 > out/layout.json
       - name: Phase 0 gate (phase-0/06)
         run: python3 scripts/gate_phase0.py --out out/gate-phase0.json
+      - name: Phase 2 gate (phase-2/09)
+        run: xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/gate_phase2.py --out out/gate-phase2.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

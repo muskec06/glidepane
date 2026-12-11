@@ -42,6 +42,8 @@ fn buttons_count_clicks_and_disabled_ignores_them() {
     assert_eq!(ui.take_events(), vec!["start".to_string(), "start".to_string()]);
     click(&mut ui, 200.0, 40.0); // disabled
     assert_eq!(num(ui.get("clicks")), 2.0, "a disabled button takes no input");
+    click(&mut ui, 288.0, 40.0); // the icon button
+    assert_eq!(ui.take_events(), vec!["close".to_string()]);
 }
 
 #[test]

@@ -6,8 +6,10 @@ loaded alone: `use "@kit/theme.gp"`, `"@kit/input.gp"`, `"@kit/display.gp"`,
 `"@kit/overlay.gp"`. The sources are in `examples/ui/` (`theme.gp`, `kit/`).
 
 Every component is focusable where it takes input (Tab and click; Enter and
-Space click it) and has a snapshot test; the pictures below are those
-snapshots. Events are handled where the component is used:
+Space click it) and has snapshot and input tests; the pictures below are
+those snapshots (states such as hover, focus, typing and open menus are
+reached by input in the tests). The design mock-ups of the kit are in
+[kit-v0.md](../kit-v0.md). Events are handled where the component is used:
 `Toggle { on: pump; on change: pump = event.value }`.
 
 ## Input
@@ -43,14 +45,14 @@ screen KitInput {
 
 | Component | Properties (default) | Events | Picture |
 | --- | --- | --- | --- |
-| `Button` | `label`, `kind` ("secondary"; "primary", "ghost"), `disabled` (false) | `click` | [buttons](../../snapshots/kit_buttons.png) |
-| `IconButton` | `d` (an `svg("...")` path on a 24 px grid), `disabled`, `tip` ("") | `click` | [icon buttons](../../snapshots/kit_iconbuttons.png) |
-| `Toggle` | `on`, `label` (""), `disabled` | `change` (the new state) | [toggles](../../snapshots/kit_toggles.png) |
-| `Checkbox` | `checked`, `label`, `disabled` | `change` (the new state) | [checkboxes](../../snapshots/kit_checkboxes.png) |
-| `Radio` | `selected`, `label`, `disabled` | `select` | [radios](../../snapshots/kit_radios.png) |
-| `Slider` | `value` (0..1), `label`, `disabled` | `change` (the value; drag, arrows 5 %, Home, End) | [sliders](../../snapshots/kit_sliders.png) |
-| `TextField` | `value`, `label` (""), `placeholder` (""), `error` (""), `disabled` | `change` (the text, on every edit; store it), `submit` (Enter) | [text fields](../../snapshots/kit_textfields.png) |
-| `Tooltip` | `text`, `shown` (put it inside the control; `tip` on IconButton) | — | [tooltips](../../snapshots/kit_tooltips.png) |
+| `Button` | `label`, `kind` ("secondary"; "primary", "ghost"), `disabled` (false) | `click` | [buttons](../../snapshots/controls_rest.png) |
+| `IconButton` | `d` (an `svg("...")` path on a 24 px grid), `disabled`, `tip` ("") | `click` | [icon buttons](../../snapshots/controls_rest.png) |
+| `Toggle` | `on`, `label` (""), `disabled` | `change` (the new state) | [toggles](../../snapshots/controls_toggle_t060.png) |
+| `Checkbox` | `checked`, `label`, `disabled` | `change` (the new state) | [checkboxes](../../snapshots/controls_hover_toggled.png) |
+| `Radio` | `selected`, `label`, `disabled` | `select` | [radios](../../snapshots/controls_rest.png) |
+| `Slider` | `value` (0..1), `label`, `disabled` | `change` (the value; drag, arrows 5 %, Home, End) | [sliders](../../snapshots/controls_slider_pressed.png) |
+| `TextField` | `value`, `label` (""), `placeholder` (""), `error` (""), `disabled` | `change` (the text, on every edit; store it), `submit` (Enter) | [text fields](../../snapshots/fields_typed_error.png) |
+| `Tooltip` | `text`, `shown` (put it inside the control; `tip` on IconButton) | — | [tooltips](../../snapshots/overlays_tooltip.png) |
 | `Icon` | `d`, `tone` ($text), `size` (24) | — | — |
 
 ## Display and structure
@@ -86,18 +88,18 @@ screen KitDisplay {
 
 | Component | Properties (default) | Events | Picture |
 | --- | --- | --- | --- |
-| `ProgressBar` | `value` (0..1, eases in 300 ms), `label`, `busy` (false: a sweeping band) | — | [progress](../../snapshots/kit_progress.png) |
-| `Gauge` | `value` (0..1, 800 ms), `caption`, `unit` ("%"), `warn` (0.7), `danger` (0.85) | — | [gauges](../../snapshots/kit_gauges.png) |
-| `Sparkline` | `values` (a list of floats), `label`, `value` (a string) | — | [charts](../../snapshots/kit_charts.png) |
-| `Badge` | `text` (short), `tone` ($accent) | — | [badges](../../snapshots/kit_badges.png) |
-| `Card` | `title`, `body`; lifts on hover | — | [cards](../../snapshots/kit_cards.png) |
-| `Tabs` | `labels`, `current`, `width` (120 per tab) | `change` (the index) | [tabs](../../snapshots/kit_tabsscreen.png) |
-| `List` | `items` ("title" or "title\|subtitle"), `selected` (-1), `sub` (""); fills its parent | `select` (the index) | [lists](../../snapshots/kit_lists.png) |
+| `ProgressBar` | `value` (0..1, eases in 300 ms), `label`, `busy` (false: a sweeping band) | — | [progress](../../snapshots/display_progress_t150.png) |
+| `Gauge` | `value` (0..1, 800 ms), `caption`, `unit` ("%"), `warn` (0.7), `danger` (0.85) | — | [gauges](../../snapshots/display_hover_danger.png) |
+| `Sparkline` | `values` (a list of floats), `label`, `value` (a string) | — | [charts](../../snapshots/display_rest.png) |
+| `Badge` | `text` (short), `tone` ($accent) | — | [badges](../../snapshots/display_rest.png) |
+| `Card` | `title`, `body`; lifts on hover | — | [cards](../../snapshots/display_hover_danger.png) |
+| `Tabs` | `labels`, `current`, `width` (120 per tab) | `change` (the index) | [tabs](../../snapshots/display_tab1_focused.png) |
+| `List` | `items` ("title" or "title\|subtitle"), `selected` (-1), `sub` (""); fills its parent | `select` (the index) | [lists](../../snapshots/display_list_two.png) |
 | `ListRow` | `title`, `sub`, `selected` (one row of a List) | — | — |
-| `PageHeader` | `title`, `back` (true) | `back` | [page stacks](../../snapshots/kit_pagestacks.png) |
+| `PageHeader` | `title`, `back` (true) | `back` | [page stacks](../../snapshots/pages_push_t150.png) |
 
 Scrolling is the `scroll` element of the language
-([scroll views](../../snapshots/kit_scrollviews.png)); a page stack is the
+([scroll views](../../snapshots/scroll_wheel_300.png)); a page stack is the
 screens of a file shown with `ui.show("Line", Transition::Push(300.0))`.
 
 ## Overlays
@@ -135,9 +137,9 @@ screen KitOverlay {
 
 | Component | Properties (default) | Events | Picture |
 | --- | --- | --- | --- |
-| `Dialog` | `open`, `title`, `text` (""), `confirm` ("OK"), `cancel` ("Cancel"); the scrim takes the pointer | `confirm`, `cancel` | [dialogs](../../snapshots/kit_dialogs.png) |
-| `Toast` | `message`, `shown`, `tone` ($accent); timing out is the app's | `dismiss` | [toasts](../../snapshots/kit_toasts.png) |
-| `Dropdown` | `options`, `value`, `placeholder` ("Choose"), `width` (220); Escape or a click elsewhere closes it | `change` (the option) | [dropdowns](../../snapshots/kit_dropdowns.png) |
+| `Dialog` | `open`, `title`, `text` (""), `confirm` ("OK"), `cancel` ("Cancel"); the scrim takes the pointer | `confirm`, `cancel` | [dialogs](../../snapshots/overlays_dialog.png) |
+| `Toast` | `message`, `shown`, `tone` ($accent); timing out is the app's | `dismiss` | [toasts](../../snapshots/overlays_toast_t125.png) |
+| `Dropdown` | `options`, `value`, `placeholder` ("Choose"), `width` (220); Escape or a click elsewhere closes it | `change` (the option) | [dropdowns](../../snapshots/overlays_dropdown_open.png) |
 
 ## Themes
 
