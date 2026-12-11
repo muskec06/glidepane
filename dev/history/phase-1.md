@@ -118,3 +118,11 @@
 - Measured: reload median/p99 dashboard 2.2/3.7 ms, gallery 3.9/7.7 ms; with full CPU render 4.2/6.9 and 7.7/13.5 ms (Xeon 2.1 GHz, results/2026-12-10-reload-x86_64.json); window test 7/7 under Xvfb
 - Decision: D-035 (std polling, no watcher crate; whole-UI rebuild)
 - Open: prop values, focus and scroll offsets reset on reload; a changed screen size changes the scene size (window not resized)
+
+### 06a-scene-dump — done (a67fbc9)
+- What exists: ui/dump.rs (Ui::dump, Ui::dump_screen(name) -> Option<String>, value_json); LBind.parent/comp; `dashboard --gp F --dump out.json|- [--at MS]`; tests/dump.rs (golden snapshots/dump_controls.json, input/theme/if)
+- Next step uses: lbinds (el, props, frame, gone, comp), targets, value_json; lints can walk the same tree and report element ids and boxes
+- Run: `cargo run -p glidepane --example dashboard -- --gp examples/ui/controls.gp --dump -`
+- Measured: — (dump time not measured)
+- Decision: D-036 (06 split into 06a dump / 06b lints; hidden elements only counted; boxes are layout boxes before group transforms)
+- Open: no `glidepane` CLI yet (07); enter/slide transforms not in boxes
