@@ -1,0 +1,69 @@
+{
+ "step": "phase-3/04",
+ "machine": "x86_64, 4 cpus",
+ "profiles": {
+  "release": {
+   "opt_level": "3",
+   "binary_bytes": 5005328,
+   "build_s": 36.6,
+   "kit_render_cpu": {
+    "median_ms": 0.062,
+    "p99_ms": 4.928,
+    "max_ms": 5.135
+   },
+   "kit_ui_frame": {
+    "median_ms": 0.026,
+    "p99_ms": 0.122,
+    "max_ms": 0.534
+   },
+   "dashboard_render_cpu": {
+    "median_ms": 0.233,
+    "p99_ms": 0.477,
+    "max_ms": 0.541
+   },
+   "render_gallery_ms_median": 22.3
+  },
+  "release-s": {
+   "opt_level": "s",
+   "binary_bytes": 3915296,
+   "build_s": 75.2,
+   "kit_render_cpu": {
+    "median_ms": 0.081,
+    "p99_ms": 5.426,
+    "max_ms": 6.433
+   },
+   "kit_ui_frame": {
+    "median_ms": 0.03,
+    "p99_ms": 0.124,
+    "max_ms": 0.642
+   },
+   "dashboard_render_cpu": {
+    "median_ms": 0.316,
+    "p99_ms": 0.694,
+    "max_ms": 0.827
+   },
+   "render_gallery_ms_median": 42.0
+  },
+  "release-z": {
+   "opt_level": "z",
+   "binary_bytes": 3725936,
+   "build_s": 66.9,
+   "kit_render_cpu": {
+    "median_ms": 0.133,
+    "p99_ms": 6.191,
+    "max_ms": 11.297
+   },
+   "kit_ui_frame": {
+    "median_ms": 0.038,
+    "p99_ms": 0.245,
+    "max_ms": 0.748
+   },
+   "dashboard_render_cpu": {
+    "median_ms": 0.457,
+    "p99_ms": 0.949,
+    "max_ms": 2.855
+   },
+   "render_gallery_ms_median": 45.9
+  }
+ }
+}

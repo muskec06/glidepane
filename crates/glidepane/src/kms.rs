@@ -416,6 +416,8 @@ mod device {
                     .map_err(|e| format!("mode set: {e}"))?;
                 modeset = false;
                 ran.first_frame_ms = start.elapsed().as_secs_f64() * 1e3;
+                // a line for whoever started us (start-up measurement, phase-3/04)
+                println!("{{\"first_frame\":true}}");
             } else {
                 card.page_flip(out.crtc, f.fb, PageFlipFlags::EVENT, None).map_err(|e| format!("page flip: {e}"))?;
                 // wait for the flip (vblank); a signal ends the wait early

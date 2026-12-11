@@ -37,9 +37,18 @@ impl Fonts {
         Ok(Self { font_cx, layout_cx: LayoutContext::new(), family: family.into() })
     }
 
-    /// Inter from `$GLIDEPANE_FONTS` or /usr/share/fonts/opentype/inter.
+    /// Inter from `$GLIDEPANE_FONTS`, else `fonts/` next to the program (the
+    /// release archives, phase-3/04), else /usr/share/fonts/opentype/inter.
     pub fn inter() -> Result<Self, String> {
-        let dir = std::env::var("GLIDEPANE_FONTS").unwrap_or_else(|_| "/usr/share/fonts/opentype/inter".into());
+        let beside = std::env::current_exe()
+            .ok()
+            .and_then(|e| e.parent().map(|d| d.join("fonts")))
+            .filter(|d| d.join(INTER[0]).is_file());
+        let dir = match (std::env::var("GLIDEPANE_FONTS"), beside) {
+            (Ok(d), _) => d,
+            (Err(_), Some(d)) => d.to_string_lossy().into_owned(),
+            _ => "/usr/share/fonts/opentype/inter".into(),
+        };
         let paths: Vec<_> = INTER.iter().map(|f| std::path::Path::new(&dir).join(f)).collect();
         Self::from_files(&paths, "Inter").map_err(|e| format!("{e} (apt install fonts-inter, or set GLIDEPANE_FONTS)"))
     }

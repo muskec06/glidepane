@@ -5,3 +5,4 @@ build/
 !Cargo.lock
 /tmp/
 __pycache__/
+.cargo-bullseye/
