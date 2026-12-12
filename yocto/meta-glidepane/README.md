@@ -13,7 +13,7 @@ from evdev, so the image needs no compositor.
 
 ## Use
 
-Add the layer (it depends only on `core`):
+Add the layer (it needs only the core layer):
 
 ```
 bitbake-layers add-layer ../meta-glidepane
