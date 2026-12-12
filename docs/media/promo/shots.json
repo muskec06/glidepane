@@ -1,0 +1,380 @@
+[
+ {
+  "name": "charger",
+  "file": "docs/media/promo/demo/charger.gp",
+  "ms": 0
+ },
+ {
+  "name": "charger_live",
+  "file": "docs/media/promo/demo/charger.gp",
+  "ms": 6000,
+  "fps": 30,
+  "events": [
+   {
+    "at": 400,
+    "set": {
+     "charge": 0.55,
+     "kw": "76.2",
+     "added": "21.0",
+     "minutes": 17,
+     "power": [
+      0.35,
+      0.5,
+      0.62,
+      0.7,
+      0.74,
+      0.76,
+      0.75,
+      0.77,
+      0.78,
+      0.8
+     ]
+    }
+   },
+   {
+    "at": 1600,
+    "set": {
+     "charge": 0.68,
+     "kw": "71.8",
+     "added": "25.4",
+     "minutes": 9,
+     "power": [
+      0.5,
+      0.62,
+      0.7,
+      0.74,
+      0.76,
+      0.75,
+      0.77,
+      0.78,
+      0.8,
+      0.72
+     ]
+    }
+   },
+   {
+    "at": 2800,
+    "set": {
+     "charge": 0.8,
+     "kw": "38.0",
+     "added": "29.9",
+     "minutes": 0,
+     "power": [
+      0.62,
+      0.7,
+      0.74,
+      0.76,
+      0.75,
+      0.77,
+      0.78,
+      0.8,
+      0.72,
+      0.4
+     ]
+    }
+   },
+   {
+    "at": 3400,
+    "set": {
+     "done": true
+    }
+   },
+   {
+    "at": 4600,
+    "click": [
+     555,
+     40
+    ]
+   }
+  ]
+ },
+ {
+  "name": "gallery_dark",
+  "file": "examples/ui/gallery.gp",
+  "ms": 0
+ },
+ {
+  "name": "gallery_light",
+  "file": "examples/ui/gallery.gp",
+  "theme": "light",
+  "ms": 0
+ },
+ {
+  "name": "gallery_contrast",
+  "file": "examples/ui/gallery.gp",
+  "theme": "contrast",
+  "ms": 0
+ },
+ {
+  "name": "theme_switch",
+  "file": "examples/ui/gallery.gp",
+  "ms": 4200,
+  "fps": 30,
+  "events": [
+   {
+    "at": 600,
+    "theme": "light",
+    "fade": 500
+   },
+   {
+    "at": 2400,
+    "theme": "contrast",
+    "fade": 0
+   },
+   {
+    "at": 3400,
+    "theme": "dark",
+    "fade": 500
+   }
+  ]
+ },
+ {
+  "name": "dashboard",
+  "file": "examples/ui/dashboard.gp",
+  "ms": 0
+ },
+ {
+  "name": "kitbench_live",
+  "file": "examples/ui/kitbench.gp",
+  "ms": 5000,
+  "fps": 30,
+  "events": [
+   {
+    "at": 300,
+    "set": {
+     "load": 0.82
+    }
+   },
+   {
+    "at": 800,
+    "set": {
+     "done": 0.72
+    }
+   },
+   {
+    "at": 1300,
+    "set": {
+     "tab": 1
+    }
+   },
+   {
+    "at": 1700,
+    "set": {
+     "pump": true
+    }
+   },
+   {
+    "at": 2200,
+    "set": {
+     "temps": [
+      0.4,
+      0.35,
+      0.5,
+      0.6,
+      0.55,
+      0.7,
+      0.65,
+      0.8,
+      0.75,
+      0.9
+     ]
+    }
+   },
+   {
+    "at": 2600,
+    "set": {
+     "load": 0.38,
+     "feed": 0.85
+    }
+   },
+   {
+    "at": 3100,
+    "set": {
+     "tab": 2
+    }
+   },
+   {
+    "at": 3500,
+    "set": {
+     "lines": [
+      "Line 1",
+      "Line 2",
+      "Line 3",
+      "Line 4"
+     ]
+    }
+   },
+   {
+    "at": 4100,
+    "set": {
+     "done": 1.0
+    }
+   }
+  ]
+ },
+ {
+  "name": "hello",
+  "file": "examples/guide/hello.gp",
+  "ms": 0
+ },
+ {
+  "name": "hello_click",
+  "file": "examples/guide/hello.gp",
+  "ms": 2600,
+  "fps": 30,
+  "events": [
+   {
+    "at": 400,
+    "click": [
+     60,
+     140
+    ]
+   },
+   {
+    "at": 1100,
+    "click": [
+     60,
+     140
+    ]
+   },
+   {
+    "at": 1800,
+    "click": [
+     60,
+     140
+    ]
+   }
+  ]
+ },
+ {
+  "name": "status",
+  "file": "examples/guide/status.gp",
+  "ms": 0
+ },
+ {
+  "name": "status_live",
+  "file": "examples/guide/status.gp",
+  "ms": 3600,
+  "fps": 30,
+  "events": [
+   {
+    "at": 400,
+    "click": [
+     40,
+     76
+    ]
+   },
+   {
+    "at": 1300,
+    "set": {
+     "alarms": [
+      "Door open",
+      "Filter due",
+      "Coolant low",
+      "Belt 2 slow"
+     ]
+    }
+   },
+   {
+    "at": 2300,
+    "drag": [
+     150,
+     116,
+     330,
+     116,
+     700
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pump_bad",
+  "file": "docs/media/promo/demo/pump_bad.gp",
+  "ms": 0
+ },
+ {
+  "name": "pump_fixed",
+  "file": "docs/media/promo/demo/pump_fixed.gp",
+  "ms": 0
+ },
+ {
+  "name": "pump_live",
+  "file": "docs/media/promo/demo/pump_fixed.gp",
+  "ms": 2400,
+  "fps": 30,
+  "events": [
+   {
+    "at": 300,
+    "click": [
+     46,
+     122
+    ]
+   },
+   {
+    "at": 900,
+    "drag": [
+     204,
+     174,
+     290,
+     174,
+     800
+    ]
+   }
+  ]
+ },
+ {
+  "name": "motion_guide",
+  "file": "examples/guide/motion.gp",
+  "ms": 3600,
+  "fps": 30,
+  "events": [
+   {
+    "at": 300,
+    "set": {
+     "open": false
+    }
+   },
+   {
+    "at": 1200,
+    "set": {
+     "open": true
+    }
+   },
+   {
+    "at": 2000,
+    "set": {
+     "items": [
+      "Mix",
+      "Fill",
+      "Seal",
+      "Cap",
+      "Label"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "scroll_fling",
+  "file": "examples/ui/scrolling.gp",
+  "ms": 3000,
+  "fps": 30,
+  "events": [
+   {
+    "at": 300,
+    "drag": [
+     180,
+     400,
+     180,
+     150,
+     250
+    ]
+   }
+  ]
+ },
+ {
+  "name": "hello_edit",
+  "file": "docs/media/promo/demo/hello_edit.gp",
+  "ms": 0
+ }
+]

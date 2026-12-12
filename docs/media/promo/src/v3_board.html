@@ -1,0 +1,84 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="engine.css"><link rel="stylesheet" href="kit.css">
+<script src="../out/v3_board/timing.js"></script><script src="engine.js"></script><script src="kit.js"></script><script src="logo.js"></script>
+<style>
+.ttl{position:absolute;left:110px;top:110px}
+.layer2{position:absolute;width:600px;height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:30px;font-weight:650}
+.layer2 span{font-family:"JetBrains Mono";font-size:19px;color:var(--muted);font-weight:400}
+.layer2.gp{border-color:#2fd6a3;background:rgba(47,214,163,.12)}
+.layer2.hw{background:#1b2230}
+.sbars{position:absolute;left:150px;top:330px;width:1620px;display:flex;flex-direction:column;gap:30px}
+.sb{display:flex;align-items:center;gap:24px;height:70px}.sb .nm{width:330px;font-size:30px;font-weight:650;text-align:right}.sb .nm small{display:block;font-size:19px;color:var(--muted);font-weight:400}
+.sb .tr{flex:1;position:relative;height:56px}.sb .fill{position:absolute;left:0;top:0;height:100%;border-radius:10px;background:#3a4556}.sb.gp .fill{background:linear-gradient(90deg,#16946f,#2fd6a3)}
+.sb .val{position:absolute;top:8px;font-family:"JetBrains Mono";font-size:30px;padding-left:18px;white-space:nowrap}
+.huge{font-family:"Inter Display";font-weight:800;font-size:300px;letter-spacing:-.05em;line-height:1;color:var(--cu)}
+.stat3{position:absolute;top:300px;left:1180px;display:flex;flex-direction:column;gap:22px}
+.stat3 .panel{width:620px;padding:26px 34px;display:flex;align-items:baseline;gap:22px}
+.stat3 b{font-family:"Inter Display";font-size:76px;font-weight:800;color:var(--cu);letter-spacing:-.03em}.stat3 span{font-size:26px;color:var(--muted)}
+.col{position:absolute;display:flex;flex-direction:column;gap:16px}.col .chip{font-size:25px;padding:13px 22px}
+</style></head><body><div id="stage">
+<div class="bggrid"></div><div class="glow" style="width:900px;height:900px;left:-250px;top:-320px;background:#16946f"></div><div class="glow" style="width:800px;height:800px;right:-260px;bottom:-360px;background:#1d4f86"></div>
+<div id="brand"></div>
+
+<section class="scene" id="s_hook"><div class="center"><div class="kicker" id="hk1">On the board</div>
+ <div class="h1" id="hk2" style="max-width:1500px">Every megabyte.<br><span class="cu">Every millisecond.</span></div></div></section>
+
+<section class="scene" id="s_stack">
+ <div class="lbl" style="left:200px;top:150px" id="sl1">A typical stack</div><div class="lbl" style="left:1120px;top:150px" id="sl2">Glidepane</div>
+ <div id="stA"></div><div id="stB"></div></section>
+
+<section class="scene" id="s_size"><div class="ttl"><div class="kicker">One program · release builds</div><div class="h2" style="margin-top:12px">Small enough to <span class="cu">forget about.</span></div></div>
+ <div class="sbars" id="sbars"></div>
+ <div class="note" id="snote" style="left:150px;top:900px">Glidepane: glibc 2.31 and newer. Slint and Flutter: the same dashboard, x86_64. Data in results/.</div></section>
+
+<section class="scene" id="s_frame"><div class="center" style="gap:10px"><div class="kicker" id="fk">Process start → first frame on the display</div>
+ <div class="huge" id="fnum">0.0 ms</div><div class="lead" id="fl">DRM/KMS · the kernel's virtual display · CI</div></div></section>
+
+<section class="scene" id="s_cpu"><div class="ttl"><div class="kicker">10 animations · measured</div><div class="h3" style="margin-top:10px">Smooth motion, light load</div></div>
+ <div class="frame" id="cimg" style="left:110px;top:270px;width:1000px;height:600px"><img id="cseq"></div>
+ <div class="stat3" id="cst"><div class="panel"><b>~1 %</b><span>CPU (0.4–1.2 %)</span></div><div class="panel"><b>~20 MB</b><span>peak memory (19–21)</span></div><div class="panel"><b>0</b><span>dropped frames</span></div></div>
+ <div class="note" id="cnote" style="left:1180px;top:880px">In a window, CI x86_64, Xvfb. Boards: not measured.</div></section>
+
+<section class="scene" id="s_touch"><div class="ttl"><div class="kicker">Input</div><div class="h3" style="margin-top:10px">Touch and keys from evdev</div></div>
+ <div class="frame" id="timg" style="left:410px;top:240px;width:1100px;height:660px"><img id="tseq"><div class="ring2" id="tdot" style="position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(47,214,163,.35);border:4px solid #2fd6a3;margin:-32px 0 0 -32px;opacity:0"></div></div>
+ <div class="col" id="tch" style="left:1560px;top:300px"><div class="chip"><i></i>tap</div><div class="chip"><i></i>drag</div><div class="chip"><i></i>scroll</div><div class="chip"><i></i>fling</div><div class="chip"><i></i>keys</div></div></section>
+
+<section class="scene" id="s_render"><div class="ttl"><div class="kicker">Rendering</div><div class="h3" style="margin-top:10px">No GPU required</div></div>
+ <div class="frame" id="rimg" style="left:110px;top:270px;width:1000px;height:600px"><img src="../assets/charger_live/0179.png"></div>
+ <div class="col" id="rch" style="left:1180px;top:340px"><div class="chip" style="font-size:30px;padding:20px 30px"><i></i>CPU renderer · runs anywhere</div><div class="chip" style="font-size:30px;padding:20px 30px"><i style="background:var(--blue)"></i>GPU renderer · same pixels</div><div class="chip" style="font-size:30px;padding:20px 30px"><i style="background:var(--warn)"></i>Renders to PNG without a display</div></div></section>
+
+<section class="scene" id="s_yocto"><div class="ttl"><div class="kicker">Yocto</div><div class="h3" style="margin-top:10px">One layer. One line.</div></div>
+ <div class="panel term" id="yterm" style="left:110px;top:260px;width:1000px;height:420px"></div>
+ <div class="col" id="ych" style="left:1180px;top:290px"><div class="chip"><i></i>Runtime · fonts · boot unit</div><div class="chip"><i></i>Release builds: x86_64 · arm64 · armv7</div><div class="chip"><i></i>Layer parse and fetch checked in CI</div><div class="chip"><i style="background:var(--warn)"></i>Full image build: not measured</div></div></section>
+
+<section class="scene" id="s_next"><div class="center"><div class="kicker" id="nk">Honest numbers</div>
+ <div class="h2" id="n1">Measured in CI today.<br><span class="cu">Real boards next.</span></div></div></section>
+
+<section class="scene" id="s_end"><div class="center"><div id="logo-end" style="width:200px;height:200px"></div>
+ <div class="h1" id="en1">Glide<span class="cu">pane</span></div><div class="lead" id="en2" style="font-size:40px;color:var(--ink)">Straight to <span class="cu">the screen.</span></div></div></section>
+
+<div class="vignette"></div><div id="cap"></div><div id="prog"></div></div>
+<script>
+$('#brand').innerHTML='Glide<b>pane</b>';$('#logo-end').innerHTML=LOGO;
+const A=[['Your app','',''],['UI framework','often 100+ MB',''],['Compositor','a process','x'],['Window system','X11 / Wayland','x'],['Kernel DRM/KMS','','hw'],['Display','','hw']];
+$('#stA').innerHTML=A.map((l,i)=>`<div class="panel layer2 ${l[2]=='hw'?'hw':''}" data-x="${l[2]}" style="left:200px;top:${210+i*100}px">${l[0]}<span>${l[1]}</span></div>`).join('');
+const B=[['Glidepane','one program','gp'],['Kernel DRM/KMS','','hw'],['Display','','hw']];
+$('#stB').innerHTML=B.map((l,i)=>`<div class="panel layer2 ${l[2]}" style="left:1120px;top:${410+i*100}px">${l[0]}<span>${l[1]}</span></div>`).join('');
+const SB=[['Glidepane','x86_64',5.0,'5.0 MB','gp'],['Glidepane','aarch64',3.9,'3.9 MB','gp'],['Glidepane','armv7',4.1,'4.1 MB','gp'],['Slint','binary, x86_64',13.9,'13.9 MB',''],['Flutter','bundle, x86_64',24.4,'24.4 MB','']];
+$('#sbars').innerHTML=SB.map(b=>`<div class="sb ${b[4]}"><div class="nm">${b[0]}<small>${b[1]}</small></div><div class="tr"><div class="fill" data-w="${b[2]/24.4}"></div><div class="val">${b[3]}</div></div></div>`).join('');
+$('#yterm').innerHTML=term('build/conf');
+const YL=[[0.6,'<span class="dim"># once</span>'],[0.8,'<span class="p">$</span> bitbake-layers add-layer ../meta-glidepane',40],[3.4,''],[3.6,'<span class="dim"># local.conf or your image recipe</span>'],[3.8,'<span class="ok">IMAGE_INSTALL:append = " glidepane-demo"</span>',36]];
+scene('s_hook',lt=>{show($('#hk1'),lt,0,.6);show($('#hk2'),lt,.3,.7);});
+scene('s_stack',lt=>{show($('#sl1'),lt,0,.5);$$('#stA .layer2').forEach((e,i)=>{show(e,lt,.2+(5-i)*.35,.5,{y:-30});if(e.dataset.x==='x'){const k=E.inout(prog(lt,6.2,.8));e.style.borderColor=k>.5?'#ff5d5d':'';e.style.opacity=Math.min(+e.style.opacity,1-.6*k)}});
+ show($('#sl2'),lt,6.6,.5);$$('#stB .layer2').forEach((e,i)=>show(e,lt,7+(2-i)*.35,.5,{x:-40,y:0}));});
+scene('s_size',lt=>{$$('#sbars .sb').forEach((b,i)=>{const t0=.8+i*1.3;show(b,lt,t0,.4,{x:-30,y:0});const k=E.out(prog(lt,t0,1.1));const f=b.querySelector('.fill'),v=b.querySelector('.val');const w=+f.dataset.w*k*82;f.style.width=w+'%';v.style.left=w+'%'});show($('#snote'),lt,6,.5,{y:0});});
+scene('s_frame',lt=>{show($('#fk'),lt,0,.5);show($('#fnum'),lt,.3,.5,{s:.1,y:0});count($('#fnum'),15.9,lt,.4,1.6,x=>x.toFixed(1)+' ms');show($('#fl'),lt,2,.5);});
+scene('s_cpu',lt=>{show($('#cimg'),lt,0,.6);seq($('#cseq'),'charger_live',lt,.3,.9);$$('#cst .panel').forEach((e,i)=>show(e,lt,4+i*1.4,.5,{x:40,y:0}));show($('#cnote'),lt,8,.5,{y:0});});
+scene('s_touch',lt=>{show($('#timg'),lt,0,.6,{y:30});const t0=1;seq($('#tseq'),'scroll_fling',lt,t0,.6);
+ const d=(lt-t0)*.6;const k=clamp((d-.3)/.25);const on=d>.25&&d<.62;const dt=$('#tdot');dt.style.opacity=on?1:0;dt.style.left=(180/800*100)+'%';dt.style.top=((400-250*E.out(k))/480*100)+'%';
+ $$('#tch .chip').forEach((e,i)=>show(e,lt,2.5+i*.6,.5,{x:-30,y:0}));});
+scene('s_render',lt=>{show($('#rimg'),lt,0,.6);$$('#rch .chip').forEach((e,i)=>show(e,lt,1.5+i*2.4,.5,{x:-30,y:0}));});
+scene('s_yocto',lt=>{show($('#yterm'),lt,0,.5);termLines($('#yterm .body'),YL,lt);$$('#ych .chip').forEach((e,i)=>show(e,lt,2.6+i*.9,.5,{x:-30,y:0}));});
+scene('s_next',lt=>{show($('#nk'),lt,0,.5);show($('#n1'),lt,.3,.7);});
+scene('s_end',lt=>{show($('#logo-end'),lt,0,.7,{s:.3,y:0});show($('#en1'),lt,.4,.6);show($('#en2'),lt,.9,.6);});
+waitImgs().then(()=>{window.READY=true});
+</script></body></html>

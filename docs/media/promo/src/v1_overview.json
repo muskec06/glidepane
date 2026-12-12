@@ -1,0 +1,63 @@
+{
+ "pace": 0.92,
+ "scenes": [
+  {
+   "id": "s_hook",
+   "lead": 0.8,
+   "vo": "EV chargers, coffee machines, medical pumps, factory panels. Every device with a screen needs a touch interface that feels instant.",
+   "tail": 0.6
+  },
+  {
+   "id": "s_problem",
+   "vo": "Today, that usually means a heavy stack: a browser engine or a large framework, a compositor, hundreds of megabytes of memory, and months of work. And little a machine can check before it ships.",
+   "tail": 0.7
+  },
+  {
+   "id": "s_logo",
+   "lead": 0.5,
+   "vo": "Glidepane is a lighter way to build them.",
+   "tail": 1.6
+  },
+  {
+   "id": "s_how",
+   "vo": "You describe the screen in a short, readable file. One program, about five megabytes, draws it straight to the display. No browser. No window system. No compositor.",
+   "tail": 0.8
+  },
+  {
+   "id": "s_motion",
+   "vo": "Motion is built into the language. Springs, transitions, live data, and a kit of twenty components in three themes.",
+   "tail": 0.8
+  },
+  {
+   "id": "s_compare",
+   "vo": "We measured it against Slint and Flutter on the same machine, with ten animations running. Glidepane dropped no frames, used a fraction of the C P U, and about a sixth of Slint's memory, and a twelfth of Flutter's.",
+   "tail": 1.0
+  },
+  {
+   "id": "s_ai",
+   "vo": "And it is built for AI agents. Through M C P, an agent like Claude Code can load a screen, lint it, click it and read back the pixels, then fix what it finds.",
+   "tail": 0.8
+  },
+  {
+   "id": "s_why",
+   "vo": "Where we are ahead: a smaller binary, far less memory, a direct path to the display, screens a machine can check, and AI built in from day one.",
+   "tail": 0.9
+  },
+  {
+   "id": "s_business",
+   "vo": "The model we propose is simple. Open source under the A G P L. A commercial licence per product for closed devices, with no per-device royalties. Every dependency is permissively licensed, so one licence covers the whole binary. On top: support, and ready-made H M I kits.",
+   "tail": 0.9
+  },
+  {
+   "id": "s_status",
+   "vo": "Today: twenty components, three themes, a Yocto layer, and builds for three architectures, tested on every change. Next: measurements on real boards, and an industrial kit.",
+   "tail": 0.8
+  },
+  {
+   "id": "s_end",
+   "lead": 0.4,
+   "vo": "Glidepane. Smooth screens for every device.",
+   "tail": 2.2
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{"pace": 0.92, "scenes": [
+ {"id":"s_hook","lead":0.8,"vo":"AI agents write interface code fast. But they cannot see the screen they just built.","tail":0.9},
+ {"id":"s_mcp","vo":"Glidepane gives them eyes and hands. Its M C P server connects to Claude Code with one line, and it only reads the folders you allow.","tail":0.9},
+ {"id":"s_session","vo":"Ask for a screen. The agent writes it, loads it, and runs the linter. Two problems: text with too little contrast, and text that does not fit its box.","tail":0.9},
+ {"id":"s_fix","vo":"It fixes the file and loads it again. The lint comes back clean.","tail":1.0},
+ {"id":"s_drive","vo":"Then it uses the screen the way a person would. It clicks the toggle, reads the value back, and takes a screenshot to look at.","tail":0.9},
+ {"id":"s_headless","vo":"No display is needed. The same tools run from the command line and in C I: check, lint, render to an image, and dump the scene as JSON.","tail":0.9},
+ {"id":"s_speed","vo":"And they are fast. A check takes eight milliseconds. A render, twenty-seven. A whole M C P session, twenty-eight.","tail":1.0},
+ {"id":"s_why","vo":"For teams, that means screens that are checked before anyone touches them, and agents that can finish the job.","tail":0.9},
+ {"id":"s_end","lead":0.4,"vo":"Glidepane. Screens your agent can see.","tail":2.2}
+]}
