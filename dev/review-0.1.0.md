@@ -51,7 +51,7 @@ Fix steps: phase-4/01a–01d in dev/STATUS.md. Scratch reproductions are not kep
 14. `show()` keeps focus and scroll drag of the old screen. ui/mod.rs:636.
 15. Input events use the last frame's time (on-demand hosts). ui/mod.rs:1105.
 
-## D. Release readiness — step 01d, then 02/03/04
+## D. Release readiness — step 01d: fixed 1-3, 6-8, 11, 12 (9c4ec4b); 4, 5, 9, 10, 14, 15 in steps 02-05; 13 in 06b
 1. (R) `@kit` is `include_str!` from outside the crate → `cargo package -p glidepane` fails. ui/mod.rs:2320. Move kit files into the crate.
 2. (R) Path dependencies without `version`; workspace `version = "0.0.0"`, `publish = false`. Cargo.toml.
 3. (R) parley/fontique 0.14 need Rust 1.96: `rust-version = "1.85"` is wrong and the Yocto source recipe cannot build on whinlatter (1.90); D-046 premise wrong. Set 1.96, recipe gate 1.96 (oe-core master only), MSRV job in CI.

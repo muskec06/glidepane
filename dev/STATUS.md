@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01d-package-fixes (dev/review-0.1.0.md §D 1-3, 6-8, 11, 12)
+**Next step:** phase-4/02-releases (dev/steps/phase-4/02-releases.md)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -9,7 +9,7 @@
 | [01a-input-hardening](review-0.1.0.md) | done (review §A) | be27be0 |
 | [01b-device-fixes](review-0.1.0.md) | done (review §B) | 61931a6 |
 | [01c-runtime-fixes](review-0.1.0.md) | done (review §C) | 4ea9a28 |
-| [01d-package-fixes](review-0.1.0.md) | pending (review §D 1-3, 6-8, 11, 12) | — |
+| [01d-package-fixes](review-0.1.0.md) | done (review §D 1-3, 6-8, 11, 12) | 9c4ec4b |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
 | [04-readme](steps/phase-4/04-readme.md) | pending | — |
@@ -22,6 +22,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 01d-package-fixes — done (9c4ec4b)
+- What exists: kit in crates/glidepane/kit/ (`KIT`, examples use `@kit/...`); 0.1.0, publishable crates with `include`, internal deps `=0.1.0`, caret versions; rust-version 1.96; .cargo/config.toml GLIDEPANE_SNAPSHOT_ROOT; main.rs `Fail::Usage` (exit 2) / `Fail::Run` (exit 1), `check_args`, `-V`; ci.yml msrv + package jobs; yocto gate 1.96 (master), PV 0.1.0+git
+- Next step uses: `cargo package --locked --workspace --exclude render-spike` (all 5 crates build from their packages)
+- Run: `cargo +1.96 check --locked --workspace --exclude render-spike --all-targets`
+- Measured: x86_64 VM: workspace checks with Rust 1.96; packages 9-102 KB (.crate)
+- Decision: D-053 (Rust 1.96, Yocto master; replaces D-046), D-054 (kit in crate), D-055 (no exact pins), D-056 (snapshot root)
+- Open: meta-glidepane for wrynose/garburn names not parsed in CI (master only); glidepane-bin still without armv7 (§D 14)
 
 ### 01c-runtime-fixes — done (4ea9a28)
 - What exists: wrapped text drawn with its lines, BreakWord for long words, `NodeKind::Text.lines` for bounds; `Ui.repaint` after reload; `show(None)` stops transitions (`Animator::stop`), drops focus/drag; scroll re-clamp in `layout_pass`, `HOLD_MS` no-fling; `Ui::at(now)` (kms.rs calls it); `Spring::sane` + NaN/gap guards; checker: spring ranges, no `animate` on in/out, base-element events on components; `Fonts::carets` + grapheme `Edit::with_stops`; blur spread in `Prep::commands`; `Loader::load_seen` + `Watch::touch(tried)`
@@ -37,10 +45,3 @@
 - Run: `sudo python3 scripts/touch_test.py` (vkms + uinput)
 - Measured: CI kms run (x86_64/arm64): all kms/touch checks ok; Ctrl+C stops in 0.05/0.07 s; kit interval p99 16.85/17.05 ms
 - Open: idle loop still wakes every 16 ms (needs a next-deadline API in Ui); RGB565/XBGR8888 paths tested only headlessly (vkms offers XRGB8888)
-
-### 01a-input-hardening — done (be27be0)
-- What exists: limits for hostile .gp/MCP input: runtime element budget + screen size limit (ui/mod.rs `budget`, `check_built`, MAX_BUILT/MAX_SIDE/MAX_PIXELS); string cap (value.rs `capped`); memoized params/defaults (value.rs `memo`); linear cycle check + depth guard (loader.rs `cycle`, `Expander::fill`); non-literal repeats counted as 1000 (`RUNTIME_REPEAT`); finite literals (lexer); NaN-safe clamp, bounded arc; MCP: byte-capped lines, non-UTF-8 and panics answered (mcp.rs `serve`); same error for missing/outside paths (`loader::lexical`); regular files only, read through take(); grid cell cap
-- Next step uses: crates/glidepane/tests/hostile.rs pattern (run the binary, exit 0/1 within a time limit)
-- Run: `cargo test --release -q -p glidepane --test hostile`
-- Measured: x86_64 VM: every review case refused or drawn in < 0.1 s; panic=unwind binary 5,273,376 B vs 5,021,232 B (+5 %); gallery render 24.5 ms median of 5 (was ~22)
-- Decision: D-052 (release profile panic = "unwind")
