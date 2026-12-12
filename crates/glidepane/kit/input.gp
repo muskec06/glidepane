@@ -215,3 +215,123 @@ component Keyboard(layout: string = "en", w: float = 800) group {
   KeyCap { at: 8 + kw * 1.5 + g, 8 + (kh + g) * 3; w: w - 16 - kw * 3.5 - g * 2; h: kh; label: tr ? "boşluk" : "space"; send: " "; kind: "action"; on tap: key event.value }
   KeyCap { at: w - 8 - kw * 2, 8 + (kh + g) * 3; w: kw * 2; h: kh; label: "↵"; send: "Enter"; kind: "enter"; on tap: key event.value }
 }
+
+// A press area with a chevron or sign: the buttons of Stepper and the
+// pickers. `on tap` where it is used.
+component StepButton(d: path, disabled: bool = false, w: float = 40, h: float = 40) rect {
+  event tap
+  size: w, h; radius: $radius_sm; input: !disabled
+  fill: pressed && !disabled ? $press : hovered && !disabled ? alpha($line, 0.5) : transparent
+  animate fill: $fast
+  on click: emit tap
+  Icon { at: (w - 24) / 2, (h - 24) / 2; d: d; tone: disabled ? $line : $text }
+}
+
+// A number between `min` and `max` in steps of `step`: − and + buttons,
+// ArrowUp/Right and ArrowDown/Left when focused, Home and End.
+// `on change: x = event.value`.
+component Stepper(value: float, min: float = 0, max: float = 100, step: float = 1, decimals: int = 0, label: string = "", unit: string = "", disabled: bool = false) group {
+  event change
+  size: 200, 60; input: !disabled; focusable: !disabled
+  on key: emit change(event.key == "Home" ? min : event.key == "End" ? max : clamp(value + (event.key == "ArrowRight" || event.key == "ArrowUp" ? step : event.key == "ArrowLeft" || event.key == "ArrowDown" ? -step : 0), min, max))
+  text label { at: 0, 0; color: $dim; font: $text_sm 500 }
+  rect {
+    at: 0, 18; size: parent.w, 42; radius: $radius_sm; fill: disabled ? transparent : $panel
+    border: (focused ? 2 : 1) (focused ? $accent : $line)
+    StepButton { at: 1, 1; d: svg("M6 12 L18 12"); disabled: disabled || value <= min; on tap: emit change(clamp(value - step, min, max)) }
+    text (decimals <= 0 ? "{value:.0} {unit}" : decimals == 1 ? "{value:.1} {unit}" : "{value:.2} {unit}") {
+      at: 44, 0; size: parent.w - 88, parent.h; align: center center; font: $text_lg 600; color: disabled ? $dim : $text
+    }
+    StepButton { at: parent.w - 41, 1; d: svg("M6 12 L18 12 M12 6 L12 18"); disabled: disabled || value >= max; on tap: emit change(clamp(value + step, min, max)) }
+  }
+}
+
+// A time of day: `value` in minutes since midnight (0..1439); hours and
+// minutes wrap around. ArrowUp/ArrowDown change the minutes when focused.
+// `on change: t = event.value` (hours: floor(t / 60), minutes: t % 60).
+component TimePicker(value: int, label: string = "", minute_step: int = 1, disabled: bool = false) group {
+  event change
+  prop hh: int = floor(value / 60) % 24
+  prop mm: int = value % 60
+  prop up: int = hh * 60 + (mm + minute_step) % 60
+  prop down: int = hh * 60 + (mm + 60 - minute_step % 60) % 60
+  size: 200, 140; input: !disabled; focusable: !disabled
+  on key: emit change(event.key == "ArrowUp" ? up : event.key == "ArrowDown" ? down : value)
+  text label { at: 0, 0; color: $dim; font: $text_sm 500 }
+  rect {
+    at: 0, 18; size: parent.w, 122; radius: $radius_sm; fill: disabled ? transparent : $panel
+    border: (focused ? 2 : 1) (focused ? $accent : $line)
+    StepButton { at: 20, 4; w: 64; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled; on tap: emit change(((hh + 1) % 24) * 60 + mm) }
+    StepButton { at: parent.w - 84, 4; w: 64; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled; on tap: emit change(up) }
+    text (hh < 10 ? "0{hh}" : "{hh}") { at: 20, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
+    text ":" { at: 84, 38; size: parent.w - 168, 46; align: center center; font: $text_xl 600; color: $dim }
+    text (mm < 10 ? "0{mm}" : "{mm}") { at: parent.w - 84, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
+    StepButton { at: 20, 86; w: 64; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled; on tap: emit change(((hh + 23) % 24) * 60 + mm) }
+    StepButton { at: parent.w - 84, 86; w: 64; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled; on tap: emit change(down) }
+  }
+}
+
+// A date: `value` as yyyymmdd (20261212). Day, month and year each step up
+// and down; days wrap within the month, a day past the new month's end is
+// moved back to it (31 Jan + 1 month: 28 or 29 Feb). `months`: the names.
+// ArrowUp/ArrowDown change the day when focused. `on change: d = event.value`.
+component DatePicker(value: int, label: string = "", min_year: int = 2000, max_year: int = 2099, months: list<string> = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], disabled: bool = false) group {
+  event change
+  prop y: int = floor(value / 10000)
+  prop m: int = clamp(floor(value / 100) % 100, 1, 12)
+  prop d: int = clamp(value % 100, 1, 31)
+  prop leap: bool = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
+  prop dim: int = m == 2 ? (leap ? 29 : 28) : m == 4 || m == 6 || m == 9 || m == 11 ? 30 : 31
+  prop mu: int = m % 12 + 1
+  prop md: int = (m + 10) % 12 + 1
+  prop dim_u: int = mu == 2 ? (leap ? 29 : 28) : mu == 4 || mu == 6 || mu == 9 || mu == 11 ? 30 : 31
+  prop dim_d: int = md == 2 ? (leap ? 29 : 28) : md == 4 || md == 6 || md == 9 || md == 11 ? 30 : 31
+  prop feb_u: int = (y + 1) % 4 == 0 && ((y + 1) % 100 != 0 || (y + 1) % 400 == 0) ? 29 : 28
+  prop feb_d: int = (y - 1) % 4 == 0 && ((y - 1) % 100 != 0 || (y - 1) % 400 == 0) ? 29 : 28
+  prop day_up: int = y * 10000 + m * 100 + d % dim + 1
+  prop day_down: int = y * 10000 + m * 100 + (d + dim - 2) % dim + 1
+  size: 280, 140; input: !disabled; focusable: !disabled
+  on key: emit change(event.key == "ArrowUp" ? day_up : event.key == "ArrowDown" ? day_down : value)
+  text label { at: 0, 0; color: $dim; font: $text_sm 500 }
+  rect {
+    at: 0, 18; size: parent.w, 122; radius: $radius_sm; fill: disabled ? transparent : $panel
+    border: (focused ? 2 : 1) (focused ? $accent : $line)
+    StepButton { at: 12, 4; w: 64; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled; on tap: emit change(day_up) }
+    StepButton { at: 88, 4; w: 80; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled
+      on tap: emit change((m == 12 ? (y + 1 > max_year ? min_year : y + 1) : y) * 10000 + mu * 100 + min(d, mu == 2 && m == 12 ? feb_u : dim_u)) }
+    StepButton { at: 180, 4; w: 88; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled || y >= max_year
+      on tap: emit change((y + 1) * 10000 + m * 100 + (m == 2 ? min(d, feb_u) : d)) }
+    text (d < 10 ? "0{d}" : "{d}") { at: 12, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
+    text months[m - 1] { at: 88, 38; size: 80, 46; align: center center; font: $text_lg 600; color: disabled ? $dim : $text }
+    text "{y}" { at: 180, 38; size: 88, 46; align: center center; font: $text_lg 600; color: disabled ? $dim : $text }
+    StepButton { at: 12, 86; w: 64; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled; on tap: emit change(day_down) }
+    StepButton { at: 88, 86; w: 80; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled
+      on tap: emit change((m == 1 ? (y - 1 < min_year ? max_year : y - 1) : y) * 10000 + md * 100 + min(d, md == 2 && m == 1 ? feb_d : dim_d)) }
+    StepButton { at: 180, 86; w: 88; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled || y <= min_year
+      on tap: emit change((y - 1) * 10000 + m * 100 + (m == 2 ? min(d, feb_d) : d)) }
+  }
+}
+
+// Navigation down the side of a screen: up to 12 items with an icon each
+// (`icons`: svg path strings on a 24 px grid, may be fewer), the current one
+// marked. `on select: page = event.value`.
+component SideNav(items: list<string>, icons: list<string> = [], current: int = 0) rect {
+  event select
+  size: 200, 400; fill: $panel; border: 1 $line
+  repeat i in 12 {
+    if i < len(items) {
+      rect {
+        at: 8, 8 + i * 48; size: parent.w - 16, 44; radius: $radius_sm; input: true; focusable: true
+        fill: i == current ? alpha($accent, 0.16) : pressed ? $press : hovered ? alpha($line, 0.5) : transparent
+        border: focused ? 2 : 0 $accent
+        animate fill: $fast
+        on click: emit select(i)
+        rect { at: 0, 10; size: 3, 24; radius: 2; fill: i == current ? $accent : transparent }
+        if i < len(icons) {
+          Icon { at: 14, 10; d: svg(icons[i]); tone: i == current ? $accent : $dim }
+        }
+        text items[i] { at: i < len(icons) ? 50 : 16, 0; size: parent.w - 60, 44; align: start center; font: $text_md (i == current ? 600 : 500); color: i == current ? $text : $dim }
+      }
+    }
+  }
+}

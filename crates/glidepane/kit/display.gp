@@ -222,3 +222,76 @@ component Table(columns: list<string>, rows: list<list<string>>, widths: list<fl
     }
   }
 }
+
+// A busy indicator: an arc that turns once every 900 ms.
+component Spinner(size: float = 32, tone: color = $accent) group {
+  size: size, size; origin: size / 2, size / 2; rotate: loop(900ms) * 360deg
+  path { d: arc(size / 2, size / 2, size / 2 - 3, 0deg, 360deg); stroke: 3 alpha(tone, 0.2) }
+  path { d: arc(size / 2, size / 2, size / 2 - 3, 0deg, 100deg); stroke: 3 tone round }
+}
+
+// A status light: state "off", "ok", "warn" or "alarm"; `blink` pulses it
+// (not when off). A label to its right.
+component StatusLamp(state: string = "off", label: string = "", blink: bool = false) row {
+  gap: 8; align: start center
+  prop tone: color = state == "ok" ? $accent : state == "warn" ? $warn : state == "alarm" ? $danger : $line
+  prop on: bool = state == "ok" || state == "warn" || state == "alarm"
+  group {
+    size: 20, 20; opacity: blink && on ? (loop(1000ms) < 0.5 ? 1 : 0.35) : 1
+    if on { rect { size: 20, 20; radius: 10; fill: alpha(tone, 0.25) } }
+    rect { at: 4, 4; size: 12, 12; radius: 6; fill: tone }
+  }
+  if label != "" { text label { font: $text_md; color: on ? $text : $dim } }
+}
+
+// An alarm across the top of a screen while `shown`: severity "alarm" or
+// "warn", the time it came; `on ack` from its Acknowledge button.
+component AlarmBanner(text: string, shown: bool, severity: string = "alarm", time: string = "", ack: string = "Acknowledge") group {
+  event ack
+  size: 0, 0
+  prop tone: color = severity == "warn" ? $warn : $danger
+  if shown {
+    rect {
+      layer: overlay; input: true
+      at: -parent.x, -parent.y; size: root.w, 52; fill: mix($panel, tone, 0.12); border: 1 tone
+      enter: fade $base, slide 0 -20 $base
+      leave: fade $fast
+      rect { at: 0, 0; size: 4, 52; fill: tone }
+      StatusLamp { at: 16, 16; state: severity; blink: true }
+      text text { at: 48, 0; size: root.w - 360, 52; align: start center; font: $text_md 600; color: $text }
+      text time { at: root.w - 300, 0; size: 120, 52; align: end center; font: $text_sm; color: $dim }
+      Button { at: root.w - 164, 6; w: 152; label: ack; kind: "ghost"; on click: emit ack }
+    }
+  }
+}
+
+// Alarms from the app, newest first: `items`, each [severity, time, text,
+// state] with severity "alarm", "warn" or "ok" (cleared) and state "" or
+// "acked". Up to 50 rows; they scroll. `on ack` gets the row index.
+component AlarmList(items: list<list<string>>, ack: string = "Ack") rect {
+  event ack
+  size: 480, 260; radius: $radius_lg; fill: $panel; border: 1 $line
+  scroll {
+    at: 1, 1; size: parent.w - 2, parent.h - 2
+    group {
+      size: parent.w, len(items) * 48
+      repeat i in 50 {
+        if i < len(items) {
+          rect {
+            at: 0, i * 48; size: parent.w, 48
+            rect { at: 0, 47; size: parent.w, 1; fill: $line }
+            StatusLamp { at: 14, 14; state: items[i][0]; blink: items[i][3] != "acked" && items[i][0] != "ok" }
+            text items[i][1] { at: 46, 0; size: 64, 48; align: start center; font: $text_sm; color: $dim }
+            text items[i][2] {
+              at: 116, 0; size: parent.w - 216, 48; align: start center; font: $text_md
+              color: items[i][3] == "acked" || items[i][0] == "ok" ? $dim : $text
+            }
+            if items[i][3] != "acked" && items[i][0] != "ok" {
+              Button { at: parent.w - 92, 6; w: 80; h: 36; label: ack; kind: "ghost"; on click: emit ack(i) }
+            }
+          }
+        }
+      }
+    }
+  }
+}
