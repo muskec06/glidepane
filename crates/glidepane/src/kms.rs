@@ -115,7 +115,7 @@ pub fn blit(src: &Pixmap, rect: IRect, dst: &mut [u8], pitch: usize, rot: Rotati
             // the common case: one run per row
             let o = (at.1 + y) as usize * pitch + (at.0 + rect.x) as usize * bp;
             let s = &src.data[row + rect.x as usize * 4..row + x1 as usize * 4];
-            for (d, p) in dst[o..o + s.len() / 4 * bp].chunks_exact_mut(bp).zip(s.chunks_exact(4)) {
+            for (d, p) in dst[o..o + s.len() / 4 * bp].chunks_exact_mut(bp).zip(s.as_chunks::<4>().0) {
                 fmt.put(p, d);
             }
             continue;
@@ -704,7 +704,7 @@ mod tests {
             assert_eq!(back.data, src.data, "{d} degrees");
             // pixels outside the turned screen stay untouched
             let (tw, th) = rot.turned(3, 2);
-            let written = buf.chunks_exact(4).filter(|p| p[3] == 0xff).count();
+            let written = buf.as_chunks::<4>().0.iter().filter(|p| p[3] == 0xff).count();
             assert_eq!(written, (tw * th) as usize, "{d} degrees");
         }
     }
@@ -727,7 +727,7 @@ mod tests {
         let pitch = 3 * 4;
         let mut buf = vec![0u8; pitch * 2];
         blit(&src, IRect { x: 1, y: 1, w: 1, h: 1 }, &mut buf, pitch, Rotation::R0, (0, 0), Format::Xrgb8888);
-        assert_eq!(buf.chunks_exact(4).filter(|p| p[3] == 0xff).count(), 1);
+        assert_eq!(buf.as_chunks::<4>().0.iter().filter(|p| p[3] == 0xff).count(), 1);
         assert_eq!(&buf[(3 + 1) * 4..(3 + 1) * 4 + 4], &[7, 11, 11, 0xff]);
     }
 

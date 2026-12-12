@@ -10,7 +10,6 @@ edition = "2024"
 rust-version = "1.96"
 license = "AGPL-3.0-only"
 repository = "https://github.com/muskec06/glidepane"
-homepage = "https://github.com/muskec06/glidepane"
 readme = "README.md"
 authors = ["Mustafa Keceli"]
 keywords = ["gui", "embedded", "kms", "touchscreen", "ui"]
