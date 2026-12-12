@@ -73,4 +73,8 @@ jobs:
             ~/.cargo/git
           key: package-${{ hashFiles('Cargo.lock') }}
       - name: Package and build every crate
-        run: cargo package --locked --workspace --exclude render-spike
+        # cargo unpacks our own packages into ~/.cargo/registry/src and does
+        # not unpack the same version again: drop those copies first
+        run: |
+          rm -rf ~/.cargo/registry/src/*/glidepane*
+          cargo package --locked --workspace --exclude render-spike
