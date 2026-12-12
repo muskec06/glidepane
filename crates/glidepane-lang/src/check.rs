@@ -359,6 +359,7 @@ impl Ctx<'_> {
                     }
                 }
             }
+            Stmt::Key(e) => self.expr(src, e, owner, scope),
             Stmt::Assign(n, e) => {
                 if owner.readonly.contains(&n.text) {
                     self.err(Kind::Rule, src, n.span, format!("`{}` is set by the app or the caller", n.text)).hint =

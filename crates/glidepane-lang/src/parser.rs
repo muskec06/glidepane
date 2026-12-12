@@ -430,9 +430,16 @@ impl<'a> Parser<'a> {
             self.stmt_end()?;
             return Ok(s);
         }
-        let name = self.name("`emit name` or `name = value`")?;
+        // `key expr`; a property named `key` is still assigned with `key = ..`
+        if self.is_ident("key") && !matches!(self.peek_at(1), Tok::Punct(p) if *p == "=") {
+            self.next();
+            let s = Stmt::Key(self.expr()?);
+            self.stmt_end()?;
+            return Ok(s);
+        }
+        let name = self.name("`emit name`, `key value` or `name = value`")?;
         if !self.eat_punct("=") {
-            return Err(self.error("`=`").hint("handlers run `emit name` or `name = value`"));
+            return Err(self.error("`=`").hint("handlers run `emit name`, `key value` or `name = value`"));
         }
         let s = Stmt::Assign(name, self.expr()?);
         self.stmt_end()?;

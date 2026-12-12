@@ -139,7 +139,12 @@ rect { on click: { selected = 2; emit select } }
 - Handlers: `on click`, `on press`, `on release`, `on hover`, `on leave`,
   `on drag` (pointer moves while the element is pressed, also outside its box).
 - Statements: `emit name` or `emit name(value)` (the name must be declared
-  with `event`), and `name = expr` (an `out` or `prop`).
+  with `event`), `name = expr` (an `out` or `prop`), and `key expr`
+  (phase-4/01e), which sends a key to the focused element as `Ui::key` does
+  (a character, or a key name below). Keys are delivered in order after the
+  handlers of the event have run; a `key` in a handler that runs while
+  such keys are delivered is dropped, so keys cannot loop. A property
+  named `key` is still assigned with `key = ..`.
 - Inside a handler, `event.x` and `event.y` are the pointer in the element's
   own coordinates; in the handler of a component's event, `event.value` is
   the emitted value (phase-2/02a).
@@ -155,7 +160,8 @@ rect { on click: { selected = 2; emit select } }
 - Keyboard (phase-2/02b): `focusable: true` lets an element take the focus,
   by pressing it or with Tab / Shift+Tab (tree order of the shown screen,
   wrapping; hidden and non-focusable elements are skipped). Pressing
-  elsewhere clears it. `focused` is true inside the component (or screen)
+  elsewhere clears it, except on an element with `keep_focus: true`
+  (phase-4/01e: the keys of an on-screen keyboard). `focused` is true inside the component (or screen)
   whose element has the focus; `on focus` and `on blur` run when it moves.
   Keys go to the focused element as `on key` with `event.key`: `Enter`,
   `Space`, `Escape`, `Backspace`, `Delete`, `Tab`, `ArrowLeft`,
@@ -436,7 +442,7 @@ timing      = DURATION [ easing ] | "spring" "(" ( IDENT | expr "," expr ) ")" ;
 easing      = "linear" | "ease-in" | "ease-out" | "ease-in-out"
             | "cubic" "(" expr "," expr "," expr "," expr ")" ;
 handler     = "on" IDENT ":" ( statement | "{" { statement SEP } "}" ) ;
-statement   = "emit" IDENT | IDENT "=" expr ;
+statement   = "emit" IDENT [ "(" expr ")" ] | "key" expr | IDENT "=" expr ;
 property    = IDENT ":" value ;                      (* incl. enter, leave *)
 value       = term { [ "," ] term } ;
 term        = expr ;                                 (* juxtaposed terms: see §4 *)

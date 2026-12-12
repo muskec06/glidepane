@@ -17,6 +17,7 @@ pub const COMMON: &[Prop] = &[
     ("input", "bool", "true", "false: drawn, but takes no pointer input (disabled controls)"),
     ("layer", "overlay", "none", "overlay: drawn above the screen and outside parent clips; takes the pointer first"),
     ("focusable", "bool", "false", "takes keyboard focus (Tab, click); Enter and Space then click it"),
+    ("keep_focus", "bool", "false", "a press on it leaves the keyboard focus where it is (on-screen keys)"),
     ("grow", "float", "0", "share of free space in a row or column"),
     ("cell", "column, row [, columns, rows]", "next free cell", "place in a grid"),
     ("enter", "fade d | slide dx dy d | scale s d, ...", "none", "transition when created by if/repeat"),
@@ -232,7 +233,8 @@ pub fn schema_json() -> String {
         concat!(
             "{{\"language\":\"glidepane-ui\",\"version\":\"0\",\"extension\":\".gp\",",
             "\"spec\":\"docs/ui-language-v0.md\",\"elements\":[{}],\"common_properties\":{},",
-            "\"screen_properties\":{},\"control\":[\"repeat\",\"if\"],\"functions\":[{}],",
+            "\"screen_properties\":{},\"control\":[\"repeat\",\"if\"],",
+            "\"statements\":[\"emit name\",\"emit name(value)\",\"name = value\",\"key value\"],\"functions\":[{}],",
             "\"keywords\":{},\"builtin_names\":{},\"events\":{},\"easings\":{},\"springs\":{},",
             "\"types\":[\"float\",\"int\",\"bool\",\"string\",\"color\",\"brush\",\"angle\",\"duration\",\"path\",\"list<T>\"],",
             "\"units\":[\"deg\",\"ms\",\"s\",\"%\"]}}"

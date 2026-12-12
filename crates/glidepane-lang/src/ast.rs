@@ -114,6 +114,9 @@ pub enum Stmt {
     /// the event is handled.
     Emit(Name, Option<Expr>),
     Assign(Name, Expr),
+    /// `key expr`: sends a key (a character or a key name such as `Backspace`)
+    /// to the focused element, as the app's `Ui::key` does (phase-4/01e).
+    Key(Expr),
 }
 
 #[derive(Clone, Debug)]

@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/02-releases (dev/steps/phase-4/02-releases.md)
+**Next step:** phase-4/01e-keyboard (dev/steps/phase-4/01e-keyboard.md); launch postponed for 01e-01g (D-057)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -10,6 +10,9 @@
 | [01b-device-fixes](review-0.1.0.md) | done (review §B) | 61931a6 |
 | [01c-runtime-fixes](review-0.1.0.md) | done (review §C) | 4ea9a28 |
 | [01d-package-fixes](review-0.1.0.md) | done (review §D 1-3, 6-8, 11, 12) | 9c4ec4b |
+| [01e-keyboard](steps/phase-4/01e-keyboard.md) | pending | — |
+| [01f-charts-table](steps/phase-4/01f-charts-table.md) | pending | — |
+| [01g-hmi-controls](steps/phase-4/01g-hmi-controls.md) | pending | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
 | [04-readme](steps/phase-4/04-readme.md) | pending | — |

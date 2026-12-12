@@ -253,6 +253,8 @@ struct Target {
     handlers: Vec<Handler>,
     /// `focusable` and its scope.
     focusable: Option<(Expr, Rc<Scope>)>,
+    /// `keep_focus` and its scope: a press leaves the focus alone.
+    keep_focus: Option<(Expr, Rc<Scope>)>,
     /// In a `layer: overlay` element: hit before the others.
     overlay: bool,
     /// Boxes of the scrolls around it: it is hit only inside all of them.
@@ -386,6 +388,10 @@ pub struct Ui {
     fields: Vec<Rc<FieldBind>>,
     /// Text of the last copy or cut in a field.
     clipboard: String,
+    /// Keys sent by `key` statements, delivered after the handler (phase-4/01e).
+    typed: Vec<String>,
+    /// True while `typed` is being delivered: `key` in `on key` is dropped.
+    typing: bool,
     /// Button state and position of the last `pointer` call.
     down: bool,
     last_pointer: (f64, f64),
@@ -553,6 +559,8 @@ impl Ui {
             focus: None,
             fields: vec![],
             clipboard: String::new(),
+            typed: Vec::new(),
+            typing: false,
             last_pointer: (f64::NAN, f64::NAN),
             events: vec![],
             dispatched: 0,
@@ -984,11 +992,21 @@ impl Ui {
             .get("focusable")
             .filter(|(p, _)| !p.values.is_empty())
             .map(|(p, sc)| (p.values[0].clone(), sc.clone()));
+        let keep_focus = props
+            .get("keep_focus")
+            .filter(|(p, _)| !p.values.is_empty())
+            .map(|(p, sc)| (p.values[0].clone(), sc.clone()));
         // `input: ..` written out also makes an element without handlers hoverable
         let input = props.get("input").is_some();
         let outside = handlers.iter().any(|h| h.0 == "outside");
         let content = self.sparent;
-        if !handlers.is_empty() || focusable.is_some() || field.is_some() || input || el == El::Scroll {
+        if !handlers.is_empty()
+            || focusable.is_some()
+            || keep_focus.is_some()
+            || field.is_some()
+            || input
+            || el == El::Scroll
+        {
             self.targets.push(Target {
                 screen: self.building,
                 frame,
@@ -996,6 +1014,7 @@ impl Ui {
                 env: bodies[0].1.env.clone(),
                 handlers,
                 focusable,
+                keep_focus,
                 overlay: self.in_overlay,
                 clips: self.clips.clone(),
                 field,
@@ -1799,7 +1818,9 @@ impl Ui {
             (None, true) if !was_down => {
                 self.outside(x, y);
                 let f = over.filter(|&o| self.can_focus(o));
-                self.set_focus(f);
+                if !over.is_some_and(|o| self.keeps_focus(o)) {
+                    self.set_focus(f);
+                }
                 if let Some(o) = over {
                     self.place_caret(o, x, false);
                     self.press = Some(o);
@@ -1888,6 +1909,12 @@ impl Ui {
     /// `ArrowLeft` ... `ArrowDown`, `Home`, `End`, a character, with `Shift+`
     /// or `Ctrl+` in front when held.
     pub fn key(&mut self, key: &str) {
+        self.send_key(key);
+        self.dispatch();
+    }
+
+    /// [`Ui::key`] without dispatching the events (also for `key` statements).
+    fn send_key(&mut self, key: &str) {
         if key == "Tab" || key == "Shift+Tab" {
             let order: Vec<usize> = (0..self.targets.len()).filter(|&i| self.can_focus(i)).collect();
             if order.is_empty() {
@@ -1914,7 +1941,11 @@ impl Ui {
                 self.run(f, "click", (c.x, c.y));
             }
         }
-        self.dispatch();
+    }
+
+    /// A press on target `i` leaves the focus alone (`keep_focus: true`).
+    fn keeps_focus(&self, i: usize) -> bool {
+        self.targets[i].keep_focus.as_ref().is_some_and(|(e, sc)| eval(e, sc, &self.store).truthy())
     }
 
     /// A key in field `fi` (target `t`): edits its text, runs `on change`
@@ -2038,6 +2069,11 @@ impl Ui {
                         None => self.events.push(n.text.clone()),
                     }
                 }
+                Stmt::Key(e) => {
+                    if !self.typing && self.typed.len() < 64 {
+                        self.typed.push(eval(e, sc, &self.store).text());
+                    }
+                }
                 Stmt::Assign(n, e) => {
                     let v = eval(e, sc, &self.store);
                     if let Some(sig) = sc.env.decls.get(&n.text) {
@@ -2049,6 +2085,16 @@ impl Ui {
     }
 
     fn dispatch(&mut self) {
+        // keys of `key` statements, in order; those sent from `on key` while
+        // these are delivered are dropped (no loops)
+        if !self.typing && !self.typed.is_empty() {
+            self.typing = true;
+            for k in std::mem::take(&mut self.typed) {
+                self.send_key(&k);
+            }
+            self.typed.clear();
+            self.typing = false;
+        }
         // only events not dispatched before (they stay for take_events)
         let evs = self.events[self.dispatched.min(self.events.len())..].to_vec();
         self.dispatched = self.events.len();

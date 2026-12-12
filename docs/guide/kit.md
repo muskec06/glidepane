@@ -55,6 +55,44 @@ screen KitInput {
 | `Tooltip` | `text`, `shown` (put it inside the control; `tip` on IconButton) | — | [tooltips](../../snapshots/overlays_tooltip.png) |
 | `Icon` | `d`, `tone` ($text), `size` (24) | — | — |
 
+## On-screen keyboard
+
+For touch screens without a physical keyboard. The keys go to the focused
+field as typed keys (the `key` statement) and the field keeps the focus
+(`keep_focus`), so one `Keyboard` or `Keypad` serves every field of the
+screen. Show it with `if` while a field is focused, or keep it on screen.
+
+<!-- file: examples/guide/kit-keyboard.gp -->
+```gp
+// On-screen keyboard and keypad of the kit (docs/guide/kit.md): a touch
+// screen without a physical keyboard. The keys go to the focused field.
+use "@kit"
+
+screen KitKeyboard {
+  size: 800, 480; fill: $bg
+  out name: string = "Işık"
+  out qty: string = "42"
+  event save
+
+  TextField { at: 20, 20; value: name; label: "Operator"; placeholder: "Name"; on change: name = event.value }
+  TextField {
+    at: 340, 20; w: 160; value: qty; label: "Quantity"
+    on change: qty = event.value
+    on submit: emit save
+  }
+  Keypad { at: 540, 20; key_w: 56; key_h: 40 }
+  Keyboard { at: 0, 254; layout: "tr" }
+}
+```
+
+![kit-keyboard.gp](../../snapshots/guide_kit_keyboard.png)
+
+| Component | Properties (default) | Events | Picture |
+| --- | --- | --- | --- |
+| `Keyboard` | `layout` ("en" QWERTY; "tr" Turkish Q), `w` (800); ⇧ shifts the next letter, "123" switches to digits and symbols | — (sends keys) | [Turkish, shifted](../../snapshots/keyboard_tr_shift.png) |
+| `Keypad` | `decimal` (true), `minus` (false), `key_w` (64), `key_h` (52); ⌫ and ↵ (Enter) | — (sends keys) | [keypad](../../snapshots/guide_kit_keyboard.png) |
+| `KeyCap` | `label`, `send` (""; else the label), `kind` ("char", "action", "enter", "on"), `w`, `h` (48) | `tap` (the key) | — |
+
 ## Display and structure
 
 <!-- file: examples/guide/kit-display.gp -->

@@ -140,7 +140,7 @@ fn reads_in(block: &Block, out: &mut Vec<String>) {
             Item::Handler { body, .. } => {
                 for st in body {
                     match st {
-                        Stmt::Emit(_, Some(e)) | Stmt::Assign(_, e) => expr(e, out),
+                        Stmt::Emit(_, Some(e)) | Stmt::Assign(_, e) | Stmt::Key(e) => expr(e, out),
                         Stmt::Emit(_, None) => {}
                     }
                 }
