@@ -146,6 +146,43 @@ pub fn grab(dst: &[u8], pitch: usize, w: u32, h: u32, rot: Rotation, at: (u32, u
 }
 
 /// Options of `glidepane run`.
+/// How `run` sizes the screen to the display (phase-4/01h).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Scale {
+    /// 1 when the screen fits, else shrunk to fit.
+    Auto,
+    /// As large as fits (grows or shrinks).
+    Fit,
+    /// This factor.
+    Fixed(f64),
+}
+
+/// The scale factor for a screen of `lw` x `lh` (screen units) on a
+/// `dw` x `dh` display turned by `rot`.
+pub fn choose_scale(scale: Scale, lw: f64, lh: f64, rot: Rotation, dw: u32, dh: u32) -> f64 {
+    let (dw, dh) = turned(rot, dw, dh);
+    let fit = (dw as f64 / lw).min(dh as f64 / lh);
+    match scale {
+        Scale::Auto => {
+            if fit >= 1.0 {
+                1.0
+            } else {
+                fit
+            }
+        }
+        Scale::Fit => fit,
+        Scale::Fixed(k) => k,
+    }
+}
+
+/// The display as the screen sees it: sides swapped for 90 and 270.
+pub fn turned(rot: Rotation, dw: u32, dh: u32) -> (u32, u32) {
+    match rot {
+        Rotation::R90 | Rotation::R270 => (dh, dw),
+        _ => (dw, dh),
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Options {
     /// DRM device; None: the first /dev/dri/cardN with a connected display.
@@ -153,6 +190,7 @@ pub struct Options {
     /// Display mode `(w, h)`; None: the connector's preferred mode.
     pub mode: Option<(u32, u32)>,
     pub rotation: Rotation,
+    pub scale: Scale,
     /// Stop after this many presented frames (tests, benches); None: until
     /// SIGINT or SIGTERM.
     pub frames: Option<u64>,
@@ -411,6 +449,15 @@ mod device {
         card.acquire_master_lock()
             .map_err(|e| format!("{}: cannot take the display ({e}); is a compositor running?", path.display()))?;
         let (dw, dh) = (out.mode.size().0 as u32, out.mode.size().1 as u32);
+        let (tw, th) = crate::kms::turned(opts.rotation, dw, dh);
+        if ui.fills() {
+            ui.set_display(tw as f64, th as f64).map_err(|e| glidepane_lang::errors_json(&e))?;
+        }
+        let (lw, lh) = ui.size();
+        let k = crate::kms::choose_scale(opts.scale, lw, lh, opts.rotation, dw, dh);
+        if !ui.set_scale(k) {
+            return Err(format!("scale {k}: 1/16..16"));
+        }
         let (sw, sh) = (ui.scene().width, ui.scene().height);
         let at = place(sw, sh, opts.rotation, dw, dh).ok_or_else(|| {
             format!("the screen ({sw}x{sh}, turned {:?}) does not fit the mode {dw}x{dh}", opts.rotation)
@@ -506,7 +553,8 @@ mod device {
                 match a {
                     Action::Pointer { x, y, down } => {
                         let (x, y) = self.map.to_screen(x, y);
-                        ui.pointer(x, y, down);
+                        let k = ui.scale();
+                        ui.pointer(x / k, y / k, down);
                     }
                     Action::Leave => ui.pointer(-1e6, -1e6, false),
                     // the keyboard is grabbed, so the console never sees
@@ -734,6 +782,11 @@ mod tests {
     #[test]
     fn place_centres_and_refuses_what_does_not_fit() {
         assert_eq!(place(800, 480, Rotation::R0, 1024, 768), Some((112, 144)));
+        assert_eq!(choose_scale(Scale::Auto, 800.0, 480.0, Rotation::R0, 1024, 768), 1.0);
+        assert_eq!(choose_scale(Scale::Auto, 800.0, 480.0, Rotation::R0, 640, 480), 0.8);
+        assert_eq!(choose_scale(Scale::Fit, 800.0, 480.0, Rotation::R0, 1600, 1200), 2.0);
+        assert_eq!(choose_scale(Scale::Fit, 800.0, 480.0, Rotation::R90, 960, 1600), 2.0);
+        assert_eq!(choose_scale(Scale::Fixed(1.5), 800.0, 480.0, Rotation::R0, 10, 10), 1.5);
         assert_eq!(place(800, 480, Rotation::R90, 1024, 768), None);
         assert_eq!(place(480, 800, Rotation::R90, 1024, 768), Some((112, 144)));
     }

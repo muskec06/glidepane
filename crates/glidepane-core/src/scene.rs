@@ -385,6 +385,17 @@ impl Scene {
         IRect { x: 0, y: 0, w: self.width, h: self.height }
     }
 
+    /// Sets the root group's transform (a scale for a larger display) and
+    /// the pixel size, and marks everything for redraw.
+    pub fn set_root(&mut self, transform: Affine, width: u32, height: u32) {
+        if let Some(NodeKind::Group { transform: t, .. }) = self.nodes[0].as_mut().map(|n| &mut n.kind) {
+            *t = transform;
+        }
+        self.width = width;
+        self.height = height;
+        self.damage_all();
+    }
+
     /// Marks the whole scene for redraw.
     pub fn damage_all(&mut self) {
         self.damage.push(Rect::new(0.0, 0.0, self.width as f64, self.height as f64));

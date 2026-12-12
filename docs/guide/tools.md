@@ -16,7 +16,9 @@ glidepane render examples/guide/hello.gp --png hello.png --at 1000
 ```
 
 `check` reports load errors (file, line, column, message, hint) and lints;
-both commands take `--screen NAME` and `--theme NAME`. They exit with 1 when
+both commands take `--screen NAME` and `--theme NAME`, and `--display WxH`
+(the display a `size: fill` screen takes; default 800x480). `render --scale
+K` draws K times the size (a PNG for a 2x display). They exit with 1 when
 there are errors or lints, 2 on a usage error. A command reads only the folder
 of its file and below it (and the built-in `@kit`).
 
@@ -29,7 +31,9 @@ sudo glidepane run examples/guide/hello.gp
 draws the screen straight to the display through DRM/KMS (Linux): two
 buffers flipped on vblank, only damaged regions redrawn. Options: `--device
 /dev/dri/cardN`, `--mode WxH` (default: the display's preferred mode),
-`--rotate 0|90|180|270`, `--theme`, `--screen`; Ctrl-C (also on the
+`--rotate 0|90|180|270`, `--scale auto|fit|K` (auto: shrink a screen that
+does not fit, else 1; fit: as large as fits; a `size: fill` screen takes the
+display size), `--theme`, `--screen`; Ctrl-C (also on the
 grabbed keyboard), SIGTERM or SIGHUP stops it and gives the display back. It
 needs the DRM master (root, or no compositor running). It draws in XRGB8888,
 or XBGR8888 or RGB565 when the display offers only those.

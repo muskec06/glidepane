@@ -1,13 +1,13 @@
 //! The `glidepane` command (phase-2/07). Every command runs the tools of
 //! the library's `session::Session`, as the MCP server does:
 //!
-//!   glidepane check FILE [--screen S] [--theme T] [--at MS]   load errors and lints
+//!   glidepane check FILE [--screen S] [--theme T] [--at MS] [--display WxH]   load errors and lints
 //!   glidepane lint FILE [...]                                   lints only
 //!   glidepane dump FILE [...]                                   scene dump
-//!   glidepane render FILE --png OUT [...]                       PNG at time MS
+//!   glidepane render FILE --png OUT [...] [--scale K]           PNG at time MS
 //!   glidepane mcp [--allow-dir DIR]...                          MCP server on stdio
 //!   glidepane run FILE [--screen S] [--theme T] [--device DEV] [--mode WxH]
-//!                 [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT]
+//!                 [--rotate 0|90|180|270] [--scale auto|fit|K] [--frames N] [--seconds S] [--grab OUT]
 //!                 [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]
 //!                                                               on a display, DRM/KMS (Linux)
 //!
@@ -20,11 +20,11 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme T] [--at MS]
-       glidepane render FILE --png OUT [--screen S] [--theme T] [--at MS]
+const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme T] [--at MS] [--display WxH]
+       glidepane render FILE --png OUT [--screen S] [--theme T] [--at MS] [--display WxH] [--scale K]
        glidepane mcp [--allow-dir DIR]...   (default: the current folder)
        glidepane run FILE [--screen S] [--theme T] [--device /dev/dri/cardN] [--mode WxH]
-                     [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT.png]
+                     [--rotate 0|90|180|270] [--scale auto|fit|K] [--frames N] [--seconds S] [--grab OUT.png]
                      [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]";
 
 /// Why a command stopped: wrong use (exit 2, usage shown) or a failure
@@ -136,6 +136,7 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
                 "--device",
                 "--mode",
                 "--rotate",
+                "--scale",
                 "--frames",
                 "--seconds",
                 "--grab",
@@ -147,9 +148,9 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
         return run_display(args);
     }
     match cmd {
-        "check" | "lint" | "dump" => check_args(rest, 1, &["--screen", "--theme", "--at"], &[])?,
+        "check" | "lint" | "dump" => check_args(rest, 1, &["--screen", "--theme", "--at", "--display"], &[])?,
         "render" => {
-            check_args(rest, 1, &["--screen", "--theme", "--at", "--png"], &[])?;
+            check_args(rest, 1, &["--screen", "--theme", "--at", "--png", "--display", "--scale"], &[])?;
             if val(args, "--png").is_none() {
                 return Err(usage("render needs --png OUT"));
             }
@@ -166,6 +167,13 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
         if let Some(v) = val(args, &format!("--{k}")) {
             load[k] = json!(v);
         }
+    }
+    if let Some(d) = val(args, "--display") {
+        let (w, h) = wxh(d).ok_or_else(|| usage("--display: WxH, e.g. 1280x800"))?;
+        load["display"] = json!([w, h]);
+    }
+    if let Some(k) = val(args, "--scale") {
+        load["scale"] = json!(k.parse::<f64>().map_err(|e| usage(format!("--scale: {e}")))?);
     }
     let loaded = s.call("load", &load)?;
     if loaded.error {
@@ -204,20 +212,27 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
     }
 }
 
+/// `WxH` (e.g. 1280x800) as two numbers.
+fn wxh(s: &str) -> Option<(u32, u32)> {
+    let (w, h) = s.split_once('x')?;
+    Some((w.parse().ok()?, h.parse().ok()?))
+}
+
 /// `glidepane run`: the screen on a display through DRM/KMS (phase-3/02).
 fn run_display(args: &[String]) -> Result<ExitCode, Fail> {
-    use glidepane::kms::{Options, Rotation};
+    use glidepane::kms::{Options, Rotation, Scale};
     let file = &args[1];
     let num = |flag: &str| -> Result<Option<f64>, Fail> {
         val(args, flag).map(|v| v.parse::<f64>().map_err(|e| usage(format!("{flag}: {e}")))).transpose()
     };
     let mode = match val(args, "--mode") {
-        Some(m) => {
-            let bad = || usage("--mode: WxH, e.g. 1024x768");
-            let (w, h) = m.split_once('x').ok_or_else(bad)?;
-            Some((w.parse().map_err(|_| bad())?, h.parse().map_err(|_| bad())?))
-        }
+        Some(m) => Some(wxh(m).ok_or_else(|| usage("--mode: WxH, e.g. 1024x768"))?),
         None => None,
+    };
+    let scale = match val(args, "--scale").unwrap_or("auto") {
+        "auto" => Scale::Auto,
+        "fit" => Scale::Fit,
+        k => Scale::Fixed(k.parse().map_err(|_| usage("--scale: auto, fit or a number"))?),
     };
     let rotation = Rotation::from_degrees(num("--rotate")?.unwrap_or(0.0) as u32)
         .ok_or_else(|| usage("--rotate: 0, 90, 180 or 270"))?;
@@ -225,6 +240,7 @@ fn run_display(args: &[String]) -> Result<ExitCode, Fail> {
         device: val(args, "--device").map(PathBuf::from),
         mode,
         rotation,
+        scale,
         frames: num("--frames")?.map(|n| n as u64),
         seconds: num("--seconds")?,
         grab: val(args, "--grab").map(PathBuf::from),

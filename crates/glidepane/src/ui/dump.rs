@@ -148,8 +148,8 @@ impl Ui {
             out,
             "{{\"screen\":{},\"size\":[{},{}],\"theme\":{},\"values\":{{{}}},\"elements\":",
             json_str(name),
-            self.scene.width,
-            self.scene.height,
+            self.size.0,
+            self.size.1,
             self.theme().map_or("null".into(), json_str),
             values
                 .iter()

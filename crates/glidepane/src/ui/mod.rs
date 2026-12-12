@@ -388,6 +388,14 @@ pub struct Ui {
     fields: Vec<Rc<FieldBind>>,
     /// Text of the last copy or cut in a field.
     clipboard: String,
+    /// The screen's size in its own units (the scene is `size * scale` pixels).
+    size: (f64, f64),
+    /// Drawing scale (phase-4/01h).
+    scale: f64,
+    /// The display's size in screen units for `size: fill` (None: 800 x 480).
+    display: Option<(f64, f64)>,
+    /// The first screen has `size: fill`.
+    fills: bool,
     /// Keys sent by `key` statements, delivered after the handler (phase-4/01e).
     typed: Vec<String>,
     /// True while `typed` is being delivered: `key` in `on key` is dropped.
@@ -559,6 +567,10 @@ impl Ui {
             focus: None,
             fields: vec![],
             clipboard: String::new(),
+            size: (800.0, 480.0),
+            scale: 1.0,
+            display: None,
+            fills: false,
             typed: Vec::new(),
             typing: false,
             last_pointer: (f64::NAN, f64::NAN),
@@ -612,16 +624,26 @@ impl Ui {
         if first {
             self.bg_props = Some(props.clone());
             let size = props.values("size", &self.store).unwrap_or_default();
-            let (mut w, mut h) = (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num));
+            self.fills = matches!(size.first(), Some(Value::Word(w)) if w == "fill");
+            let (mut w, mut h) = if self.fills {
+                self.display.unwrap_or((800.0, 480.0))
+            } else {
+                (size.first().map_or(800.0, Value::num), size.get(1).map_or(480.0, Value::num))
+            };
             if !(w >= 1.0 && h >= 1.0 && w <= MAX_SIDE && h <= MAX_SIDE && w * h <= MAX_PIXELS) {
                 self.build_error.get_or_insert(format!(
                     "screen size {w} x {h}: each side 1..{MAX_SIDE}, at most {MAX_PIXELS} pixels"
                 ));
                 (w, h) = (1.0, 1.0);
             }
-            self.scene = Scene::new(w as u32, h as u32, bg);
+            self.size = (w.floor(), h.floor());
+            let (pw, ph) = self.pixels(self.scale);
+            self.scene = Scene::new(pw, ph, bg);
+            if self.scale != 1.0 {
+                self.scene.set_root(Affine::scale(self.scale), pw, ph);
+            }
         }
-        let (w, h) = (self.scene.width as f64, self.scene.height as f64);
+        let (w, h) = self.size;
         let root = self.layout.add(None, LKind::Box, Style::px(w as f32, h as f32));
         self.store.set(frame, Value::Frame([0.0, 0.0, w, h]));
         let (pos, alpha) = (self.store.signal(0.0f64), self.store.signal(if first { 1.0f64 } else { 0.0 }));
@@ -1548,7 +1570,7 @@ impl Ui {
         if !restyled && !self.replace {
             return false;
         }
-        let (w, h) = (self.scene.width as f32, self.scene.height as f32);
+        let (w, h) = (self.size.0 as f32, self.size.1 as f32);
         if restyled {
             let mut fonts = self.fonts.borrow_mut();
             let mut m = crate::measure_with(&mut fonts);
@@ -1638,6 +1660,58 @@ impl Ui {
             return vec![IRect { x: 0, y: 0, w: self.scene.width, h: self.scene.height }];
         }
         damage
+    }
+
+    /// The screen's size in its own units (the scene is this times
+    /// [`Ui::scale`] in pixels).
+    pub fn size(&self) -> (f64, f64) {
+        self.size
+    }
+
+    /// The drawing scale.
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
+    /// Pixel size of the screen at scale `k`.
+    fn pixels(&self, k: f64) -> (u32, u32) {
+        ((self.size.0 * k).round().max(1.0) as u32, (self.size.1 * k).round().max(1.0) as u32)
+    }
+
+    /// Draws the screen `k` times its size (a larger display; phase-4/01h).
+    /// Layout, `root.w`, lints and [`Ui::pointer`] stay in screen units.
+    /// Refused (false) outside 1/16..16 or past the pixel limit.
+    pub fn set_scale(&mut self, k: f64) -> bool {
+        let (pw, ph) = self.pixels(k);
+        if !(k.is_finite() && (1.0 / 16.0..=16.0).contains(&k))
+            || pw as f64 > MAX_SIDE
+            || ph as f64 > MAX_SIDE
+            || pw as f64 * ph as f64 > MAX_PIXELS
+        {
+            return false;
+        }
+        self.scale = k;
+        self.scene.set_root(Affine::scale(k), pw, ph);
+        self.repaint = true;
+        true
+    }
+
+    /// Whether the first screen takes the display's size (`size: fill`).
+    pub fn fills(&self) -> bool {
+        self.fills
+    }
+
+    /// The display's size in screen units, for a `size: fill` screen: such a
+    /// screen is built again at that size (as a reload does: `in` and `out`
+    /// values, the theme and the current screen are kept). Other screens
+    /// keep their size. Errors as [`Ui::reload`].
+    pub fn set_display(&mut self, w: f64, h: f64) -> Result<(), Vec<Error>> {
+        let (w, h) = (w.floor(), h.floor());
+        self.display = Some((w, h));
+        if !self.fills || self.size == (w, h) {
+            return Ok(());
+        }
+        self.reload(0.0).map(|_| ())
     }
 
     pub fn scene(&self) -> &Scene {

@@ -29,6 +29,11 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 
 - A file holds `use` lines, then any number of `theme`, `component` and
   `screen` declarations.
+- A screen sets its size in screen units (`size: 800, 480`), or takes the
+  size of the display with `size: fill` (800 x 480 when there is none; the
+  tools take `--display WxH`). Lay such a screen out with `fill` sizes and
+  `grow` (examples/guide/fill.gp). The screen is drawn at a scale (`render
+  --scale`, `run --scale`); input stays in screen units (phase-4/01h).
 - Inside a block, items are separated by a newline or `;`.
 - `//` starts a comment to the end of the line.
 

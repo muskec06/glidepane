@@ -301,7 +301,7 @@ impl Ui {
         if ctx.clipped || f.width() <= 0.0 || f.height() <= 0.0 {
             return;
         }
-        let (w, h) = (self.scene.width as f64, self.scene.height as f64);
+        let (w, h) = self.size;
         let t = 0.5;
         let inside = f.x0 >= -t && f.y0 >= -t && f.x1 <= w + t && f.y1 <= h + t;
         if inside {

@@ -7,10 +7,10 @@ stderr.
 ## Command
 
 ```
-glidepane check FILE [--screen S] [--theme T] [--at MS]   load errors and lints; exit 1 if any
+glidepane check FILE [--screen S] [--theme T] [--at MS] [--display WxH]   load errors and lints; exit 1 if any
 glidepane lint FILE [...]                                   lints; exit 1 if any
 glidepane dump FILE [...]                                   scene dump (docs/ui-language-v0.md §13)
-glidepane render FILE --png OUT [...]                       PNG at time MS (default 1000)
+glidepane render FILE --png OUT [...] [--scale K]           PNG at time MS (default 1000)
 glidepane mcp [--allow-dir DIR]...                          MCP server on stdio
 ```
 
@@ -29,7 +29,7 @@ claude mcp add glidepane -- glidepane mcp --allow-dir /path/to/screens
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `load` | `path` (.gp, relative to the first allowed folder), `screen`, `theme` | screens, size, themes, values; or errors with file, line, column, hint |
+| `load` | `path` (.gp, relative to the first allowed folder), `screen`, `theme`, `display` ([w, h] for a `size: fill` screen), `scale` | screens, size (screen units), scale, themes, values; or errors with file, line, column, hint |
 | `show` | `screen`, `transition` (none, fade, slide, push, pop), `ms` | values |
 | `theme` | `name`, `ms` | the theme |
 | `set` / `get` | `name`, `value` (JSON; `"#rrggbb"` for a colour) | the value |

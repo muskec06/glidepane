@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/02-releases (dev/steps/phase-4/02-releases.md); launch postponed for 01e-01g (D-057)
+**Next step:** phase-4/01h-scaling (dev/steps/phase-4/01h-scaling.md); launch postponed for 01e-01i (D-057, D-058)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -13,6 +13,8 @@
 | [01e-keyboard](steps/phase-4/01e-keyboard.md) | done | f18565c |
 | [01f-charts-table](steps/phase-4/01f-charts-table.md) | done | ff4999a |
 | [01g-hmi-controls](steps/phase-4/01g-hmi-controls.md) | done | 3e3fde2 |
+| [01h-scaling](steps/phase-4/01h-scaling.md) | pending | — |
+| [01i-image-surface](steps/phase-4/01i-image-surface.md) | pending | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
 | [04-readme](steps/phase-4/04-readme.md) | pending | — |

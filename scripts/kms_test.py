@@ -115,6 +115,28 @@ def main():
         check(f"static screen on the display, {deg} degrees", got[:2] == want[:2] and diff == 0,
               f"{diff} differing pixels" if diff else "")
 
+    # phase-4/01h: a screen turned so it does not fit is shrunk (--scale auto);
+    # a `size: fill` screen takes the display size
+    dw, dh = results.get("display", [1024, 768])
+    k = min(dh / 800, dw / 480)
+    for name, file, extra, ref_args in [
+        ("an 800x480 screen turned 90 degrees is scaled to fit", "examples/guide/kit-hmi.gp", ["--rotate", "90"],
+         ["--scale", repr(min(k, 1.0))]),
+        ("a size: fill screen takes the display", "examples/guide/fill.gp", [], ["--display", f"{dw}x{dh}"]),
+    ]:
+        ref = os.path.join(tmp, "ref.png")
+        out = os.path.join(tmp, "got.png")
+        subprocess.run([bin_, "render", file, "--png", ref, *ref_args], cwd=ROOT, check=True, capture_output=True)
+        r = run(file, *extra, "--seconds", "1.0", "--grab", out)
+        if r.returncode != 0:
+            check(name, False, r.stderr.strip()[-400:])
+            continue
+        got, want = png_rgba(out), png_rgba(ref)
+        # kit-hmi animates (spinner, blinking lamp): allow a few pixels
+        diff = sum(1 for i in range(0, len(want[2]), 4) if got[2][i:i + 4] != want[2][i:i + 4])
+        check(name, got[:2] == want[:2] and diff < 0.01 * want[0] * want[1],
+              f"{got[:2]} vs {want[:2]}, {diff} differing pixels")
+
     r = run(screen, "--mode", "7x7", "--seconds", "0.1")
     check("a missing mode is refused", r.returncode != 0 and "modes:" in r.stderr, r.stderr.strip()[-200:])
 

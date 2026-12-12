@@ -13,6 +13,8 @@ carried over as step 06 here), a full Yocto image build.
 | 01e-keyboard | Keypad and on-screen keyboard in the kit; `key` statement, `keep_focus` (D-057) | Claude |
 | 01f-charts-table | TrendChart and Table | Claude |
 | 01g-hmi-controls | Stepper, time/date pickers, Spinner, StatusLamp, alarms, SideNav | Claude |
+| 01h-scaling | Screens scale to the display; `size: fill` takes its size (D-058) | Claude |
+| 01i-image-surface | App images (`Ui::set_image`), JPEG | Claude |
 | 02-releases | Tagged GitHub Releases: archives + SHA256SUMS, built by CI from a tag | Claude |
 | 03-install | Install paths tested on clean containers: archive, `cargo install`, .deb | Claude |
 | 04-readme | README rewritten from measured numbers only; pictures from snapshots | Claude |

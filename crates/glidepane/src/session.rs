@@ -117,7 +117,9 @@ impl Session {
         let xy = || obj(json!({"x": n("x in screen pixels"), "y": n("y in screen pixels")}), &["x", "y"]);
         json!([
             {"name": "load", "description": "Load a .gp file (inside the allowed folders) and show a screen, then run it for 1000 ms so enter motions settle. Returns the screens, size, themes and the screen's values, or the load errors (file:line:col, message, hint).",
-             "inputSchema": obj(json!({"path": s("the .gp file; relative to the first allowed folder"), "screen": s("screen name; default the first"), "theme": s("theme name; default the first")}), &["path"])},
+             "inputSchema": obj(json!({"path": s("the .gp file; relative to the first allowed folder"), "screen": s("screen name; default the first"), "theme": s("theme name; default the first"),
+                 "display": {"type": "array", "items": {"type": "number"}, "description": "[w, h]: the display size a `size: fill` screen takes (default 800 x 480)"},
+                 "scale": n("draw the screen this many times its size (screenshots); input stays in screen units; default 1")}), &["path"])},
             {"name": "show", "description": "Show another screen of the loaded files.",
              "inputSchema": obj(json!({"screen": s("screen name"), "transition": s("none (default), fade, slide, push or pop"), "ms": n("transition time, default 300")}), &["screen"])},
             {"name": "theme", "description": "Switch the theme; colours move in `ms` (default 0).",
@@ -203,15 +205,35 @@ impl Session {
                 {
                     return Err(format!("no theme `{t}`; the files have: {}", ui.themes().join(", ")));
                 }
+                if !args["display"].is_null() {
+                    let d = args["display"]
+                        .as_array()
+                        .filter(|a| a.len() == 2)
+                        .and_then(|a| Some((a[0].as_f64()?, a[1].as_f64()?)));
+                    let (w, h) = d.ok_or("`display` is [w, h]")?;
+                    if !(w >= 1.0 && h >= 1.0 && w <= 8192.0 && h <= 8192.0) {
+                        return Err("`display`: each side 1..8192".into());
+                    }
+                    if let Err(e) = ui.set_display(w, h) {
+                        let errors = parse(glidepane_lang::errors_json(&e));
+                        return Ok(Output { json: json!({"ok": false, "errors": errors}), png: None, error: true });
+                    }
+                }
+                if !args["scale"].is_null() {
+                    let k = args["scale"].as_f64().ok_or("`scale` is a number")?;
+                    if !ui.set_scale(k) {
+                        return Err(format!("scale {k}: 1/16..16, at most 8192 pixels a side"));
+                    }
+                }
                 ui.frame(0.0);
                 ui.frame(SETTLE_MS);
                 self.now = SETTLE_MS;
-                let s = ui.scene();
                 let out = json!({
                     "ok": true,
                     "screen": ui.current_screen(),
                     "screens": ui.screen_names(),
-                    "size": [s.width, s.height],
+                    "size": [whole(ui.size().0), whole(ui.size().1)],
+                    "scale": ui.scale(),
                     "themes": ui.themes(),
                     "theme": ui.theme(),
                     "values": parse(ui.values_json()),
@@ -321,4 +343,9 @@ impl Session {
             other => Err(format!("unknown tool `{other}`")),
         }
     }
+}
+
+/// A number as an integer when it is whole (sizes read `[800, 480]`).
+fn whole(v: f64) -> Json {
+    if v.fract() == 0.0 && v.abs() < 1e15 { json!(v as i64) } else { json!(v) }
 }
