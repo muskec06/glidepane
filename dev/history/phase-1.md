@@ -277,3 +277,11 @@
 - Measured: x86_64 VM: release binary 5,317,376 B (+44 KB); click in a 2000-char field: not measured in release (debug test: 3 clicks < 1 s)
 - Decision: none lasting
 - Open: idle KMS loop still wakes every 16 ms (01b)
+
+### 01d-package-fixes — done (9c4ec4b; CI fixes 626a596, 720f8a2)
+- What exists: kit in crates/glidepane/kit/ (`KIT`, examples use `@kit/...`); 0.1.0, publishable crates with `include`, internal deps `=0.1.0`, caret versions; rust-version 1.96; .cargo/config.toml GLIDEPANE_SNAPSHOT_ROOT; main.rs `Fail::Usage` (exit 2) / `Fail::Run` (exit 1), `check_args`, `-V`; ci.yml msrv + package jobs; yocto gate 1.96 (master), PV 0.1.0+git
+- Next step uses: `cargo package --locked --workspace --exclude render-spike` (all 5 crates build from their packages)
+- Run: `cargo +1.96 check --locked --workspace --exclude render-spike --all-targets`
+- Measured: x86_64 VM: workspace checks with Rust 1.96; packages 9-102 KB (.crate)
+- Decision: D-053 (Rust 1.96, Yocto master; replaces D-046), D-054 (kit in crate), D-055 (no exact pins), D-056 (snapshot root)
+- Open: wrynose not parsed in CI (scarthgap, whinlatter, master are; master needs LAYERNAME, no LAYERDEPENDS); glidepane-bin still without armv7 (§D 14)
