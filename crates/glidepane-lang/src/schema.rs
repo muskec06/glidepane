@@ -137,8 +137,8 @@ pub const FUNCTIONS: &[(&str, usize, usize, &str, &str)] = &[
     ("line", 2, 2, "path", "line(p, q)"),
     ("polar", 4, 4, "point", "polar(cx, cy, r, angle)"),
     ("polyline", 1, 1, "path", "polyline(points)"),
-    ("plot", 3, 3, "path", "plot(values 0..1, w, h): a line through the values"),
-    ("plot_area", 3, 3, "path", "plot_area(values, w, h): the area under plot"),
+    ("plot", 3, 5, "path", "plot(values, w, h [, min, max]): a line through the values (min 0, max 1)"),
+    ("plot_area", 3, 5, "path", "plot_area(values, w, h [, min, max]): the area under plot"),
     ("svg", 1, 1, "path", "svg(\"M0 0 L10 10\")"),
 ];
 

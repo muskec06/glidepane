@@ -434,13 +434,20 @@ fn points(v: &Value) -> Vec<Point> {
     }
 }
 
-fn plot(values: &Value, w: f64, h: f64) -> Vec<Point> {
+/// Points of `values` across `w` x `h`: `lo` at the bottom, `hi` at the top
+/// (0 and 1 when not given or equal); values that are not finite are left out.
+fn plot(values: &Value, w: f64, h: f64, lo: f64, hi: f64) -> Vec<Point> {
     let Value::List(items) = values else { return vec![] };
+    let (lo, span) = if hi.is_finite() && lo.is_finite() && hi != lo { (lo, hi - lo) } else { (0.0, 1.0) };
     let n = items.len();
     items
         .iter()
         .enumerate()
-        .map(|(i, v)| Point::new(if n > 1 { i as f64 * w / (n - 1) as f64 } else { 0.0 }, h - v.num() * h))
+        .filter(|(_, v)| v.num().is_finite())
+        .map(|(i, v)| {
+            let y = (h - (v.num() - lo) / span * h).clamp(-MAX_COORD, MAX_COORD);
+            Point::new(if n > 1 { i as f64 * w / (n - 1) as f64 } else { 0.0 }, y)
+        })
         .collect()
 }
 
@@ -495,10 +502,14 @@ fn call(f: &str, a: &[Value]) -> Value {
         }
         "line" => Value::Path(Rc::new(poly(&points(&Value::List(Rc::new(a.to_vec())))))),
         "polyline" => Value::Path(Rc::new(poly(&points(a.first().unwrap_or(&Value::None))))),
-        "plot" => Value::Path(Rc::new(poly(&plot(a.first().unwrap_or(&Value::None), n(1), n(2))))),
+        "plot" => {
+            let (lo, hi) = if a.len() >= 5 { (n(3), n(4)) } else { (0.0, 1.0) };
+            Value::Path(Rc::new(poly(&plot(a.first().unwrap_or(&Value::None), n(1), n(2), lo, hi))))
+        }
         "plot_area" => {
             let (w, h) = (n(1), n(2));
-            let mut pts = plot(a.first().unwrap_or(&Value::None), w, h);
+            let (lo, hi) = if a.len() >= 5 { (n(3), n(4)) } else { (0.0, 1.0) };
+            let mut pts = plot(a.first().unwrap_or(&Value::None), w, h, lo, hi);
             if pts.is_empty() {
                 return Value::Path(Rc::new(BezPath::new()));
             }

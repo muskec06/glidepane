@@ -112,3 +112,113 @@ component PageHeader(title: string, back: bool = true) rect {
   text title { at: back ? 56 : 20, 0; h: 56; align: start center; font: 17 600 }
   rect { at: 0, 55; size: parent.w, 1; fill: $line }
 }
+
+// A trend: up to four series from the app (`series`, one list of values per
+// series, drawn between `min` at the bottom and `max` at the top) over a grid
+// with five y labels (`decimals` 0..2), up to seven x labels spread from the
+// first to the last value, a legend (`names`) and up to four limit lines.
+component TrendChart(series: list<list<float>>, names: list<string> = [], title: string = "", unit: string = "", min: float = 0, max: float = 1, decimals: int = 0, x_labels: list<string> = [], limits: list<float> = []) rect {
+  size: 480, 260; radius: $radius_lg; fill: $panel; border: 1 $line
+  prop pl: float = 56
+  prop pw: float = w - pl - 20
+  prop ph: float = h - 44 - 40
+  prop xy: float = h - 30
+  row {
+    at: 16, 12; gap: 8; align: start center
+    text title { font: $text_md 600; color: $text }
+    text unit { font: $text_sm; color: $dim }
+  }
+  row {
+    at: 16, 12; w: parent.w - 36; gap: 14; align: end center
+    repeat s in 4 {
+      if s < len(names) {
+        row {
+          gap: 6; align: start center
+          rect { size: 10, 10; radius: 5; fill: s == 0 ? $accent : s == 1 ? $warn : s == 2 ? $danger : $dim }
+          text names[s] { font: $text_sm; color: $dim }
+        }
+      }
+    }
+  }
+  repeat k in 5 {
+    rect { at: pl, 44 + k * ph / 4; size: pw, 1; fill: $line }
+    text (decimals <= 0 ? "{max - (max - min) * k / 4:.0}" : decimals == 1 ? "{max - (max - min) * k / 4:.1}" : "{max - (max - min) * k / 4:.2}") {
+      at: 8, 44 + k * ph / 4 - 8; size: pl - 16, 16; align: end center; font: $text_sm; color: $dim
+    }
+  }
+  group {
+    at: pl, 44; size: pw, ph; clip: true
+    if len(series) == 1 {
+      path { d: plot_area(series[0], parent.w, parent.h, min, max); fill: linear(180deg, alpha($accent, 0.3), alpha($accent, 0)) }
+    }
+    repeat q in 4 {
+      if q < len(limits) {
+        rect { at: 0, parent.h - (limits[q] - min) / (max - min) * parent.h - 1; size: parent.w, 2; fill: alpha($danger, 0.8) }
+      }
+    }
+    repeat s in 4 {
+      if s < len(series) {
+        path { d: plot(series[s], parent.w, parent.h, min, max); stroke: 2 (s == 0 ? $accent : s == 1 ? $warn : s == 2 ? $danger : $dim) round }
+      }
+    }
+  }
+  repeat q in 7 {
+    if q < len(x_labels) {
+      text x_labels[q] {
+        at: q == 0 ? pl : q == len(x_labels) - 1 ? pl + pw - 80 : pl + q * pw / (len(x_labels) - 1) - 40, xy
+        size: 80, 16; align: (q == 0 ? start : q == len(x_labels) - 1 ? end : center) center; font: $text_sm; color: $dim
+      }
+    }
+  }
+}
+
+// Rows from the app under a header: `rows` (each a list of cell texts),
+// `columns` the header, `widths` per column (else equal), `aligns` per column
+// ("start" or "end"). Up to 100 rows and 8 columns; the rows scroll.
+// `on select` gets the row index; `selected` highlights a row (-1: none).
+component Table(columns: list<string>, rows: list<list<string>>, widths: list<float> = [], aligns: list<string> = [], selected: int = -1, row_h: float = 36) rect {
+  event select
+  size: 480, 260; radius: $radius_lg; fill: $panel; border: 1 $line
+  prop eq: float = (w - 24) / clamp(len(columns), 1, 8)
+  prop x1: float = len(widths) > 0 ? widths[0] : eq
+  prop x2: float = x1 + (len(widths) > 1 ? widths[1] : eq)
+  prop x3: float = x2 + (len(widths) > 2 ? widths[2] : eq)
+  prop x4: float = x3 + (len(widths) > 3 ? widths[3] : eq)
+  prop x5: float = x4 + (len(widths) > 4 ? widths[4] : eq)
+  prop x6: float = x5 + (len(widths) > 5 ? widths[5] : eq)
+  prop x7: float = x6 + (len(widths) > 6 ? widths[6] : eq)
+  repeat j in 8 {
+    if j < len(columns) {
+      text columns[j] {
+        at: 12 + (j == 0 ? 0 : j == 1 ? x1 : j == 2 ? x2 : j == 3 ? x3 : j == 4 ? x4 : j == 5 ? x5 : j == 6 ? x6 : x7) + 8, 0
+        size: (len(widths) > j ? widths[j] : eq) - 16, 40; align: (aligns[j] == "end" ? end : start) center
+        font: $text_sm 600; color: $dim
+      }
+    }
+  }
+  rect { at: 0, 40; size: parent.w, 1; fill: $line }
+  scroll {
+    at: 1, 41; size: parent.w - 2, parent.h - 42
+    group {
+      size: parent.w, len(rows) * row_h
+      repeat i in 100 {
+        if i < len(rows) {
+          rect {
+            at: 0, i * row_h; size: parent.w, row_h
+            fill: i == selected ? alpha($accent, 0.16) : pressed ? $press : hovered ? alpha($line, 0.5) : transparent
+            on click: emit select(i)
+            repeat j in 8 {
+              if j < len(columns) {
+                text rows[i][j] {
+                  at: 11 + (j == 0 ? 0 : j == 1 ? x1 : j == 2 ? x2 : j == 3 ? x3 : j == 4 ? x4 : j == 5 ? x5 : j == 6 ? x6 : x7) + 8, 0
+                  size: (len(widths) > j ? widths[j] : eq) - 16, row_h; align: (aligns[j] == "end" ? end : start) center
+                  font: $text_md; color: $text
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

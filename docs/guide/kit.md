@@ -55,6 +55,46 @@ screen KitInput {
 | `Tooltip` | `text`, `shown` (put it inside the control; `tip` on IconButton) | — | [tooltips](../../snapshots/overlays_tooltip.png) |
 | `Icon` | `d`, `tone` ($text), `size` (24) | — | — |
 
+## Data
+
+A trend and a table fed by the app: set `temp` or `batches` with `Ui::set`
+(or the MCP `set` tool, nested JSON arrays for `batches`) and they follow.
+
+<!-- file: examples/guide/kit-data.gp -->
+```gp
+// Data components of the kit (docs/guide/kit.md): a trend and a table, fed
+// by the app through `in` values.
+use "@kit"
+
+screen KitData {
+  size: 800, 480; fill: $bg
+  in temp: list<float> = [61, 62, 64, 63, 66, 68, 67, 70, 72, 71, 74, 73]
+  in limit: list<float> = [65, 65, 66, 66, 67, 68, 68, 69, 70, 70, 71, 72]
+  in batches: list<list<string>> = [
+    ["B-1021", "Mix", "284", "OK"], ["B-1022", "Fill", "280", "OK"], ["B-1023", "Seal", "12", "Stopped"],
+    ["B-1024", "Mix", "301", "OK"], ["B-1025", "Fill", "296", "OK"], ["B-1026", "Seal", "290", "OK"]
+  ]
+  out row: int = 2
+
+  TrendChart {
+    at: 20, 20; size: 760, 210; title: "Oven temperature"; unit: "°C"; min: 55; max: 80
+    series: [temp, limit]; names: ["Zone 1", "Set point"]; x_labels: ["08:00", "09:00", "10:00", "11:00"]; limits: [76]
+  }
+  Table {
+    at: 20, 250; size: 760, 210; columns: ["Batch", "Step", "Parts", "State"]
+    widths: [200, 200, 160, 176]; aligns: ["start", "start", "end", "start"]
+    rows: batches; selected: row; on select: row = event.value
+  }
+}
+```
+
+![kit-data.gp](../../snapshots/guide_kit_data.png)
+
+| Component | Properties (default) | Events | Picture |
+| --- | --- | --- | --- |
+| `TrendChart` | `series` (up to 4 lists of values), `names` ([]), `title` (""), `unit` (""), `min` (0), `max` (1), `decimals` (0) for the five y labels, `x_labels` (up to 7, first to last value), `limits` (up to 4 lines) | — | [light theme](../../snapshots/data_light.png) |
+| `Table` | `columns` (up to 8), `rows` (up to 100 lists of cell texts; they scroll), `widths` (else equal), `aligns` ("start", "end"), `selected` (-1), `row_h` (36) | `select` (the row index) | [selected row](../../snapshots/data_dark_row3.png) |
+
 ## On-screen keyboard
 
 For touch screens without a physical keyboard. The keys go to the focused
