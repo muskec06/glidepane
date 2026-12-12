@@ -34,7 +34,7 @@ Fix steps: phase-4/01a–01d in dev/STATUS.md. Scratch reproductions are not kep
 12. `--mode` searches only the first connector; fallback CRTC may be in use (dual HDMI). kms.rs:176-207.
 13. Silent input failures (grab result, EACCES, dropped `--input`). input.rs:318-345. Log them.
 
-## C. Runtime correctness — step 01c
+## C. Runtime correctness — step 01c: all fixed (4ea9a28), crates/glidepane/tests/runtime.rs
 1. (R) `wrap: true` / `lines: N` ignored when drawing: text is one line with ellipsis. ui/mod.rs:1390 (`fit(.., 1)`), 1384.
 2. (R) Hot reload discards the new scene's full damage → stale pixels on KMS. ui/reload.rs:133.
 3. (R) `show(.., None)` does not cancel a running transition → wrong screen visible. ui/mod.rs:645.

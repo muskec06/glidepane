@@ -1,14 +1,14 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01c-runtime-fixes (dev/review-0.1.0.md §C)
+**Next step:** phase-4/01d-package-fixes (dev/review-0.1.0.md §D 1-3, 6-8, 11, 12)
 
 | Step | State | Commit |
 | --- | --- | --- |
 | [01-scope](steps/phase-4/01-scope.md) | done (D-050) | — |
 | [01a-input-hardening](review-0.1.0.md) | done (review §A) | be27be0 |
 | [01b-device-fixes](review-0.1.0.md) | done (review §B) | 61931a6 |
-| [01c-runtime-fixes](review-0.1.0.md) | pending (review §C) | — |
+| [01c-runtime-fixes](review-0.1.0.md) | done (review §C) | 4ea9a28 |
 | [01d-package-fixes](review-0.1.0.md) | pending (review §D 1-3, 6-8, 11, 12) | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
@@ -23,6 +23,14 @@
 
 ## Handoff notes (last 3)
 
+### 01c-runtime-fixes — done (4ea9a28)
+- What exists: wrapped text drawn with its lines, BreakWord for long words, `NodeKind::Text.lines` for bounds; `Ui.repaint` after reload; `show(None)` stops transitions (`Animator::stop`), drops focus/drag; scroll re-clamp in `layout_pass`, `HOLD_MS` no-fling; `Ui::at(now)` (kms.rs calls it); `Spring::sane` + NaN/gap guards; checker: spring ranges, no `animate` on in/out, base-element events on components; `Fonts::carets` + grapheme `Edit::with_stops`; blur spread in `Prep::commands`; `Loader::load_seen` + `Watch::touch(tried)`
+- Next step uses: nothing new
+- Run: `cargo test -p glidepane --test runtime`
+- Measured: x86_64 VM: release binary 5,317,376 B (+44 KB); click in a 2000-char field: not measured in release (debug test: 3 clicks < 1 s)
+- Decision: none lasting
+- Open: idle KMS loop still wakes every 16 ms (01b)
+
 ### 01b-device-fixes — done (61931a6)
 - What exists: input.rs (Decoder: SYN_DROPPED resync, per-slot positions `slots`/`shown`, `with_slot`, `gone`; Devices: INPUT_PROP_DIRECT for scanned touch, ENODEV drop, logged grab/EACCES/no devices, `fds`); kms.rs (`Format` Xrgb8888/Xbgr8888/Rgb565 with `blit`/`grab`, `pick_format` from plane formats, `Planar` + add_planar_framebuffer, `Restore` guard, `catch_signals` sigaction no SA_RESTART + SIGHUP/SIGQUIT, `say` ignores EPIPE, poll-based vblank wait with 1 s timeout, page-flip fallback, Ctrl+C stops, --mode over all connectors, free CRTC preferred); touch_test.py Ctrl+C check
 - Next step uses: nothing new
@@ -36,11 +44,3 @@
 - Run: `cargo test --release -q -p glidepane --test hostile`
 - Measured: x86_64 VM: every review case refused or drawn in < 0.1 s; panic=unwind binary 5,273,376 B vs 5,021,232 B (+5 %); gallery render 24.5 ms median of 5 (was ~22)
 - Decision: D-052 (release profile panic = "unwind")
-
-### 07-gate — done, gate passed (dc77f96; CI fix 8d355ae)
-- What exists: scripts/gate_phase3.py (run in kms.yml on vkms + uinput); dev/steps/phase-4/ (draft, 8 steps); scripts/device_bench.py; armv7 release job (17e7e7f)
-- Next step uses: the user's decision; then phase-4/01-scope
-- Run: `python3 scripts/gate_phase3.py --out gate.json` (needs sudo, /dev/dri, /dev/uinput)
-- Measured: CI run 48805550550 x86_64/arm64: all 5 gate rows met; binary 5.0/3.9 MB; first KMS frame from process start 16.0/15.8 ms; kit interval p99 16.70/17.30 ms; dashboard render median 0.19/0.24 ms (results/2026-12-11-gate-phase3-ci.json). Boards: not measured
-- Decision: D-047 (armv7 archive), D-048 (board numbers deferred to phase-4/06)
-- Open: real boards, full Yocto image build, touch latency
