@@ -105,6 +105,14 @@ impl Ui {
         let mut next = Ui::new(program.files, self.fonts.clone());
         next.watch = Some(Watch::new(&path, &program.paths, allowed.as_deref()));
         next.display = self.display;
+        {
+            let old = self.images.borrow();
+            let mut imgs = next.images.borrow_mut();
+            imgs.allowed = old.allowed.clone();
+            for (name, img) in old.app_images() {
+                imgs.set_shared(&mut next.store, &name, img);
+            }
+        }
         next.scale = self.scale;
         if let Some(t) = self.theme() {
             next.set_theme(t, 0.0);

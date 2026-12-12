@@ -126,6 +126,8 @@ impl Session {
              "inputSchema": obj(json!({"name": s("theme name"), "ms": n("ms")}), &["name"])},
             {"name": "set", "description": "Set an `in` or `out` value of the screen (JSON: number, bool, string, list; \"#rrggbb\" for a colour).",
              "inputSchema": obj(json!({"name": s("declared name"), "value": {"description": "the new value"}}), &["name", "value"])},
+            {"name": "image", "description": "Set the app image `name` (what `image \"@name\"` shows) from a PNG or JPEG file inside the allowed folders, as an app does with camera or video frames.",
+             "inputSchema": obj(json!({"name": s("image name, without @"), "path": s("PNG or JPEG file; relative to the first allowed folder")}), &["name", "path"])},
             {"name": "get", "description": "Read a declared value of the screen.",
              "inputSchema": obj(json!({"name": s("declared name")}), &["name"])},
             {"name": "pointer", "description": "Move the pointer, pressed or not. Returns the events the screen sent and its values.",
@@ -138,7 +140,7 @@ impl Session {
             {"name": "screenshot", "description": "The screen as a PNG image at the current time.", "inputSchema": obj(json!({}), &[])},
             {"name": "dump", "description": "The screen as JSON: values, theme and the element tree with kind, component and parameters, box [x,y,w,h], text, resolved properties, what each binding reads and input state.",
              "inputSchema": obj(json!({}), &[])},
-            {"name": "lint", "description": "Problems on the screen as it is now: text-fit, contrast (WCAG AA), target-size (24 px), off-screen, unused declarations.",
+            {"name": "lint", "description": "Problems on the screen as it is now: text-fit, contrast (WCAG AA), target-size (24 px), off-screen, image (an image with no picture), unused declarations.",
              "inputSchema": obj(json!({}), &[])},
         ])
     }
@@ -279,6 +281,22 @@ impl Session {
                 }
                 self.step()?;
                 Ok(Output::ok(json!({"name": n, "value": parse(self.ui()?.get_json(n).unwrap_or_default())})))
+            }
+            "image" => {
+                let n = text(args, "name")?.trim_start_matches('@').to_string();
+                let path = self.resolve(text(args, "path")?)?;
+                let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+                if len > crate::ui::MAX_IMAGE_FILE {
+                    return Err(format!("{} is over {} MB", path.display(), crate::ui::MAX_IMAGE_FILE >> 20));
+                }
+                let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+                let pm = crate::render::Pixmap::decode_image(&bytes, crate::ui::MAX_IMAGE_PIXELS)?;
+                let (w, h) = (pm.width, pm.height);
+                if !self.ui()?.set_image(&n, pm) {
+                    return Err(format!("image `{n}` refused: at most 64 names"));
+                }
+                self.step()?;
+                Ok(Output::ok(json!({"name": n, "size": [w, h]})))
             }
             "get" => {
                 let n = text(args, "name")?;

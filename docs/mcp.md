@@ -40,6 +40,7 @@ claude mcp add glidepane -- glidepane mcp --allow-dir /path/to/screens
 | `screenshot` | — | PNG image and its size |
 | `dump` | — | the scene dump |
 | `lint` | — | `ok` and the lints |
+| `image` | `name`, `path` (PNG or JPEG in an allowed folder) | the image's size; `image "@name"` elements show it |
 
 A loaded screen is run for 1000 ms so its enter motions settle. Time moves
 only with `frame`.

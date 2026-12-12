@@ -85,7 +85,21 @@ fn an_agent_builds_and_checks_a_screen() {
     let tools = s.request("tools/list", json!({}));
     let names: Vec<&str> =
         tools["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-    for t in ["load", "set", "get", "pointer", "key", "frame", "screenshot", "dump", "lint", "click", "show", "theme"] {
+    for t in [
+        "load",
+        "set",
+        "get",
+        "pointer",
+        "key",
+        "frame",
+        "screenshot",
+        "dump",
+        "lint",
+        "click",
+        "show",
+        "theme",
+        "image",
+    ] {
         assert!(names.contains(&t), "{t} in {names:?}");
     }
 

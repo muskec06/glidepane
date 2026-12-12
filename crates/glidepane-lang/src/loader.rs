@@ -89,6 +89,11 @@ impl Program {
 
 impl Loader {
     /// `allowed`: folders the loader may read (`use`, `image`). They must exist.
+    /// The folders files may be read from (canonical).
+    pub fn allowed(&self) -> &[PathBuf] {
+        &self.allowed
+    }
+
     pub fn new(allowed: &[impl AsRef<Path>]) -> Result<Self, Error> {
         let mut out = vec![];
         for a in allowed {
@@ -433,6 +438,8 @@ impl Loader {
                             && let Some(a) = arg
                         {
                             match a.plain_str() {
+                                // `@name`: an image the app sets (phase-4/01i)
+                                Some(p) if p.starts_with('@') => {}
                                 Some(p) => {
                                     if let Err(e) = self.check_path(p, dir, src, a.span) {
                                         errors.push(e);

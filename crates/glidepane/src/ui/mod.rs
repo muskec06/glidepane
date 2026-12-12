@@ -18,6 +18,8 @@
 
 mod dump;
 mod field;
+mod images;
+pub use images::{MAX_APP_IMAGES, MAX_IMAGE_FILE, MAX_IMAGE_PIXELS};
 mod lint;
 mod reload;
 mod value;
@@ -396,6 +398,8 @@ pub struct Ui {
     display: Option<(f64, f64)>,
     /// The first screen has `size: fill`.
     fills: bool,
+    /// Pictures of `image` elements (phase-4/01i).
+    images: Rc<std::cell::RefCell<images::Images>>,
     /// Keys sent by `key` statements, delivered after the handler (phase-4/01e).
     typed: Vec<String>,
     /// True while `typed` is being delivered: `key` in `on key` is dropped.
@@ -472,6 +476,8 @@ struct Zone {
 /// What a screen is built from.
 struct Builder<'a> {
     components: HashMap<&'a str, &'a Component>,
+    /// The folder of each component's file (relative image paths).
+    dirs: HashMap<&'a str, Rc<std::path::PathBuf>>,
     tokens: Tokens,
     clock: Signal<Value>,
     /// The box of the screen being built.
@@ -500,6 +506,7 @@ impl Ui {
             None => program.screens.first().map(|s| s.0.clone()).unwrap_or_default(),
         };
         let mut ui = Ui::new(program.files, fonts);
+        ui.images.borrow_mut().allowed = loader.allowed().to_vec();
         ui.watch = Some(reload::Watch::new(path, &program.paths, allowed));
         ui.add_screen(&name);
         ui.check_built(path)?;
@@ -517,6 +524,7 @@ impl Ui {
 
     fn new(files: Vec<File>, fonts: SharedFonts) -> Ui {
         let mut store = Store::new();
+        let images = Rc::new(std::cell::RefCell::new(images::Images::new(&mut store)));
         let clock = store.signal(Value::Num(0.0));
         // Every theme's values; the first theme is active.
         let empty = empty_scope(&mut store, Rc::new(HashMap::new()));
@@ -571,6 +579,7 @@ impl Ui {
             scale: 1.0,
             display: None,
             fills: false,
+            images,
             typed: Vec::new(),
             typing: false,
             last_pointer: (f64::NAN, f64::NAN),
@@ -602,6 +611,13 @@ impl Ui {
         let files = self.files.clone();
         let b = Builder {
             components: files.iter().flat_map(|f| f.components.iter()).map(|c| (c.name.text.as_str(), c)).collect(),
+            dirs: files
+                .iter()
+                .flat_map(|f| {
+                    let d = Rc::new(dir_of(&f.source.name));
+                    f.components.iter().map(move |c| (c.name.text.as_str(), d.clone()))
+                })
+                .collect(),
             tokens: self.tokens.clone(),
             clock: self.clock,
             root: self.clock,
@@ -612,7 +628,11 @@ impl Ui {
         self.building = index;
         let frame = self.store.signal(Value::Frame([0.0; 4]));
         let b = Builder { root: frame, ..b };
-        let env = Rc::new(self.env(&sc.body, HashMap::new(), HashMap::new(), &b));
+        let mut env = self.env(&sc.body, HashMap::new(), HashMap::new(), &b);
+        if let Some(f) = files.iter().find(|f| f.screens.iter().any(|s| s.name.text == name)) {
+            env.dir = Rc::new(dir_of(&f.source.name));
+        }
+        let env = Rc::new(env);
         let scope = Rc::new(Scope { env: env.clone(), locals: vec![], frame, parent_frame: frame });
         self.decl_props(&sc.body, &scope);
         let props = Props::new(own_props(&sc.body, &scope));
@@ -909,6 +929,9 @@ impl Ui {
             }
         }
         let mut env = self.env(&c.body, params, defaults, b);
+        if let Some(d) = b.dirs.get(comp) {
+            env.dir = d.clone();
+        }
         // Typed defaults for parameters nobody gave.
         for p in &c.params {
             if !env.params.contains_key(&p.name.text) && !env.defaults.contains_key(&p.name.text) {
@@ -1500,6 +1523,45 @@ impl Ui {
                     n.visible = visible(&vis, r);
                 });
             }
+            El::Image => {
+                // a clipping group (for `fit: cover`) holding the picture
+                let none = SKind::Group { transform: Affine::IDENTITY, clip: None, opacity: 1.0, blur: 0.0 };
+                let gid = self.scene.add(self.sparent, none);
+                self.scene.bind(gid, move |t, n| {
+                    let f = frame_of(&t.read(frame));
+                    n.kind = SKind::Group {
+                        transform: Affine::IDENTITY,
+                        clip: Some(RoundedRect::from_rect(f, 0.0)),
+                        opacity: 1.0,
+                        blur: 0.0,
+                    };
+                });
+                let id = self.scene.add(gid, placeholder.clone());
+                let images = self.images.clone();
+                self.scene.bind(id, move |t, n| {
+                    let r: &dyn Read = t;
+                    let f = frame_of(&r.read(frame));
+                    let Some(img) = image_of(&images, &arg, r) else {
+                        n.kind = placeholder.clone();
+                        n.visible = false;
+                        return;
+                    };
+                    let (iw, ih) = (img.0.width as f64, img.0.height as f64);
+                    let fit = props.one("fit", r);
+                    let rect = match fit.as_ref().and_then(Value::word) {
+                        Some("fill") => f,
+                        word => {
+                            let (kx, ky) = (f.width() / iw, f.height() / ih);
+                            let k = if word == Some("cover") { kx.max(ky) } else { kx.min(ky) };
+                            let (w, h) = (iw * k, ih * k);
+                            let (x, y) = (f.x0 + (f.width() - w) / 2.0, f.y0 + (f.height() - h) / 2.0);
+                            Rect::new(x, y, x + w, y + h)
+                        }
+                    };
+                    n.kind = SKind::Image { rect, image: img };
+                    n.visible = visible(&vis, r);
+                });
+            }
             _ => {}
         }
     }
@@ -1556,6 +1618,17 @@ impl Ui {
             let t = Tracker::new(&self.store);
             let (mut style, text) = style_of(l, &t);
             style.gone = !visible(&l.conds, &t);
+            if l.el == El::Image && (style.w == Dim::Auto || style.h == Dim::Auto) {
+                // natural size: the picture's (screen units = pixels)
+                let (iw, ih) =
+                    image_of(&self.images, &l.arg, &t).map_or((0.0, 0.0), |i| (i.0.width as f32, i.0.height as f32));
+                if style.w == Dim::Auto {
+                    style.w = Dim::Px(iw);
+                }
+                if style.h == Dim::Auto {
+                    style.h = Dim::Px(ih);
+                }
+            }
             let deps = t.into_deps();
             let node = l.node;
             self.lbinds[i].deps = deps;
@@ -1697,6 +1770,15 @@ impl Ui {
     }
 
     /// Whether the first screen takes the display's size (`size: fill`).
+    /// Sets app image `name`: `image "@name"` elements show it, and only
+    /// what they cover is redrawn on the next frame. A camera or a video
+    /// decoder in the app calls this per frame (phase-4/01i). False (and
+    /// nothing changes) when it is empty, over 16 megapixels or a new name
+    /// past [`MAX_APP_IMAGES`].
+    pub fn set_image(&mut self, name: &str, image: crate::render::Pixmap) -> bool {
+        self.images.borrow_mut().set(&mut self.store, name, image)
+    }
+
     pub fn fills(&self) -> bool {
         self.fills
     }
@@ -2257,6 +2339,7 @@ fn empty_env(st: &mut Store, tokens: Tokens, clock: Signal<Value>, root: Signal<
         tokens,
         events: vec![],
         relay: HashMap::new(),
+        dir: Rc::new(std::path::PathBuf::new()),
     }
 }
 
@@ -2527,6 +2610,31 @@ pub const KIT: &[(&str, &str)] = &[
     ("@kit/display.gp", include_str!("../../kit/display.gp")),
     ("@kit/overlay.gp", include_str!("../../kit/overlay.gp")),
 ];
+
+/// The picture of an `image` element now (None: none to show).
+fn image_of(
+    images: &std::cell::RefCell<images::Images>,
+    arg: &Option<(Expr, Rc<Scope>)>,
+    r: &dyn Read,
+) -> Option<crate::core::scene::ImageData> {
+    image_result(images, arg, r).ok()
+}
+
+/// The picture of an `image` element, or why there is none.
+pub(crate) fn image_result(
+    images: &std::cell::RefCell<images::Images>,
+    arg: &Option<(Expr, Rc<Scope>)>,
+    r: &dyn Read,
+) -> Result<crate::core::scene::ImageData, String> {
+    let (e, sc) = arg.as_ref().ok_or("no file named")?;
+    let src = eval(e, sc, r).text();
+    images.borrow_mut().get(&src, &sc.env.dir, r)
+}
+
+/// The folder of a source file (named by its path).
+fn dir_of(name: &str) -> std::path::PathBuf {
+    Path::new(name).parent().map(Path::to_path_buf).unwrap_or_default()
+}
 
 /// A loader for `path` reading inside `allowed` (None: its folder), with the
 /// built-in kit.

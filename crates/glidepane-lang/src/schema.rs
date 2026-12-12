@@ -93,7 +93,11 @@ pub const ELEMENTS: &[(&str, &str, &[Prop])] = &[
             ("stroke", "width brush [round|butt|square]", "none", "outline"),
         ],
     ),
-    ("image", "file path", &[("fit", "contain|cover|fill", "contain", "how the image fills the box")]),
+    (
+        "image",
+        "PNG or JPEG file path, or \"@name\" (an app image)",
+        &[("fit", "contain|cover|fill", "contain", "how the image fills the box")],
+    ),
     ("row", "", LAYOUT),
     ("column", "", LAYOUT),
     (

@@ -59,7 +59,7 @@ lower-case letter. A component may not use itself, directly or indirectly.
 | `field` | its text | no | `color`, `font`, `placeholder`, `caret`, `selection`; `on change`, `on submit` (phase-2/02c) |
 | `scroll` | — | yes | `axis` (`vertical`, `horizontal`), `thumb`; `on change` (`event.value`, `event.max`) (phase-2/03c) |
 | `path` | — | no | `d` (a path value), `fill`, `stroke` |
-| `image` | the file path | no | `fit` (`contain`, `cover`, `fill`) |
+| `image` | a PNG or JPEG file path, or `"@name"` (an app image) | no | `fit` (`contain`, `cover`, `fill`) |
 | `row`, `column` | — | yes | `gap`, `padding`, `align`; children may set `grow` |
 | `grid` | — | yes | `columns`, `rows`, `gap`, `padding`; children may set `cell` |
 | `repeat` | `i in 3`, `item in list` or `item, i in list` (i: index) | yes | — (its children are repeated) |
@@ -78,6 +78,14 @@ size: measured text for `text`, the image size for `image`, the size of the
 content for the layouts, and the rest of the parent's box for `group` and
 `rect`. `fill` as a width or height means "to the parent's edge".
 `parent.w`, `parent.h` name the parent's size, `w`, `h` the element's own.
+
+**Images** (phase-4/01i). A path is relative to the file the `image` is
+written in and must stay inside the allowed folders. `fit: contain` (the
+default) shows all of the picture, centred; `cover` fills the box and
+clips; `fill` stretches. `image "@camera"` shows pixels the app sets with
+`Ui::set_image("camera", pixmap)` (the MCP tool `image` takes a file):
+a camera, a video the app decodes, a map. An update redraws only the box of
+the elements showing it. Glidepane decodes no video itself.
 Text without `color` or a family uses the theme tokens `text` and
 `family` when the theme defines them; the default font size is 14.
 
@@ -513,7 +521,8 @@ a person. What that asks of the design, and where it is met:
   disabled components exempt), `target-size` (an element that takes clicks,
   drags or keys under 24 x 24 px, WCAG 2.2 AA), `off-screen` (a box partly
   or fully outside the screen, unless inside a `scroll` or a clipping
-  group), `unused` (a component parameter or declaration, or a screen's
+  group), `image` (an `image` with no picture: a file that cannot be read
+  or decoded, or an app image not set yet), `unused` (a component parameter or declaration, or a screen's
   `in` or `prop`, that nothing reads; with `file:line:col`). Every example
   screen is free of lints; the kit screens in every theme.
 - **A closed loop (phase-2/07):** the `glidepane` command (`check`, `lint`,

@@ -19,6 +19,7 @@ pub struct GpuRenderer {
     prep: Prep,
     bindings: vello_gpu::TextureBindings,
     textures: HashMap<usize, (u64, ImageData)>,
+    next_texture: u64,
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
     renderer: Option<Pipeline>,
@@ -51,6 +52,7 @@ impl GpuRenderer {
             prep: Prep::new(fonts),
             bindings: vello_gpu::TextureBindings::new(),
             textures: HashMap::new(),
+            next_texture: 0,
             device,
             queue,
             renderer: None,
@@ -117,6 +119,15 @@ impl GpuRenderer {
             .expect("vello_gpu render");
         self.queue.submit([enc.finish()]);
         self.scene = Some(vs);
+        self.prep.evict_images();
+        let bindings = &mut self.bindings;
+        self.textures.retain(|_, (id, img)| {
+            let keep = Arc::strong_count(&img.0) > 1;
+            if !keep {
+                bindings.remove(vello_gpu::TextureId(*id));
+            }
+            keep
+        });
     }
 
     /// Uploads an image once (premultiplied RGBA8) and binds it; returns its id.
@@ -154,7 +165,8 @@ impl GpuRenderer {
             wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: None },
             wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
         );
-        let id = self.textures.len() as u64 + 1;
+        self.next_texture += 1;
+        let id = self.next_texture;
         self.bindings.insert(vello_gpu::TextureId(id), tex.create_view(&wgpu::TextureViewDescriptor::default()));
         // keep the image alive so its address is not reused by another image
         self.textures.insert(key, (id, img.clone()));

@@ -1,0 +1,43 @@
+{
+ "what": "app image (640x480 RGBA) set every frame on an 800x480 screen: update = Ui::set_image + frame; draw = CPU render of the damage (phase-4/01i)",
+ "command": "cargo run --release -p glidepane --example image_bench -- 600",
+ "machine": "x86_64 cloud VM, 4 vCPU (this session); CI runs the same in render.yml",
+ "date": "2026-12-12",
+ "arch": "x86_64",
+ "image": [
+  640,
+  480
+ ],
+ "cases": [
+  {
+   "case": "1:1",
+   "frames": 600,
+   "damaged_px_per_frame": 307328,
+   "update": {
+    "median_ms": 0.005,
+    "p99_ms": 0.009,
+    "max_ms": 0.031
+   },
+   "draw": {
+    "median_ms": 1.213,
+    "p99_ms": 2.803,
+    "max_ms": 4.486
+   }
+  },
+  {
+   "case": "shrunk",
+   "frames": 600,
+   "damaged_px_per_frame": 77312,
+   "update": {
+    "median_ms": 0.004,
+    "p99_ms": 0.009,
+    "max_ms": 0.024
+   },
+   "draw": {
+    "median_ms": 0.922,
+    "p99_ms": 1.137,
+    "max_ms": 2.975
+   }
+  }
+ ]
+}

@@ -60,6 +60,8 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 --toolkits glidepane --frames out/anim > out/animations.json
       - name: Kit screen frame time next to the dashboard, CPU and GPU (phase-2/03c)
         run: cargo run --release --locked -q -p glidepane --features gpu --example kit_bench -- --bench 600 --gpu > out/kit-bench.json
+      - name: App image updated every frame (phase-4/01i)
+        run: cargo run --release --locked -q -p glidepane --example image_bench -- 600 > out/image-bench.json
       - name: Layout time (phase-1/03)
         run: cargo run --release --locked -q -p glidepane --example layout_bench -- 2000 > out/layout.json
       - name: Phase 0 gate (phase-0/06)

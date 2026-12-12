@@ -47,8 +47,8 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   keypad, time and date pickers, alarms among them) with
   three themes (dark, light, contrast), built
   into the binary as `use "@kit"`.
-- Hot reload in a window; a scene dump; five lints (text fit, WCAG contrast,
-  target size, off-screen, unused).
+- Hot reload in a window; a scene dump; six lints (text fit, WCAG contrast,
+  target size, off-screen, image, unused).
 - One `glidepane` binary: `check`, `lint`, `dump`, `render` and an MCP
   server (`glidepane mcp`) with the same tools.
 - `glidepane run FILE`: the screen on a display through DRM/KMS, no

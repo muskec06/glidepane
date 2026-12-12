@@ -10,6 +10,8 @@
 //!   than 24 x 24 px (WCAG 2.2 AA, 2.5.8).
 //! - `off-screen`: an element's box is partly or fully outside the screen
 //!   (not inside a `scroll` or a clipping group).
+//! - `image`: an `image` element has no picture (a file that cannot be
+//!   read or decoded, or an app image not set yet).
 //! - `unused`: a component parameter or declaration, or a screen's `in` or
 //!   `prop`, that nothing reads.
 
@@ -195,6 +197,7 @@ impl Ui {
             }
             self.lint_text(i, ctx, &drawn[..pos], &mut out);
             self.lint_offscreen(i, ctx, &mut out);
+            self.lint_image(i, &mut out);
         }
         self.lint_targets(si, &order, &mut out);
         self.lint_unused(&mut out);
@@ -288,6 +291,24 @@ impl Ui {
                     short(&ts.text),
                     ratio
                 ),
+                element: Some(i),
+                at: Some(bx(f)),
+                source: None,
+            });
+        }
+    }
+
+    fn lint_image(&self, i: usize, out: &mut Vec<Lint>) {
+        let l = &self.lbinds[i];
+        if l.el != El::Image {
+            return;
+        }
+        let t = crate::core::reactive::Tracker::new(&self.store);
+        if let Err(e) = super::image_result(&self.images, &l.arg, &t) {
+            let f = frame_of(self.store.get(l.frame));
+            out.push(Lint {
+                rule: "image",
+                message: format!("the image shows nothing: {e}"),
                 element: Some(i),
                 at: Some(bx(f)),
                 source: None,

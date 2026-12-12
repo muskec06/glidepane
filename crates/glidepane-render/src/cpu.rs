@@ -73,5 +73,6 @@ impl Renderer for CpuRenderer {
                 self.draw_region(scene, r, target);
             }
         }
+        self.prep.evict_images();
     }
 }

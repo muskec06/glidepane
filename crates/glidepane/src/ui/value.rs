@@ -220,6 +220,8 @@ pub struct Env {
     /// For a component instance: the caller's handlers of the component's
     /// own events (`on change` where it is used), run by `emit`.
     pub relay: HashMap<String, Vec<Relayed>>,
+    /// The folder of the file the owner is written in (relative image paths).
+    pub dir: Rc<std::path::PathBuf>,
 }
 
 /// Where an expression is evaluated: its env, repeat variables and boxes.

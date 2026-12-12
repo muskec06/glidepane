@@ -74,7 +74,9 @@ type TextKey = (String, u64, u32, u32, u8);
 pub(crate) struct Prep {
     pub fonts: Fonts,
     text_cache: HashMap<NodeId, (TextKey, Arc<Vec<GlyphRun>>)>,
-    image_cache: HashMap<usize, vello_cpu::Image>,
+    /// Decoded images by address; the entry keeps the image alive so the
+    /// address is not reused, and goes once only the cache holds it.
+    image_cache: HashMap<usize, (ImageData, vello_cpu::Image)>,
 }
 
 impl Prep {
@@ -103,6 +105,7 @@ impl Prep {
         self.image_cache
             .entry(key)
             .or_insert_with(|| {
+                let keep = img.clone();
                 let data = peniko::ImageData {
                     data: peniko::Blob::new(Arc::new(img.0.rgba.clone())),
                     format: peniko::ImageFormat::Rgba8,
@@ -110,12 +113,20 @@ impl Prep {
                     width: img.0.width,
                     height: img.0.height,
                 };
-                vello_cpu::Image {
+                let image = vello_cpu::Image {
                     image: vello_cpu::ImageSource::from_peniko_image_data(&data),
                     sampler: Default::default(),
-                }
+                };
+                (keep, image)
             })
+            .1
             .clone()
+    }
+
+    /// Drops cached images the scene no longer holds (an app image replaced
+    /// by a newer frame).
+    pub fn evict_images(&mut self) {
+        self.image_cache.retain(|_, (img, _)| Arc::strong_count(&img.0) > 1);
     }
 
     /// Commands for everything that may touch `region` (scene coordinates),

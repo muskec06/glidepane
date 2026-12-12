@@ -109,6 +109,7 @@ reports two lints, each with the rule, the element, its box and what to do:
 | `contrast` | text against what is drawn below it, WCAG 2 AA (4.5:1; 3:1 for large text) |
 | `target-size` | something that takes clicks, drags or keys is smaller than 24 x 24 px (WCAG 2.2 AA) |
 | `off-screen` | a box is partly or fully outside the screen (not inside a `scroll` or a clipping group) |
+| `image` | an `image` has no picture (a file that cannot be read or decoded, an app image not set) |
 | `unused` | a parameter, declaration, `in` or `prop` that nothing reads |
 
 Lints check the screen as it is at that moment (`--at MS`, `--theme`). Every
