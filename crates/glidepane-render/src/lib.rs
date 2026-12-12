@@ -72,6 +72,11 @@ impl Pixmap {
             }
         };
         if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            // the size from IHDR first: the decoder's own limits differ by platform
+            if bytes.len() >= 24 && &bytes[12..16] == b"IHDR" {
+                let be = |i: usize| u32::from_be_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]) as u64;
+                check(be(16), be(20))?;
+            }
             let mut dec = png::Decoder::new(std::io::Cursor::new(bytes));
             dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
             let mut reader = dec.read_info().map_err(|e| e.to_string())?;
