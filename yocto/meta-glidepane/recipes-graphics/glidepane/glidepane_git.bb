@@ -8,7 +8,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=eb1e647870add0502f8f010b19de32af"
 
 SRC_URI = "git://github.com/muskec06/glidepane.git;protocol=https;branch=main"
 # bumped with scripts/yocto_crates.py --srcrev, which also rewrites the crates
-SRCREV = "9c4ec4be67bc5a40c57fd2b9cc40af4281fb4d1d"
+SRCREV = "f992e0c09ba4905c3d8440bde674f943172ff21f"
 PV = "0.1.0+git"
 
 inherit cargo
