@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01i-image-surface (dev/steps/phase-4/01i-image-surface.md); launch postponed for 01e-01i (D-057, D-058)
+**Next step:** phase-4/02-releases (dev/steps/phase-4/02-releases.md); the additions before launch (01e-01i, D-057, D-058) are done
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | [01f-charts-table](steps/phase-4/01f-charts-table.md) | done | ff4999a |
 | [01g-hmi-controls](steps/phase-4/01g-hmi-controls.md) | done | 3e3fde2 |
 | [01h-scaling](steps/phase-4/01h-scaling.md) | done | de660c1 |
-| [01i-image-surface](steps/phase-4/01i-image-surface.md) | pending | — |
+| [01i-image-surface](steps/phase-4/01i-image-surface.md) | done | e4d967d |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
 | [04-readme](steps/phase-4/04-readme.md) | pending | — |
@@ -27,6 +27,14 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 01i-image-surface — done (e4d967d)
+- What exists: `image` drawn at last (ui/mod.rs `El::Image` in `paint`, natural size in layout); ui/images.rs (`Images`: files inside allowed folders, app images with a version signal each); `Ui::set_image(name, Pixmap)`; `Pixmap::decode_image` (PNG any type, JPEG via zune-jpeg, size checked before allocation); MCP tool `image`; lint `image`; render caches evict replaced images (CPU, GPU)
+- Next step uses: examples/guide/image.gp, examples/image_bench.rs (also in render.yml)
+- Run: `cargo test -p glidepane --test images`
+- Measured: x86_64 VM 4 vCPU: 640x480 app image per frame: set_image+frame 0.005 ms median, CPU draw 1.21 ms median / 2.80 ms p99 (1:1), 0.92 / 1.14 ms (shrunk to 320x240) (results/2026-12-12-image-update-x86_64.json); release binary 5,570,736 B (+213,664 B, JPEG decoder); 151 tests
+- Decision: D-059 (`@name`, paths relative to the element's file, zune-jpeg, limits)
+- Open: image files are not hot-reloaded when they change; the image screens not looked at (image budget)
 
 ### 01h-scaling — done (de660c1)
 - What exists: `Scene::set_root`; `Ui::size/scale/set_scale/fills/set_display` (logical size; `size: fill`); session `load` takes `display`, `scale`; CLI `--display WxH`, `render --scale K`, `run --scale auto|fit|K` (`kms::Scale`, `kms::choose_scale`, `kms::turned`); examples/guide/fill.gp; tests/scaling.rs (3); kms_test.py: turned screen shrunk, fill screen on vkms
@@ -42,12 +50,4 @@
 - Measured: x86_64 VM: release binary 5,334,656 B (+12 KB); 144 tests
 - Decision: none lasting
 - Open: no picture of the kit-hmi/kit-data screens was looked at (image budget); layout checked from the scene dump and pixel probes only
-
-### 01f-charts-table — done (ff4999a)
-- What exists: value.rs `plot(values, w, h, lo, hi)` (plot/plot_area 3..5 args, non-finite values left out); kit/display.gp `TrendChart` (4 series, 5 y labels, 7 x labels, legend, 4 limits) and `Table` (8 columns, 100 rows via literal `repeat` + `if`, x1..x7 props, scroll, `select`); examples/guide/kit-data.gp; tests/data.rs (3); ci.yml package job drops ~/.cargo/registry/src/*/glidepane* (929040c)
-- Next step uses: literal `repeat N` + `if i < len(list)` for lists from the app (nested repeats over app lists exceed the 20000 load limit)
-- Run: `cargo test -p glidepane --test data`
-- Measured: x86_64 VM: release binary 5,323,008 B (+6 KB); 139 tests
-- Decision: none lasting
-- Open: Table rows not focusable (no arrow keys); local `cargo package` needs `cargo clean -p glidepane-lang ...` after a language change (stale registry build)
 

@@ -293,3 +293,11 @@
 - Measured: x86_64 VM: release binary 5,316,960 B (no change worth noting); 136 tests
 - Decision: D-057 (launch postponed for 01e-01g)
 - Open: key repeat on hold, auto-show while a field is focused (screens use `if`)
+
+### 01f-charts-table — done (ff4999a)
+- What exists: value.rs `plot(values, w, h, lo, hi)` (plot/plot_area 3..5 args, non-finite values left out); kit/display.gp `TrendChart` (4 series, 5 y labels, 7 x labels, legend, 4 limits) and `Table` (8 columns, 100 rows via literal `repeat` + `if`, x1..x7 props, scroll, `select`); examples/guide/kit-data.gp; tests/data.rs (3); ci.yml package job drops ~/.cargo/registry/src/*/glidepane* (929040c)
+- Next step uses: literal `repeat N` + `if i < len(list)` for lists from the app (nested repeats over app lists exceed the 20000 load limit)
+- Run: `cargo test -p glidepane --test data`
+- Measured: x86_64 VM: release binary 5,323,008 B (+6 KB); 139 tests
+- Decision: none lasting
+- Open: Table rows not focusable (no arrow keys); local `cargo package` needs `cargo clean -p glidepane-lang ...` after a language change (stale registry build)
