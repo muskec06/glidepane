@@ -58,6 +58,8 @@ impl Fonts {
         b.push_default(StyleProperty::FontFamily(parley::FontFamily::named(&self.family)));
         b.push_default(StyleProperty::FontSize(size));
         b.push_default(StyleProperty::FontWeight(FontWeight::new(weight)));
+        // a word wider than the box breaks instead of running out of it
+        b.push_default(StyleProperty::OverflowWrap(parley::OverflowWrap::BreakWord));
         b.build(s)
     }
 
@@ -106,6 +108,41 @@ impl Fonts {
             }
         }
         chars[..lo].iter().collect::<String>().trim_end().to_string() + "…"
+    }
+
+    /// Caret stops of a text on one line: `(char index, x)` at every edge of
+    /// a grapheme cluster, sorted by index, from `(0, 0)` to
+    /// `(char count, width)`. One shaping, so hit-testing a long text is linear.
+    pub fn carets(&mut self, s: &str, size: f32, weight: f32) -> Vec<(usize, f32)> {
+        let mut layout = self.build(s, size, weight);
+        layout.break_all_lines(None);
+        let mut char_at = vec![0usize; s.len() + 1];
+        let mut n = 0;
+        for (b, _) in s.char_indices() {
+            char_at[b] = n;
+            n += 1;
+        }
+        char_at[s.len()] = n;
+        let mut out = vec![(0usize, 0.0f32), (n, 0.0)];
+        let mut width = 0.0f32;
+        for line in layout.lines() {
+            for item in line.items() {
+                let PositionedLayoutItem::GlyphRun(gr) = item else { continue };
+                let mut x = gr.offset();
+                for c in gr.run().visual_clusters() {
+                    let r = c.text_range();
+                    let (start, end) = if c.is_rtl() { (x + c.advance(), x) } else { (x, x + c.advance()) };
+                    out.push((char_at[r.start.min(s.len())], start));
+                    out.push((char_at[r.end.min(s.len())], end));
+                    x += c.advance();
+                }
+                width = width.max(x);
+            }
+        }
+        out[1].1 = width;
+        out.sort_by_key(|p| p.0);
+        out.dedup_by_key(|p| p.0);
+        out
     }
 
     pub fn layout(&mut self, s: &str, width: f64, size: f32, weight: f32, align: Align) -> Vec<GlyphRun> {

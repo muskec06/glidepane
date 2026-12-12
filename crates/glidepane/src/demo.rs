@@ -25,7 +25,7 @@ pub fn panel(x: f64, y: f64, w: f64, h: f64, r: f64) -> NodeKind {
 
 #[allow(clippy::too_many_arguments)]
 pub fn text(s: &str, x: f64, y: f64, w: f64, size: f32, weight: f32, color: Color, align: Align) -> NodeKind {
-    NodeKind::Text { text: s.into(), origin: Point::new(x, y), width: w, size, weight, color, align }
+    NodeKind::Text { text: s.into(), origin: Point::new(x, y), width: w, size, weight, color, align, lines: 1 }
 }
 
 fn arc(center: Point, r: f64, start_deg: f64, sweep_deg: f64) -> BezPath {

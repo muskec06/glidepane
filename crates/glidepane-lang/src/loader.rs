@@ -196,6 +196,13 @@ impl Loader {
 
     /// Loads, checks and expands. Errors are all errors found (at least one).
     pub fn load(&self, path: &Path) -> Result<Program, Vec<Error>> {
+        self.load_seen(path, &mut vec![])
+    }
+
+    /// [`Loader::load`] that also lists in `seen` every file it tried to
+    /// read (allowed paths only), also when loading fails: a host watching
+    /// for a fix watches these.
+    pub fn load_seen(&self, path: &Path, tried: &mut Vec<PathBuf>) -> Result<Program, Vec<Error>> {
         let shown = path.display().to_string();
         let root =
             path.canonicalize().map_err(|e| vec![Error::bare(Kind::File, &shown, format!("cannot open: {e}"))])?;
@@ -206,6 +213,7 @@ impl Loader {
         let mut files = vec![parse_file(&src).map_err(|e| vec![e])?];
         let mut dirs = vec![root.parent().map(Path::to_path_buf).unwrap_or_default()];
         let mut paths = vec![root.clone()];
+        tried.push(root.clone());
         let mut seen: HashSet<PathBuf> = HashSet::from([root]);
         let mut errors = vec![];
         let mut i = 0;
@@ -216,6 +224,11 @@ impl Loader {
                 let p = match self.check_path(&u.path, &dirs[i], &fsrc, u.span) {
                     Ok(p) => p,
                     Err(e) => {
+                        // a missing file inside the allowed folders: watched until it appears
+                        let want = lexical(&dirs[i].join(&u.path));
+                        if e.kind == Kind::File && self.allowed.iter().any(|a| want.starts_with(a)) {
+                            tried.push(want);
+                        }
                         errors.push(e);
                         continue;
                     }
@@ -223,6 +236,7 @@ impl Loader {
                 if !seen.insert(p.clone()) {
                     continue;
                 }
+                tried.push(p.clone());
                 if files.len() >= self.limits.files {
                     errors.push(Error::new(
                         Kind::Limit,

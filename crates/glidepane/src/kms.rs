@@ -495,9 +495,13 @@ mod device {
 
     impl Input {
         /// Hands waiting input to `ui`; prints the events the screen emits.
-        fn apply(&mut self, ui: &mut Ui) {
+        fn apply(&mut self, ui: &mut Ui, now_ms: f64) {
             use crate::input::Action;
-            for a in self.devs.poll() {
+            let actions = self.devs.poll();
+            if !actions.is_empty() {
+                ui.at(now_ms);
+            }
+            for a in actions {
                 self.actions += 1;
                 match a {
                     Action::Pointer { x, y, down } => {
@@ -577,7 +581,7 @@ mod device {
             if damage.is_empty() {
                 // nothing moved: wait up to a frame (input wakes us sooner)
                 wait(&input.devs.fds(), 16);
-                input.apply(ui);
+                input.apply(ui, start.elapsed().as_secs_f64() * 1e3);
                 let now = start.elapsed().as_secs_f64() * 1e3;
                 damage = ui.frame(now);
                 last_flip = None; // an idle gap is not a frame interval
@@ -656,7 +660,7 @@ mod device {
             ran.frames += 1;
             ran.front = back;
             back = 1 - back;
-            input.apply(ui);
+            input.apply(ui, start.elapsed().as_secs_f64() * 1e3);
             damage = ui.frame(start.elapsed().as_secs_f64() * 1e3);
         }
     }

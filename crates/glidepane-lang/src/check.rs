@@ -27,6 +27,8 @@ struct Owner {
     writable: HashSet<String>,
     readonly: HashSet<String>,
     events: HashSet<String>,
+    /// `in` and `out` names: set from outside, never animated.
+    io: HashSet<String>,
 }
 
 /// Where a block sits.
@@ -106,6 +108,9 @@ impl Ctx<'_> {
                     if !owner.names.insert(name.text.clone()) {
                         self.err(Kind::Duplicate, src, name.span, format!("`{}` declared twice", name.text));
                     }
+                    if *kind != DeclKind::Prop {
+                        owner.io.insert(name.text.clone());
+                    }
                     if *kind == DeclKind::In {
                         owner.readonly.insert(name.text.clone());
                     } else {
@@ -181,6 +186,14 @@ impl Ctx<'_> {
                 Item::Animate { prop, timing } => {
                     if place == Place::Control {
                         self.err(Kind::Rule, src, prop.span, "`animate` cannot be used directly inside repeat or if");
+                    } else if owner.io.contains(&prop.text) {
+                        self.err(
+                            Kind::Rule,
+                            src,
+                            prop.span,
+                            format!("`{}` is an `in`/`out` value: animate a `prop` instead", prop.text),
+                        )
+                        .hint = Some(format!("prop shown: number = {}\nanimate shown: 200ms", prop.text));
                     } else if !owner.names.contains(&prop.text)
                         && !props.contains(&prop.text.as_str())
                         && !params.contains(&prop.text)
@@ -195,13 +208,24 @@ impl Ctx<'_> {
                     if place == Place::Control {
                         self.err(Kind::Rule, src, event.span, "handlers cannot be used directly inside repeat or if");
                     }
+                    // a field's text changed (`event.value`) or Enter was pressed;
+                    // scrolled: `event.value` (offset), `event.max`
+                    let builtin = |e: &str| -> Vec<String> {
+                        match e {
+                            "field" => vec!["change".into(), "submit".into()],
+                            "scroll" => vec!["change".into()],
+                            _ => vec![],
+                        }
+                    };
                     let own: Vec<String> = match place {
-                        Place::Instance(c) => self.components.get(c).map(|s| s.events.clone()).unwrap_or_default(),
-                        // a field's text changed (`event.value`) or Enter was pressed
-                        Place::Root("field") | Place::Element("field") => vec!["change".into(), "submit".into()],
-                        // scrolled: `event.value` (offset), `event.max`
-                        Place::Root("scroll") | Place::Element("scroll") => vec!["change".into()],
-                        _ => vec![],
+                        // a component's own events, and those of the element it is based on
+                        Place::Instance(c) => self
+                            .components
+                            .get(c)
+                            .map(|s| s.events.iter().cloned().chain(builtin(&s.base)).collect())
+                            .unwrap_or_default(),
+                        Place::Root(e) | Place::Element(e) => builtin(e),
+                        Place::Control => vec![],
                     };
                     if !schema::EVENTS.contains(&event.text.as_str()) && !own.contains(&event.text) {
                         let cands = schema::EVENTS.iter().copied().chain(own.iter().map(String::as_str));
@@ -381,6 +405,16 @@ impl Ctx<'_> {
                 [a, b] => {
                     self.expr(src, a, owner, scope);
                     self.expr(src, b, owner, scope);
+                    let lit = |e: &Expr| match e.kind {
+                        ExprKind::Number(v, _) => Some(v),
+                        _ => None,
+                    };
+                    let bad = lit(a).is_some_and(|k| !(1.0..=1e6).contains(&k))
+                        || lit(b).is_some_and(|c| !(0.0..=1e3).contains(&c));
+                    if bad {
+                        self.err(Kind::Rule, src, *span, "spring stiffness must be 1..1000000 and damping 0..1000")
+                            .hint = Some("spring(300, 22)".into());
+                    }
                 }
                 _ => {
                     self.err(Kind::Rule, src, *span, "spring takes a preset or (stiffness, damping)").hint =
@@ -447,7 +481,13 @@ impl Ctx<'_> {
 
 impl Owner {
     fn new() -> Self {
-        Self { names: HashSet::new(), writable: HashSet::new(), readonly: HashSet::new(), events: HashSet::new() }
+        Self {
+            names: HashSet::new(),
+            writable: HashSet::new(),
+            readonly: HashSet::new(),
+            events: HashSet::new(),
+            io: HashSet::new(),
+        }
     }
 }
 

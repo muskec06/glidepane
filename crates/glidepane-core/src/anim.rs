@@ -88,6 +88,19 @@ impl Spring {
     /// No overshoot (critically damped for mass 1).
     pub const SMOOTH: Self = Self { stiffness: 170.0, damping: 26.0, mass: 1.0 };
 
+    /// The spring kept inside what the 1 ms integration step handles:
+    /// mass > 0, stiffness/mass in 1..=1e6, damping/mass up to 1000 (larger
+    /// values diverge to NaN) and at least 5 % of critical (or it never rests).
+    pub fn sane(self) -> Self {
+        let ok = |v: f64, d: f64| if v.is_finite() { v } else { d };
+        let mass = ok(self.mass, 1.0).max(1e-3);
+        let stiffness = ok(self.stiffness, Self::SNAPPY.stiffness).clamp(mass, 1e6 * mass);
+        // at least 5 % of critical damping, so that it comes to rest
+        let least = 0.1 * (stiffness * mass).sqrt();
+        let damping = ok(self.damping, Self::SNAPPY.damping).clamp(least, (1e3 * mass).max(least));
+        Self { stiffness, damping, mass }
+    }
+
     /// One semi-implicit Euler step of `dt` seconds.
     fn step(&self, pos: &mut f64, vel: &mut f64, target: f64, dt: f64) {
         let force = -self.stiffness * (*pos - target) - self.damping * *vel;
@@ -210,6 +223,7 @@ impl Animator {
     /// Moves `s` toward `target` with a spring; a spring already running on
     /// `s` keeps its velocity (retargeting is smooth).
     pub fn spring_to(&mut self, store: &Store, s: Signal<f64>, target: f64, spring: Spring, now: f64) {
+        let spring = spring.sane();
         let current = self.tracks.iter().find(|(t, _)| t.id() == s.id()).map(|(_, m)| m.clone());
         let motion = match current {
             Some(Motion::Spring { pos, vel, at_ms, .. }) => Motion::Spring { spring, pos, vel, target, at_ms },
@@ -221,6 +235,11 @@ impl Animator {
     fn replace(&mut self, s: Signal<f64>, m: Motion) {
         self.tracks.retain(|(t, _)| t.id() != s.id());
         self.tracks.push((s, m));
+    }
+
+    /// Stops any motion on `s`; the value stays where it is.
+    pub fn stop(&mut self, s: Signal<f64>) {
+        self.tracks.retain(|(t, _)| t.id() != s.id());
     }
 
     pub fn is_active(&self) -> bool {
@@ -253,11 +272,18 @@ impl Animator {
                     }
                 }
                 Motion::Spring { spring, pos, vel, target, at_ms } => {
+                    // a long gap between frames: the spring has long settled
+                    if now - *at_ms > 10_000.0 {
+                        *pos = *target;
+                        *vel = 0.0;
+                        *at_ms = now;
+                    }
                     while *at_ms + STEP_MS <= now {
                         spring.step(pos, vel, *target, STEP_MS / 1000.0);
                         *at_ms += STEP_MS;
                     }
-                    if (*pos - *target).abs() < REST && vel.abs() < REST { (*target, true) } else { (*pos, false) }
+                    let settled = (*pos - *target).abs() < REST && vel.abs() < REST;
+                    if settled || !pos.is_finite() || !vel.is_finite() { (*target, true) } else { (*pos, false) }
                 }
             };
             store.set(*s, value);
@@ -369,5 +395,33 @@ mod tests {
         assert_eq!(*st.get(d), 2.0);
         an.tick(&mut st, 550.0);
         assert_eq!(*st.get(d), 3.0);
+    }
+
+    #[test]
+    fn extreme_springs_settle_without_nan() {
+        for spring in [
+            Spring { stiffness: 1e9, damping: 22.0, mass: 1.0 },
+            Spring { stiffness: 300.0, damping: 1e9, mass: 1.0 },
+            Spring { stiffness: f64::NAN, damping: -5.0, mass: 0.0 },
+        ] {
+            let mut st = Store::new();
+            let s = st.signal(0.0);
+            let mut an = Animator::new();
+            an.spring_to(&st, s, 1.0, spring, 0.0);
+            let mut t = 0.0;
+            while t < 60_000.0 && an.is_active() {
+                t += 16.0;
+                an.tick(&mut st, t);
+            }
+            assert!(!an.is_active(), "{spring:?} still moving");
+            assert_eq!(*st.get(s), 1.0, "{spring:?}");
+        }
+        // a long pause between frames ends the spring at once
+        let mut st = Store::new();
+        let s = st.signal(0.0);
+        let mut an = Animator::new();
+        an.spring_to(&st, s, 1.0, Spring::BOUNCY, 0.0);
+        an.tick(&mut st, 1e12);
+        assert_eq!(*st.get(s), 1.0);
     }
 }

@@ -1,5 +1,6 @@
 //! Editing of a `field`: one line of text with a caret and a selection
-//! anchor, both char indices. Pure functions; mod.rs applies them to the
+//! anchor, both char indices that the caret moves between by grapheme
+//! clusters (`stops`). Pure functions; mod.rs applies them to the
 //! field's bound text and runs `on change` / `on submit`.
 
 /// The editable state of a field.
@@ -8,6 +9,9 @@ pub struct Edit {
     pub text: String,
     pub caret: usize,
     pub anchor: usize,
+    /// Char indices the caret may stop at (grapheme edges), sorted; empty:
+    /// every char.
+    pub stops: Vec<usize>,
 }
 
 /// What a key did.
@@ -29,7 +33,29 @@ pub const MAX_CHARS: usize = 4096;
 impl Edit {
     pub fn new(text: String, caret: usize, anchor: usize) -> Edit {
         let n = text.chars().count();
-        Edit { text, caret: caret.min(n), anchor: anchor.min(n) }
+        Edit { text, caret: caret.min(n), anchor: anchor.min(n), stops: vec![] }
+    }
+
+    /// The same edit moving by `stops` (see [`Edit::stops`]).
+    pub fn with_stops(mut self, stops: Vec<usize>) -> Edit {
+        self.stops = stops;
+        self
+    }
+
+    /// The stop before `i` (or 0).
+    fn prev(&self, i: usize) -> usize {
+        if self.stops.is_empty() {
+            return i.saturating_sub(1);
+        }
+        self.stops.iter().rev().copied().find(|&s| s < i).unwrap_or(0)
+    }
+
+    /// The stop after `i` (or `n`).
+    fn next(&self, i: usize, n: usize) -> usize {
+        if self.stops.is_empty() {
+            return (i + 1).min(n);
+        }
+        self.stops.iter().copied().find(|&s| s > i).unwrap_or(n).min(n)
     }
 
     fn range(&self) -> (usize, usize) {
@@ -75,16 +101,22 @@ impl Edit {
             "Enter" => return Outcome::Submit,
             "Space" => self.insert(" "),
             "Backspace" if a == b && a > 0 => {
-                self.anchor = a - 1;
+                self.anchor = self.prev(a);
                 self.insert("");
             }
             "Delete" if a == b && b < n => {
-                self.anchor = b + 1;
+                self.anchor = self.next(b, n);
                 self.insert("");
             }
             "Backspace" | "Delete" => self.insert(""),
-            "ArrowLeft" => to(self, self.caret.saturating_sub(1), a),
-            "ArrowRight" => to(self, (self.caret + 1).min(n), b),
+            "ArrowLeft" => {
+                let p = self.prev(self.caret);
+                to(self, p, a)
+            }
+            "ArrowRight" => {
+                let p = self.next(self.caret, n);
+                to(self, p, b)
+            }
             "Home" | "ArrowUp" => to(self, 0, 0),
             "End" | "ArrowDown" => to(self, n, n),
             "Ctrl+a" => {
@@ -103,7 +135,8 @@ impl Edit {
                 }
             }
             "Ctrl+v" => self.insert(&clipboard.clone()),
-            k if !shift && k.chars().count() == 1 => self.insert(k),
+            // a character, or text from an input method (key names are ASCII)
+            k if !shift && !k.starts_with("Ctrl+") && (k.chars().count() == 1 || !k.is_ascii()) => self.insert(k),
             _ => return Outcome::Ignored,
         }
         if self.text != before.text {
@@ -116,12 +149,11 @@ impl Edit {
     }
 }
 
-/// The char index whose boundary is nearest to `x`; `advance(i)` is the
-/// width of the first `i` chars.
-pub fn caret_at(n: usize, x: f64, mut advance: impl FnMut(usize) -> f64) -> usize {
+/// The caret stop nearest to `x` among `(char index, x)` stops.
+pub fn caret_at(stops: &[(usize, f32)], x: f64) -> usize {
     let mut best = (0, f64::INFINITY);
-    for i in 0..=n {
-        let d = (advance(i) - x).abs();
+    for &(i, sx) in stops {
+        let d = (sx as f64 - x).abs();
         if d < best.1 {
             best = (i, d);
         }
@@ -172,8 +204,30 @@ mod tests {
         let mut e = Edit::new("x".into(), 1, 1);
         e.key("Ctrl+v", &mut clip);
         assert_eq!(e.text.chars().count(), MAX_CHARS);
-        assert_eq!(caret_at(4, 13.0, |i| i as f64 * 10.0), 1);
-        assert_eq!(caret_at(4, 16.0, |i| i as f64 * 10.0), 2);
-        assert_eq!(caret_at(4, 99.0, |i| i as f64 * 10.0), 4);
+        let stops: Vec<(usize, f32)> = (0..=4).map(|i| (i, i as f32 * 10.0)).collect();
+        assert_eq!(caret_at(&stops, 13.0), 1);
+        assert_eq!(caret_at(&stops, 16.0), 2);
+        assert_eq!(caret_at(&stops, 99.0), 4);
+    }
+
+    #[test]
+    fn graphemes_move_and_delete_whole() {
+        // "e" + combining acute, then a thumbs-up with a skin tone: 2 + 2 chars
+        let text = "ae\u{301}\u{1f44d}\u{1f3fd}b";
+        let stops = vec![0, 1, 3, 5, 6];
+        let mut clip = String::new();
+        let mut e = Edit::new(text.into(), 5, 5).with_stops(stops.clone());
+        e.key("Backspace", &mut clip);
+        assert_eq!(e.text, "ae\u{301}b", "the emoji goes as one");
+        let mut e = Edit::new(text.into(), 1, 1).with_stops(stops.clone());
+        e.key("ArrowRight", &mut clip);
+        assert_eq!(e.caret, 3);
+        e.key("Delete", &mut clip);
+        assert_eq!(e.text, "ae\u{301}b");
+        let mut e = Edit::new(String::new(), 0, 0);
+        e.key("\u{1f44d}\u{1f3fd}", &mut clip);
+        assert_eq!(e.text, "\u{1f44d}\u{1f3fd}", "text from an input method is typed");
+        e.key("Ctrl+\u{e9}", &mut clip);
+        assert_eq!(e.text.chars().count(), 2);
     }
 }

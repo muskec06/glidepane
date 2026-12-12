@@ -99,6 +99,8 @@ pub enum NodeKind {
         weight: f32,
         color: Color,
         align: Align,
+        /// Lines drawn (wrapped text); the bounds reach `lines` line heights.
+        lines: u32,
     },
     Image {
         rect: Rect,
@@ -133,8 +135,8 @@ impl Node {
                 let m = if stroke.is_some_and(|s| !s.round) { w * 2.0 } else { w / 2.0 };
                 path.bounding_box().inflate(m, m)
             }
-            NodeKind::Text { origin, width, size, .. } => {
-                Rect::new(origin.x, origin.y, origin.x + width, origin.y + *size as f64 * 1.5)
+            NodeKind::Text { origin, width, size, lines, .. } => {
+                Rect::new(origin.x, origin.y, origin.x + width, origin.y + *size as f64 * 1.5 * (*lines).max(1) as f64)
             }
             NodeKind::Image { rect, .. } => *rect,
         };

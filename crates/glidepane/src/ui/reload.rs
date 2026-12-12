@@ -37,10 +37,16 @@ impl Watch {
     }
 
     /// Takes the current stamps (after a failed reload, so the same broken
-    /// state is reported once).
-    fn touch(&mut self) {
+    /// state is reported once) and also watches `tried`: files the failed
+    /// load wanted, a `use` added in the broken version among them.
+    fn touch(&mut self, tried: &[PathBuf]) {
         for (p, s) in &mut self.stamps {
             *s = stamp(p);
+        }
+        for p in tried {
+            if !self.stamps.iter().any(|(q, _)| q == p) {
+                self.stamps.push((p.clone(), stamp(p)));
+            }
         }
     }
 }
@@ -86,11 +92,12 @@ impl Ui {
             return Err(vec![Error::bare(glidepane_lang::Kind::File, "", "not loaded from a file")]);
         };
         let loader = super::loader_for(&path, allowed.as_deref());
-        let program = match loader.map_err(|e| vec![e]).and_then(|l| l.load(&path)) {
+        let mut tried = vec![];
+        let program = match loader.map_err(|e| vec![e]).and_then(|l| l.load_seen(&path, &mut tried)) {
             Ok(p) => p,
             Err(e) => {
                 if let Some(w) = &mut self.watch {
-                    w.touch();
+                    w.touch(&tried);
                 }
                 return Err(e);
             }
@@ -129,7 +136,7 @@ impl Ui {
         }
         if let Err(e) = next.check_built(&path) {
             if let Some(w) = &mut self.watch {
-                w.touch();
+                w.touch(&program.paths);
             }
             return Err(e);
         }
@@ -137,6 +144,8 @@ impl Ui {
         next.clipboard = std::mem::take(&mut self.clipboard);
         next.last_frame = now_ms;
         next.frame(now_ms);
+        // the host's next frame repaints everything: nothing of the old scene is valid
+        next.repaint = true;
         let files = program.paths.len();
         *self = next;
         Ok(Reloaded { ms: start.elapsed().as_secs_f64() * 1000.0, kept, files })

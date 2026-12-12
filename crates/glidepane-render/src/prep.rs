@@ -122,10 +122,25 @@ impl Prep {
     /// starting with the background.
     pub fn commands(&mut self, scene: &Scene, region: Rect) -> Vec<Cmd> {
         let mut nodes: Vec<(NodeId, NodeKind, Affine, Walk)> = Vec::new();
+        // A blurred group spreads its children's pixels: inside one, a child
+        // near the region (within 3 sigma, in scene units) still counts.
+        let mut spread: Vec<f64> = vec![0.0];
         scene.walk(|id, node, parent_t, w| {
-            let keep = match node.kind {
-                NodeKind::Group { .. } => true,
-                _ => node.local_bounds().is_some_and(|b| parent_t.transform_rect_bbox(b).overlaps(region)),
+            let keep = match (&node.kind, w) {
+                (NodeKind::Group { transform, blur, .. }, Walk::Enter) => {
+                    let c = (parent_t * *transform).as_coeffs();
+                    let outer = *spread.last().unwrap_or(&0.0);
+                    spread.push(outer + 3.0 * blur.max(0.0) as f64 * c[0].hypot(c[1]));
+                    true
+                }
+                (NodeKind::Group { .. }, Walk::Leave) => {
+                    spread.pop();
+                    true
+                }
+                _ => {
+                    let m = *spread.last().unwrap_or(&0.0);
+                    node.local_bounds().is_some_and(|b| parent_t.transform_rect_bbox(b).overlaps(region.inflate(m, m)))
+                }
             };
             if keep {
                 nodes.push((id, node.kind.clone(), parent_t, w));
@@ -253,3 +268,24 @@ macro_rules! replay {
     }};
 }
 pub(crate) use replay;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Commands for a region 8 px right of a rect inside a group blurred by `blur`.
+    fn near_blurred(blur: f32) -> usize {
+        let mut scene = Scene::new(200, 100, Color::rgb(0, 0, 0));
+        let g = scene.add(Scene::ROOT, NodeKind::Group { transform: Affine::IDENTITY, clip: None, opacity: 1.0, blur });
+        let rect = kurbo::RoundedRect::new(0.0, 0.0, 20.0, 20.0, 0.0);
+        scene.add(g, NodeKind::Rect { rect, fill: Some(Color::rgb(255, 255, 255).into()), border: None });
+        let mut prep = Prep::new(Fonts::inter().unwrap());
+        prep.commands(&scene, Rect::new(29.0, 0.0, 40.0, 10.0)).len()
+    }
+
+    #[test]
+    fn a_blurred_group_keeps_children_whose_halo_reaches_the_region() {
+        assert_eq!(near_blurred(0.0), 5, "background, push and pop of root and group: the rect is culled");
+        assert_eq!(near_blurred(4.0), 6, "the rect's blur (3 x 4 px) reaches the region");
+    }
+}

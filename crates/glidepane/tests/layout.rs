@@ -40,6 +40,7 @@ fn draw(name: &str, l: &Layout, w: u32, h: u32, fonts: &mut Fonts) {
                     weight: t.weight,
                     color: TEXT,
                     align: Align::Start,
+                    lines: t.lines.unwrap_or(1),
                 }
             }
             k => NodeKind::Rect {

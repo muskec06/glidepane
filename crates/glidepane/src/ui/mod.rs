@@ -360,6 +360,8 @@ pub struct Ui {
     /// Tokens changed this frame: animated props take their new value at
     /// once (the switch itself is the motion).
     theme_frame: bool,
+    /// The next frame repaints the whole screen (set by a reload).
+    repaint: bool,
     /// While building: the component of the next element (scene dump).
     next_comp: Option<Rc<str>>,
     /// The files this UI was loaded from (hot reload).
@@ -436,6 +438,9 @@ struct Drag {
     sample: (f64, f64),
     vel: f64,
 }
+
+/// A drag released after the pointer stood still this long (ms) stops.
+const HOLD_MS: f64 = 80.0;
 
 /// How far the covered page of a `Push` / `Pop` moves (screen widths).
 const PARALLAX: f64 = 0.3;
@@ -530,6 +535,7 @@ impl Ui {
             theme: 0,
             theme_anim: None,
             theme_frame: false,
+            repaint: false,
             watch: None,
             next_comp: None,
             bg_props: None,
@@ -654,6 +660,9 @@ impl Ui {
         if next == prev {
             return true;
         }
+        // focus and a scroll drag belong to the screen being left
+        self.set_focus(None);
+        self.drag = None;
         self.current = next;
         self.hover = None;
         self.press = None;
@@ -664,9 +673,13 @@ impl Ui {
         let st = &mut self.store;
         match transition {
             Transition::None => {
-                st.set(old.1, 0.0);
-                st.set(new.0, 0.0);
-                st.set(new.1, 1.0);
+                // also ends a transition still running, on any screen
+                for (i, sc) in self.screens.iter().enumerate() {
+                    self.animator.stop(sc.pos);
+                    self.animator.stop(sc.alpha);
+                    st.set(sc.pos, 0.0);
+                    st.set(sc.alpha, if i == next { 1.0 } else { 0.0 });
+                }
             }
             Transition::Fade(d) => {
                 st.set(new.0, 0.0);
@@ -1315,6 +1328,7 @@ impl Ui {
                             weight: g.weight,
                             color: color.unwrap_or(Color::rgb(255, 255, 255)),
                             align: Align::Start,
+                            lines: 1,
                         };
                     }
                     _ => {
@@ -1416,13 +1430,22 @@ impl Ui {
                         "end" => Align::End,
                         _ => Align::Start,
                     };
-                    let th = fonts.borrow_mut().measure(&ts.text, None, ts.size, ts.weight, ts.lines).1 as f64;
+                    let wrap_w = ts.wrap.then_some(f.width() as f32 + 0.5);
+                    let th = fonts.borrow_mut().measure(&ts.text, wrap_w, ts.size, ts.weight, ts.lines).1 as f64;
                     let y = match word(1).as_str() {
                         "center" => f.y0 + (f.height() - th) / 2.0,
                         "bottom" | "end" => f.y1 - th,
                         _ => f.y0,
                     };
-                    let text = fonts.borrow_mut().fit(&ts.text, f.width() as f32 + 0.5, ts.size, ts.weight, 1);
+                    // Wrapped text keeps `lines` lines (all when unset); other text one.
+                    let keep = if ts.wrap { ts.lines.unwrap_or(u32::MAX) } else { 1 };
+                    let text = fonts.borrow_mut().fit(&ts.text, f.width() as f32 + 0.5, ts.size, ts.weight, keep);
+                    let lines = if ts.wrap || text.contains('\n') {
+                        fonts.borrow_mut().measure(&text, Some(f.width() as f32 + 0.5), ts.size, ts.weight, None).2
+                            as u32
+                    } else {
+                        1
+                    };
                     n.kind = SKind::Text {
                         text,
                         origin: Point::new(f.x0, y),
@@ -1431,6 +1454,7 @@ impl Ui {
                         weight: ts.weight,
                         color,
                         align,
+                        lines,
                     };
                     n.visible = visible(&vis, r);
                 });
@@ -1526,6 +1550,13 @@ impl Ui {
                 self.store.set(self.scroll_max[si], Value::Num(s.max));
             }
         }
+        // content that shrank: the offset comes back inside the new range
+        for si in 0..self.scrolls.len() {
+            let off = self.store.get(self.scrolls[si].off).num();
+            if off > self.scrolls[si].max {
+                self.set_scroll(si, off);
+            }
+        }
         let mut changed = false;
         // an element out of the layout keeps its last box (for `leave`)
         for l in self.lbinds.iter().filter(|l| !l.gone) {
@@ -1583,7 +1614,11 @@ impl Ui {
         }
         self.theme_frame = false;
         self.scene.update(&self.store);
-        self.scene.take_damage(4)
+        let damage = self.scene.take_damage(4);
+        if std::mem::take(&mut self.repaint) {
+            return vec![IRect { x: 0, y: 0, w: self.scene.width, h: self.scene.height }];
+        }
+        damage
     }
 
     pub fn scene(&self) -> &Scene {
@@ -1729,6 +1764,15 @@ impl Ui {
         }
     }
 
+    /// Sets the time of the input that follows (ms, the clock of `frame`), so
+    /// that a host drawing on demand gives handlers and drag speeds the
+    /// event's time instead of the last frame's. Never moves time back.
+    pub fn at(&mut self, now_ms: f64) {
+        if now_ms > self.now {
+            self.now = now_ms;
+        }
+    }
+
     /// Pointer at (x, y) in screen coordinates, button `down` or not.
     /// Runs handlers; call `frame` afterwards to see the result.
     pub fn pointer(&mut self, x: f64, y: f64, down: bool) {
@@ -1808,8 +1852,11 @@ impl Ui {
         let pos = if vertical { y } else { x };
         if !down {
             let (si, active, vel) = (d.scroll, d.active, d.vel);
+            let sample = d.sample.0;
             self.drag = None;
-            if active {
+            // a pointer held still before the release does not fling
+            let still = self.now - sample > HOLD_MS;
+            if active && !still {
                 self.scrolls[si].vel = vel.clamp(-5.0, 5.0);
             }
             return active;
@@ -1876,7 +1923,9 @@ impl Ui {
         let fb = self.fields[fi].clone();
         let text = eval(&fb.text.0, &fb.text.1, &self.store).text();
         let at = |s: Signal<Value>| self.store.get(s).num().max(0.0) as usize;
-        let mut e = field::Edit::new(text, at(fb.caret), at(fb.anchor));
+        let ts = text_style(&fb.props, &None, &self.store);
+        let stops = self.fonts.borrow_mut().carets(&text, ts.size, ts.weight).into_iter().map(|p| p.0).collect();
+        let mut e = field::Edit::new(text, at(fb.caret), at(fb.anchor)).with_stops(stops);
         let out = e.key(key, &mut self.clipboard);
         self.store.set(fb.caret, Value::Num(e.caret as f64));
         self.store.set(fb.anchor, Value::Num(e.anchor as f64));
@@ -1894,12 +1943,8 @@ impl Ui {
         let fb = self.fields[fi].clone();
         let g = field_geom(&self.fonts, &fb, &self.store);
         let local = x - frame_of(self.store.get(fb.frame)).x0 + g.off;
-        let chars: Vec<char> = g.text.chars().collect();
-        let mut fonts = self.fonts.borrow_mut();
-        let i = field::caret_at(chars.len(), local, |i| {
-            fonts.advance(&chars[..i].iter().collect::<String>(), g.size, g.weight) as f64
-        });
-        drop(fonts);
+        let stops = self.fonts.borrow_mut().carets(&g.text, g.size, g.weight);
+        let i = field::caret_at(&stops, local);
         self.store.set(fb.caret, Value::Num(i as f64));
         if !extend {
             self.store.set(fb.anchor, Value::Num(i as f64));

@@ -199,9 +199,12 @@ animate at: spring(snappy)             // snappy, bouncy, smooth, or spring(stif
 if open { rect { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
 ```
 
-- `animate prop: timing` makes every change of `prop` a transition.
+- `animate prop: timing` makes every change of `prop` a transition. It
+  works on element properties and `prop` values; an `in` or `out` value is
+  an error (animate a `prop` computed from it).
   Timings: a duration with an easing (`linear ease-in ease-out ease-in-out
-  cubic(a, b, c, d)`), or a spring (keeps velocity when the target moves).
+  cubic(a, b, c, d)`), or a spring (keeps velocity when the target moves;
+  stiffness 1..1000000, damping 0..1000).
 - `enter` / `leave` on children of `if` and `repeat`: `fade`, `slide dx dy`,
   `scale s`, each with a duration; several run together.
   They play when the element's conditions change (not when the screen is
