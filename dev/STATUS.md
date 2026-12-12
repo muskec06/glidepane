@@ -23,7 +23,7 @@
 
 ## Handoff notes (last 3)
 
-### 01d-package-fixes — done (9c4ec4b)
+### 01d-package-fixes — done (9c4ec4b; CI fix 626a596)
 - What exists: kit in crates/glidepane/kit/ (`KIT`, examples use `@kit/...`); 0.1.0, publishable crates with `include`, internal deps `=0.1.0`, caret versions; rust-version 1.96; .cargo/config.toml GLIDEPANE_SNAPSHOT_ROOT; main.rs `Fail::Usage` (exit 2) / `Fail::Run` (exit 1), `check_args`, `-V`; ci.yml msrv + package jobs; yocto gate 1.96 (master), PV 0.1.0+git
 - Next step uses: `cargo package --locked --workspace --exclude render-spike` (all 5 crates build from their packages)
 - Run: `cargo +1.96 check --locked --workspace --exclude render-spike --all-targets`
