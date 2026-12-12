@@ -269,3 +269,11 @@
 - Run: `sudo python3 scripts/touch_test.py` (vkms + uinput)
 - Measured: CI kms run (x86_64/arm64): all kms/touch checks ok; Ctrl+C stops in 0.05/0.07 s; kit interval p99 16.85/17.05 ms
 - Open: idle loop still wakes every 16 ms (needs a next-deadline API in Ui); RGB565/XBGR8888 paths tested only headlessly (vkms offers XRGB8888)
+
+### 01c-runtime-fixes — done (4ea9a28)
+- What exists: wrapped text drawn with its lines, BreakWord for long words, `NodeKind::Text.lines` for bounds; `Ui.repaint` after reload; `show(None)` stops transitions (`Animator::stop`), drops focus/drag; scroll re-clamp in `layout_pass`, `HOLD_MS` no-fling; `Ui::at(now)` (kms.rs calls it); `Spring::sane` + NaN/gap guards; checker: spring ranges, no `animate` on in/out, base-element events on components; `Fonts::carets` + grapheme `Edit::with_stops`; blur spread in `Prep::commands`; `Loader::load_seen` + `Watch::touch(tried)`
+- Next step uses: nothing new
+- Run: `cargo test -p glidepane --test runtime`
+- Measured: x86_64 VM: release binary 5,317,376 B (+44 KB); click in a 2000-char field: not measured in release (debug test: 3 clicks < 1 s)
+- Decision: none lasting
+- Open: idle KMS loop still wakes every 16 ms (01b)
