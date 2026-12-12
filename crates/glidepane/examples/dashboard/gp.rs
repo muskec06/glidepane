@@ -102,10 +102,10 @@ impl GpDash {
         });
         // `GP_THEME=light` starts in that theme; `emit next_theme` moves to
         // the next one in 300 ms (phase-2/04).
-        if let Ok(t) = std::env::var("GP_THEME") {
-            if !ui.set_theme(&t, 0.0) {
-                return Err(format!("no theme `{t}`; the files define: {}", ui.themes().join(", ")));
-            }
+        if let Ok(t) = std::env::var("GP_THEME")
+            && !ui.set_theme(&t, 0.0)
+        {
+            return Err(format!("no theme `{t}`; the files define: {}", ui.themes().join(", ")));
         }
         ui.on("next_theme", |ui| {
             let names = ui.themes();

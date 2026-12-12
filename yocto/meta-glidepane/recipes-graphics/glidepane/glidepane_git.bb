@@ -20,10 +20,11 @@ CARGO_SRC_DIR = "crates/glidepane"
 
 RDEPENDS:${PN} += "fonts-inter"
 
-# Glidepane needs Rust 1.85 or newer: Yocto 5.3 (whinlatter) and later. On
-# older releases use glidepane-bin.
+# Glidepane needs Rust 1.96 or newer (parley 0.14): today only
+# openembedded-core master (1.100); wrynose has 1.94, whinlatter 1.90. On
+# those releases use glidepane-bin.
 python () {
     v = (d.getVar("RUSTVERSION") or "0").rstrip("%")
-    if bb.utils.vercmp_string_op(v, "1.85", "<"):
-        raise bb.parse.SkipRecipe("needs Rust 1.85 or newer, this release has %s: use glidepane-bin" % v)
+    if bb.utils.vercmp_string_op(v, "1.96", "<"):
+        raise bb.parse.SkipRecipe("needs Rust 1.96 or newer, this release has %s: use glidepane-bin" % v)
 }

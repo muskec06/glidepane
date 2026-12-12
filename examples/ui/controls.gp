@@ -1,6 +1,6 @@
 // The input components of kit/input.gp working together (phase-2/02a).
-use "theme.gp"
-use "kit/input.gp"
+use "@kit/theme.gp"
+use "@kit/input.gp"
 
 screen Controls {
   size: 400, 300; fill: $bg

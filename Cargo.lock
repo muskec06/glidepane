@@ -868,7 +868,7 @@ dependencies = [
 
 [[package]]
 name = "glidepane"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "drm",
  "glidepane-core",
@@ -883,25 +883,25 @@ dependencies = [
 
 [[package]]
 name = "glidepane-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "kurbo",
 ]
 
 [[package]]
 name = "glidepane-lang"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "glidepane-layout"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "taffy",
 ]
 
 [[package]]
 name = "glidepane-render"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "glidepane-core",
  "parley",
@@ -2440,7 +2440,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "render-spike"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "femtovg",
  "glidepane-core",

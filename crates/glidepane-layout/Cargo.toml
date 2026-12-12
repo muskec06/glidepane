@@ -1,13 +1,18 @@
 [package]
 name = "glidepane-layout"
-description = "Glidepane layout: absolute boxes, rows, columns and grids on taffy, with measured text"
+description = "Layout of the Glidepane UI toolkit: absolute boxes, rows, columns and grids on taffy, with measured text"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-publish.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# the crate alone: tests and examples read files of the workspace
+include = ["src/**/*.rs", "Cargo.toml"]
 
 [dependencies]
-taffy = { version = "=0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "content_size"] }
+taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "content_size"] }

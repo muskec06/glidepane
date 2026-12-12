@@ -156,7 +156,7 @@ def main():
     get = lambda f, d=None: a[a.index(f) + 1] if f in a else d
     bin_ = os.path.abspath(get("--bin", os.path.join(ROOT, "target/release/glidepane")))
     if not os.path.exists(bin_):
-        sys.exit(f"{bin_} not found: run `cargo build --release --locked -p glidepane --bin glidepane --example kit_bench` first (Rust 1.85+, rustup.rs)")
+        sys.exit(f"{bin_} not found: run `cargo build --release --locked -p glidepane --bin glidepane --example kit_bench` first (Rust 1.96+, rustup.rs)")
     runs, frames, dev = int(get("--runs", "10")), int(get("--frames", "600")), get("--device")
     m = machine()
     print(f"board: {m['model']} ({m['arch']}, {m['cpus']} cpus, {m['ram_mb']} MB)", file=sys.stderr)

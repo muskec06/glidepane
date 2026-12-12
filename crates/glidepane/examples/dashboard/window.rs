@@ -295,10 +295,10 @@ impl App {
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, el: &ActiveEventLoop) {
-        if self.window.is_none() {
-            if let Err(e) = self.open(el) {
-                self.fail(el, e);
-            }
+        if self.window.is_none()
+            && let Err(e) = self.open(el)
+        {
+            self.fail(el, e);
         }
     }
 

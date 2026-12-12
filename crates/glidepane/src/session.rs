@@ -193,15 +193,15 @@ impl Session {
                         return Ok(Output { json: json!({"ok": false, "errors": errors}), png: None, error: true });
                     }
                 };
-                if let Some(s) = screen {
-                    if ui.current_screen() != s {
-                        return Err(format!("no screen `{s}`; the files have: {}", ui.screen_names().join(", ")));
-                    }
+                if let Some(s) = screen
+                    && ui.current_screen() != s
+                {
+                    return Err(format!("no screen `{s}`; the files have: {}", ui.screen_names().join(", ")));
                 }
-                if let Some(t) = args["theme"].as_str() {
-                    if !ui.set_theme(t, 0.0) {
-                        return Err(format!("no theme `{t}`; the files have: {}", ui.themes().join(", ")));
-                    }
+                if let Some(t) = args["theme"].as_str()
+                    && !ui.set_theme(t, 0.0)
+                {
+                    return Err(format!("no theme `{t}`; the files have: {}", ui.themes().join(", ")));
                 }
                 ui.frame(0.0);
                 ui.frame(SETTLE_MS);

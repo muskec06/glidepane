@@ -1,7 +1,7 @@
 # Glidepane kit, v0 (design)
 
 Status: **approved** (D-030, the user left the choice to Claude). Done:
-input components of 02a in `examples/ui/kit/input.gp` (Button, IconButton,
+input components of 02a in `crates/glidepane/kit/input.gp` (Button, IconButton,
 Toggle, Checkbox, Radio, Slider) with L2 and L8. Event values are one field,
 `event.value`, for every component (the table's `event.on`/`event.index`
 became `event.value`).
@@ -18,7 +18,7 @@ input, which needs the language changes of §3.
 
 ## 1. Principles
 
-- One look across the kit, from theme tokens (examples/ui/theme.gp, done in
+- One look across the kit, from theme tokens (crates/glidepane/kit/theme.gp, done in
   phase-2/04): colours `$bg $panel $line $text $dim $accent $on_accent $warn
   $danger $shadow`, radii `$radius $radius_sm $radius_lg`, spacing `$gap
   $pad`, type `$family $text_sm $text_md $text_lg $text_xl`, motion `$fast

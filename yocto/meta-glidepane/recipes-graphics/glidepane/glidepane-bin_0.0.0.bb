@@ -1,4 +1,4 @@
-SUMMARY = "Glidepane runtime, prebuilt (for releases whose Rust is older than 1.85)"
+SUMMARY = "Glidepane runtime, prebuilt (for releases whose Rust is older than 1.96)"
 DESCRIPTION = "Installs the glidepane binary from a release archive \
 (glidepane-linux-<arch>.tar.gz, built against glibc 2.31; the `release` \
 workflow of the Glidepane repository makes it). Set GLIDEPANE_ARCHIVE to \

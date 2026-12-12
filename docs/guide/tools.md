@@ -3,7 +3,10 @@
 A screen can be built and checked without looking at it: by a person in a
 terminal, by CI, or by an AI agent over MCP. One binary does all of it; the
 command and the MCP server call the same functions
-(`crates/glidepane/src/session.rs`). Results are JSON on stdout.
+(`crates/glidepane/src/session.rs`). Results are JSON on stdout, messages on
+stderr. Exit code 0: done; 1: load errors, lints or a failure while running;
+2: wrong use (unknown command or flag, missing value). `glidepane -V` prints
+the version.
 
 ## Check and render
 

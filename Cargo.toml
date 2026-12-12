@@ -4,20 +4,24 @@ members = ["crates/*", "spikes/*"]
 exclude = ["bench"]
 
 [workspace.package]
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+# parley 0.14 needs 1.96; checked by the msrv job in ci.yml
+rust-version = "1.96"
 license = "AGPL-3.0-only"
 repository = "https://github.com/muskec06/glidepane"
+homepage = "https://github.com/muskec06/glidepane"
+readme = "README.md"
 authors = ["Mustafa Keceli"]
-publish = false
+keywords = ["gui", "embedded", "kms", "touchscreen", "ui"]
+categories = ["gui", "embedded", "rendering"]
 
 [workspace.dependencies]
-glidepane-core = { path = "crates/glidepane-core" }
-glidepane-render = { path = "crates/glidepane-render" }
-glidepane-layout = { path = "crates/glidepane-layout" }
-glidepane-lang = { path = "crates/glidepane-lang" }
-png = "=0.18.1"
+glidepane-core = { path = "crates/glidepane-core", version = "=0.1.0" }
+glidepane-render = { path = "crates/glidepane-render", version = "=0.1.0" }
+glidepane-layout = { path = "crates/glidepane-layout", version = "=0.1.0" }
+glidepane-lang = { path = "crates/glidepane-lang", version = "=0.1.0" }
+png = "0.18.1"
 serde_json = "1"
 
 [profile.release]

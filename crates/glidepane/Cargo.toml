@@ -1,13 +1,18 @@
 [package]
 name = "glidepane"
-description = "Glidepane GUI toolkit"
+description = "Touch UIs for embedded Linux from a small declarative language: draws straight to DRM/KMS, no compositor"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-publish.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# the crate alone: tests and examples read files of the workspace
+include = ["src/**/*.rs", "kit/*.gp", "Cargo.toml"]
 
 [dependencies]
 glidepane-core.workspace = true

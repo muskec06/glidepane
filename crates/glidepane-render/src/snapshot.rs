@@ -1,9 +1,11 @@
 //! PNG snapshot tests with a tolerance.
 //!
 //! `assert_snapshot("name", &pixmap, Tolerance::EXACT)` compares against
-//! `snapshots/name.png` at the workspace root. Set `GLIDEPANE_UPDATE_SNAPSHOTS=1`
-//! to (re)write the reference. On failure the actual image and a difference
-//! image go to `target/snapshot-failures/`.
+//! `<root>/snapshots/name.png`, where `<root>` is `GLIDEPANE_SNAPSHOT_ROOT`
+//! if set, else the package being tested (`CARGO_MANIFEST_DIR` of the test
+//! run). Set `GLIDEPANE_UPDATE_SNAPSHOTS=1` to (re)write the reference. On
+//! failure the actual image and a difference image go to
+//! `<root>/target/snapshot-failures/`.
 
 use crate::Pixmap;
 use std::path::PathBuf;
@@ -81,9 +83,12 @@ pub fn compare(a: &Pixmap, b: &Pixmap) -> Option<(Diff, Pixmap)> {
     ))
 }
 
-fn workspace_root() -> PathBuf {
-    // CARGO_MANIFEST_DIR of this crate is <root>/crates/glidepane-render.
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+/// Where `snapshots/` is: read at run time, never this crate's own folder
+/// (which is read-only when it comes from crates.io).
+fn snapshot_root() -> PathBuf {
+    let root = std::env::var_os("GLIDEPANE_SNAPSHOT_ROOT")
+        .or_else(|| std::env::var_os("CARGO_MANIFEST_DIR"))
+        .map_or_else(|| PathBuf::from("."), PathBuf::from);
     root.canonicalize().unwrap_or(root)
 }
 
@@ -93,7 +98,7 @@ pub fn assert_snapshot(name: &str, actual: &Pixmap, tolerance: Tolerance) {
         !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
         "snapshot name must be [A-Za-z0-9_-]+: {name:?}"
     );
-    let root = workspace_root();
+    let root = snapshot_root();
     let path = root.join("snapshots").join(format!("{name}.png"));
     let update = std::env::var_os("GLIDEPANE_UPDATE_SNAPSHOTS").is_some_and(|v| v == "1");
     let encoded = actual.encode_png().expect("encode PNG");

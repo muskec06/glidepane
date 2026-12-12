@@ -41,10 +41,10 @@ fn script(ui: &mut Ui, k: usize) {
         2 => drop(ui.set("temps", list(10, |i| Value::Num(0.2 + 0.6 * ((i + k) as f64 * 0.7).sin().abs())))),
         3 => drop(ui.set("lines", list(3 + k % 4, |i| Value::Str(format!("Line {}", i + 1))))),
         4 => drop(ui.set("tab", (k / 12 % 3) as f64)),
-        5 => drop(ui.set("pump", k / 12 % 2 == 0)),
+        5 => drop(ui.set("pump", (k / 12).is_multiple_of(2))),
         6 => drop(ui.set("feed", (x * 0.17) % 1.0)),
         7 => drop(ui.set("name", format!("Operator {k}"))),
-        8 => ui.wheel(100.0, 300.0, 0.0, if k / 12 % 2 == 0 { 60.0 } else { -60.0 }),
+        8 => ui.wheel(100.0, 300.0, 0.0, if (k / 12).is_multiple_of(2) { 60.0 } else { -60.0 }),
         9 => {
             // open the dropdown (it closes with the next press elsewhere)
             ui.pointer(600.0, 32.0, true);
@@ -56,7 +56,7 @@ fn script(ui: &mut Ui, k: usize) {
         }
         _ => {
             ui.pointer(790.0, 470.0, false);
-            ui.set("ask", k / 12 % 2 == 0);
+            ui.set("ask", (k / 12).is_multiple_of(2));
             ui.set("msg", if k / 12 % 2 == 1 { format!("Batch {k} finished") } else { String::new() });
         }
     }

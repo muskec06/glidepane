@@ -11,8 +11,9 @@
 //!                 [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]
 //!                                                               on a display, DRM/KMS (Linux)
 //!
-//! Results are JSON on stdout, logs on stderr. Exit code 1: load errors or
-//! lints (check, lint); 2: wrong use.
+//! Results are JSON on stdout, logs on stderr. Exit code 1: load errors,
+//! lints (check, lint) or a failure while running; 2: wrong use (unknown
+//! command or flag, missing value), with the usage on stderr.
 
 use glidepane::session::{SETTLE_MS, Session};
 use serde_json::{Value, json};
@@ -26,24 +27,83 @@ const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme
                      [--rotate 0|90|180|270] [--frames N] [--seconds S] [--grab OUT.png]
                      [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]";
 
+/// Why a command stopped: wrong use (exit 2, usage shown) or a failure
+/// while doing it (exit 1).
+enum Fail {
+    Usage(String),
+    Run(String),
+}
+
+impl From<String> for Fail {
+    fn from(e: String) -> Self {
+        Fail::Run(e)
+    }
+}
+
+impl From<&str> for Fail {
+    fn from(e: &str) -> Self {
+        Fail::Run(e.into())
+    }
+}
+
+fn usage(e: impl Into<String>) -> Fail {
+    Fail::Usage(e.into())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match run(&args) {
         Ok(code) => code,
-        Err(e) => {
+        Err(Fail::Usage(e)) => {
             eprintln!("glidepane: {e}\n{USAGE}");
             ExitCode::from(2)
         }
+        Err(Fail::Run(e)) => {
+            eprintln!("glidepane: {e}");
+            ExitCode::from(1)
+        }
     }
+}
+
+/// Checks `args` after the command: at most `files` leading positional
+/// arguments, then only `flags` (with a value) and `switches` (without).
+fn check_args(args: &[String], files: usize, flags: &[&str], switches: &[&str]) -> Result<(), Fail> {
+    let mut i = 0;
+    while i < args.len() && i < files && !args[i].starts_with("--") {
+        i += 1;
+    }
+    if files > 0 && i == 0 {
+        return Err(usage("FILE is missing"));
+    }
+    while i < args.len() {
+        let a = args[i].as_str();
+        if flags.contains(&a) {
+            match args.get(i + 1) {
+                Some(v) if !v.starts_with("--") => i += 2,
+                _ => return Err(usage(format!("{a} needs a value"))),
+            }
+        } else if switches.contains(&a) {
+            i += 1;
+        } else if a.starts_with('-') {
+            return Err(usage(format!("unknown flag `{a}`")));
+        } else {
+            return Err(usage(format!("unexpected argument `{a}`")));
+        }
+    }
+    Ok(())
 }
 
 fn val<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
     args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(String::as_str)
 }
 
-fn run(args: &[String]) -> Result<ExitCode, String> {
-    let cmd = args.first().map(String::as_str).unwrap_or_default();
+fn run(args: &[String]) -> Result<ExitCode, Fail> {
+    let Some(cmd) = args.first().map(String::as_str) else {
+        return Err(usage("no command given"));
+    };
+    let rest = &args[1..];
     if cmd == "mcp" {
+        check_args(rest, 0, &["--allow-dir"], &[])?;
         let mut dirs: Vec<PathBuf> =
             args.iter().zip(args.iter().skip(1)).filter(|(f, _)| *f == "--allow-dir").map(|(_, d)| d.into()).collect();
         if dirs.is_empty() {
@@ -62,17 +122,41 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
         println!("{USAGE}");
         return Ok(ExitCode::SUCCESS);
     }
-    if cmd == "--version" {
+    if matches!(cmd, "-V" | "--version") {
         println!("glidepane {}", env!("CARGO_PKG_VERSION"));
         return Ok(ExitCode::SUCCESS);
     }
     if cmd == "run" {
+        check_args(
+            rest,
+            1,
+            &[
+                "--screen",
+                "--theme",
+                "--device",
+                "--mode",
+                "--rotate",
+                "--frames",
+                "--seconds",
+                "--grab",
+                "--input",
+                "--touch-rotate",
+            ],
+            &["--no-input"],
+        )?;
         return run_display(args);
     }
-    if !matches!(cmd, "check" | "lint" | "dump" | "render") {
-        return Err(format!("unknown command `{cmd}`"));
+    match cmd {
+        "check" | "lint" | "dump" => check_args(rest, 1, &["--screen", "--theme", "--at"], &[])?,
+        "render" => {
+            check_args(rest, 1, &["--screen", "--theme", "--at", "--png"], &[])?;
+            if val(args, "--png").is_none() {
+                return Err(usage("render needs --png OUT"));
+            }
+        }
+        _ => return Err(usage(format!("unknown command `{cmd}`"))),
     }
-    let file = args.get(1).filter(|f| !f.starts_with("--")).ok_or("FILE is missing")?;
+    let file = &args[1];
     // a command may read the file's own folder only
     let path = Path::new(file);
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
@@ -89,7 +173,7 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
         return Ok(ExitCode::from(1));
     }
     if let Some(at) = val(args, "--at") {
-        let at: f64 = at.parse().map_err(|e| format!("--at: {e}"))?;
+        let at: f64 = at.parse().map_err(|e| usage(format!("--at: {e}")))?;
         s.call("frame", &json!({"at": at.max(SETTLE_MS)}))?;
     }
     let print = |v: &Value| println!("{v}");
@@ -121,21 +205,22 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
 }
 
 /// `glidepane run`: the screen on a display through DRM/KMS (phase-3/02).
-fn run_display(args: &[String]) -> Result<ExitCode, String> {
+fn run_display(args: &[String]) -> Result<ExitCode, Fail> {
     use glidepane::kms::{Options, Rotation};
-    let file = args.get(1).filter(|f| !f.starts_with("--")).ok_or("FILE is missing")?;
-    let num = |flag: &str| -> Result<Option<f64>, String> {
-        val(args, flag).map(|v| v.parse::<f64>().map_err(|e| format!("{flag}: {e}"))).transpose()
+    let file = &args[1];
+    let num = |flag: &str| -> Result<Option<f64>, Fail> {
+        val(args, flag).map(|v| v.parse::<f64>().map_err(|e| usage(format!("{flag}: {e}")))).transpose()
     };
     let mode = match val(args, "--mode") {
         Some(m) => {
-            let (w, h) = m.split_once('x').ok_or("--mode: WxH, e.g. 1024x768")?;
-            Some((w.parse().map_err(|_| "--mode: WxH")?, h.parse().map_err(|_| "--mode: WxH")?))
+            let bad = || usage("--mode: WxH, e.g. 1024x768");
+            let (w, h) = m.split_once('x').ok_or_else(bad)?;
+            Some((w.parse().map_err(|_| bad())?, h.parse().map_err(|_| bad())?))
         }
         None => None,
     };
-    let rotation =
-        Rotation::from_degrees(num("--rotate")?.unwrap_or(0.0) as u32).ok_or("--rotate: 0, 90, 180 or 270")?;
+    let rotation = Rotation::from_degrees(num("--rotate")?.unwrap_or(0.0) as u32)
+        .ok_or_else(|| usage("--rotate: 0, 90, 180 or 270"))?;
     let opts = Options {
         device: val(args, "--device").map(PathBuf::from),
         mode,
@@ -146,7 +231,7 @@ fn run_display(args: &[String]) -> Result<ExitCode, String> {
         input: args.iter().zip(args.iter().skip(1)).filter(|(f, _)| *f == "--input").map(|(_, d)| d.into()).collect(),
         no_input: args.iter().any(|a| a == "--no-input"),
         touch_rotation: Rotation::from_degrees(num("--touch-rotate")?.unwrap_or(0.0) as u32)
-            .ok_or("--touch-rotate: 0, 90, 180 or 270")?,
+            .ok_or_else(|| usage("--touch-rotate: 0, 90, 180 or 270"))?,
     };
     let path = Path::new(file);
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
@@ -159,10 +244,10 @@ fn run_display(args: &[String]) -> Result<ExitCode, String> {
             return Ok(ExitCode::from(1));
         }
     };
-    if let Some(t) = val(args, "--theme") {
-        if !ui.set_theme(t, 0.0) {
-            return Err(format!("no theme `{t}`; the files define: {}", ui.themes().join(", ")));
-        }
+    if let Some(t) = val(args, "--theme")
+        && !ui.set_theme(t, 0.0)
+    {
+        return Err(Fail::Run(format!("no theme `{t}`; the files define: {}", ui.themes().join(", "))));
     }
     #[cfg(target_os = "linux")]
     {
@@ -180,6 +265,6 @@ fn run_display(args: &[String]) -> Result<ExitCode, String> {
     #[cfg(not(target_os = "linux"))]
     {
         let _ = (ui, opts);
-        Err("`run` needs Linux DRM/KMS".into())
+        Err(Fail::Run("`run` needs Linux DRM/KMS".into()))
     }
 }

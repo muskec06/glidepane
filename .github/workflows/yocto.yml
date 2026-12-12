@@ -1,19 +1,24 @@
 name: yocto
 
-# Checks meta-glidepane with BitBake: the layer parses on scarthgap (Rust 1.75,
-# so `glidepane` is skipped and `glidepane-bin` is used) and on whinlatter
-# (Rust 1.90, builds from source), and on whinlatter every source of the
-# recipes (git, crates, Inter) is fetched and checksummed. A full image build
+# Checks meta-glidepane with BitBake: the layer parses on scarthgap (Rust 1.75)
+# and whinlatter (Rust 1.90), where `glidepane` is skipped and `glidepane-bin`
+# is used, and on openembedded-core master (Rust 1.100, builds from source),
+# where every source of the recipes (git, crates, Inter) is fetched and
+# checksummed. A full image build
 # needs hours and more disk than a hosted runner has; it is not run here.
 
 on:
   push:
+    branches: [main]
     paths:
       - "yocto/**"
       - "Cargo.lock"
       - "scripts/yocto_crates.py"
       - ".github/workflows/yocto.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   layer:
@@ -25,6 +30,8 @@ jobs:
           - release: scarthgap
             fetch: false
           - release: whinlatter
+            fetch: false
+          - release: master
             fetch: true
     steps:
       - uses: actions/checkout@v4
@@ -43,9 +50,12 @@ jobs:
         run: |
           if [ "${{ matrix.release }}" = scarthgap ]; then
             git clone -q --depth 1 -b scarthgap https://git.yoctoproject.org/poky "$RUNNER_TEMP/oe"
-          else
+          elif [ "${{ matrix.release }}" = whinlatter ]; then
             git clone -q --depth 1 -b whinlatter https://git.openembedded.org/openembedded-core "$RUNNER_TEMP/oe"
             git clone -q --depth 1 -b 2.16 https://git.openembedded.org/bitbake "$RUNNER_TEMP/oe/bitbake"
+          else
+            git clone -q --depth 1 https://git.openembedded.org/openembedded-core "$RUNNER_TEMP/oe"
+            git clone -q --depth 1 https://git.openembedded.org/bitbake "$RUNNER_TEMP/oe/bitbake"
           fi
       - name: Parse
         env:
@@ -64,8 +74,8 @@ jobs:
           bitbake-layers show-recipes 'glidepane*' fonts-inter > recipes.txt
           cat recipes.txt
           for r in glidepane-bin glidepane-demo fonts-inter; do grep -q "^$r:" recipes.txt; done
-          if [ "${{ matrix.release }}" = scarthgap ]; then
-            grep -q 'skipped: needs Rust 1.85' recipes.txt
+          if [ "${{ matrix.release }}" != master ]; then
+            grep -q 'skipped: needs Rust 1.96' recipes.txt
           else
             if grep -q '(skipped' recipes.txt; then exit 1; fi
           fi

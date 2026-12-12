@@ -3,7 +3,7 @@
 `use "@kit"` loads the kit built into the binary: a theme with 24 tokens
 (three themes: dark, light, contrast) and the components below. Parts can be
 loaded alone: `use "@kit/theme.gp"`, `"@kit/input.gp"`, `"@kit/display.gp"`,
-`"@kit/overlay.gp"`. The sources are in `examples/ui/` (`theme.gp`, `kit/`).
+`"@kit/overlay.gp"`. The sources are in `crates/glidepane/kit/`.
 
 Every component is focusable where it takes input (Tab and click; Enter and
 Space click it) and has snapshot and input tests; the pictures below are

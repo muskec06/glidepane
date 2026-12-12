@@ -8,18 +8,20 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-/// A fresh copy of examples/ui (theme.gp, kit/, `screen`) in its own folder.
+/// A fresh copy of examples/ui/`screen` with the kit as files beside it
+/// (theme.gp, kit/), so that kit edits can be reloaded too.
 fn copy(tag: &str, screen: &str) -> PathBuf {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = std::env::temp_dir().join(format!("glidepane-reload-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("kit")).unwrap();
-    for f in ["theme.gp", screen] {
-        std::fs::copy(src.join(f), dir.join(f)).unwrap();
-    }
+    std::fs::copy(root.join("kit/theme.gp"), dir.join("theme.gp")).unwrap();
     for f in ["input.gp", "display.gp", "overlay.gp"] {
-        std::fs::copy(src.join("kit").join(f), dir.join("kit").join(f)).unwrap();
+        std::fs::copy(root.join("kit").join(f), dir.join("kit").join(f)).unwrap();
     }
+    let s = std::fs::read_to_string(root.join("../../examples/ui").join(screen)).unwrap();
+    let s = s.replace("\"@kit/theme.gp\"", "\"theme.gp\"").replace("\"@kit/", "\"kit/");
+    std::fs::write(dir.join(screen), s).unwrap();
     dir.join(screen)
 }
 

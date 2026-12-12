@@ -6,8 +6,8 @@ from evdev, so the image needs no compositor.
 
 | Recipe | What it installs |
 |---|---|
-| `glidepane` | the runtime, built from source with the `cargo` class (needs Rust 1.85: whinlatter or newer) |
-| `glidepane-bin` | the same runtime from a release archive, for older releases (kirkstone to walnascar) |
+| `glidepane` | the runtime, built from source with the `cargo` class (needs Rust 1.96: openembedded-core master, garburn) |
+| `glidepane-bin` | the same runtime from a release archive, for releases with an older Rust (kirkstone to wrynose) |
 | `fonts-inter` | Inter 4.1 (OFL-1.1) in `/usr/share/fonts/opentype/inter` |
 | `glidepane-demo` | `/usr/share/glidepane/app.gp` and `glidepane-app.service`, which runs it on boot |
 
@@ -29,9 +29,10 @@ IMAGE_INSTALL:append = " glidepane-demo"
 (`INIT_MANAGER = "systemd"`). To ship your own screen, add a
 `glidepane-demo_%.bbappend` that puts your `app.gp` in `FILESEXTRAPATHS`.
 
-### Releases older than whinlatter
+### Releases before garburn
 
-Their Rust is older than 1.85, so `glidepane` is skipped while parsing.
+Their Rust is older than 1.96 (wrynose has 1.94, whinlatter 1.90), so
+`glidepane` is skipped while parsing.
 Use the prebuilt binary (built against glibc 2.31) instead; `glidepane-bin`
 provides `glidepane`, so nothing else changes:
 
@@ -43,8 +44,8 @@ An `https://` URI works too; add `;sha256sum=<sum>` to it.
 
 ## What is checked
 
-The `yocto` workflow parses the layer on scarthgap and whinlatter, and on
-whinlatter fetches every source (the git tree, all crates, Inter) and checks
+The `yocto` workflow parses the layer on scarthgap and whinlatter (where
+`glidepane` is skipped) and on openembedded-core master, where it also fetches every source (the git tree, all crates, Inter) and checks
 their sums. A full image build is not run in CI; it has not been measured
 on a board yet.
 

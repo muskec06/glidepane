@@ -1,4 +1,4 @@
-//! phase-2/04: one kit, three themes (examples/ui/theme.gp), switched at run
+//! phase-2/04: one kit, three themes (crates/glidepane/kit/theme.gp), switched at run
 //! time. Snapshots of the gallery screen in each theme; a switch moves the
 //! colours in the given time and other tokens at once.
 

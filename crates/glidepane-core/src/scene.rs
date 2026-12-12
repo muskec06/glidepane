@@ -411,10 +411,10 @@ impl Scene {
             }
         }
         let area: u64 = rects.iter().map(IRect::area).sum();
-        if rects.len() > max_rects.max(1) || area * 10 > self.width as u64 * self.height as u64 * 6 {
-            if let Some(first) = rects.first().copied() {
-                rects = vec![rects.iter().fold(first, |a, r| a.union(r))];
-            }
+        if (rects.len() > max_rects.max(1) || area * 10 > self.width as u64 * self.height as u64 * 6)
+            && let Some(first) = rects.first().copied()
+        {
+            rects = vec![rects.iter().fold(first, |a, r| a.union(r))];
         }
         rects
     }

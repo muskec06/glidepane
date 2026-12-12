@@ -1681,11 +1681,11 @@ impl Ui {
             .one("fill", &self.store)
             .and_then(|v| v.color())
             .or_else(|| self.tokens.get("bg").and_then(|s| self.store.get(*s).color()));
-        if let Some(bg) = bg.map(|c| c.with_alpha(255)) {
-            if bg != self.scene.background {
-                self.scene.background = bg;
-                self.scene.damage_all();
-            }
+        if let Some(bg) = bg.map(|c| c.with_alpha(255))
+            && bg != self.scene.background
+        {
+            self.scene.background = bg;
+            self.scene.damage_all();
         }
     }
 
@@ -2402,10 +2402,10 @@ fn unflatten(template: &Value, nums: &mut impl Iterator<Item = f64>) -> Value {
 /// `use "@kit/input.gp"` one part.
 pub const KIT: &[(&str, &str)] = &[
     ("@kit/all.gp", "use \"theme.gp\"\nuse \"input.gp\"\nuse \"display.gp\"\nuse \"overlay.gp\"\n"),
-    ("@kit/theme.gp", include_str!("../../../../examples/ui/theme.gp")),
-    ("@kit/input.gp", include_str!("../../../../examples/ui/kit/input.gp")),
-    ("@kit/display.gp", include_str!("../../../../examples/ui/kit/display.gp")),
-    ("@kit/overlay.gp", include_str!("../../../../examples/ui/kit/overlay.gp")),
+    ("@kit/theme.gp", include_str!("../../kit/theme.gp")),
+    ("@kit/input.gp", include_str!("../../kit/input.gp")),
+    ("@kit/display.gp", include_str!("../../kit/display.gp")),
+    ("@kit/overlay.gp", include_str!("../../kit/overlay.gp")),
 ];
 
 /// A loader for `path` reading inside `allowed` (None: its folder), with the

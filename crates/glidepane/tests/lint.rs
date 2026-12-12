@@ -21,7 +21,7 @@ fn show(lints: &[Lint]) -> String {
         .join("\n")
 }
 
-/// Screens built from the kit (examples/ui/kit/) follow every theme; the
+/// Screens built from the kit (crates/glidepane/kit/) follow every theme; the
 /// dashboard and the kit design sheet (kit.gp) are drawn for the dark theme.
 const KIT: &[&str] = &["controls.gp", "display.gp", "overlays.gp", "scrolling.gp", "gallery.gp", "kitbench.gp"];
 const OTHER: &[&str] = &["dashboard.gp", "kit.gp", "effects.gp", "motion.gp", "pages.gp"];

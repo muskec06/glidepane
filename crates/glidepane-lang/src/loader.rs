@@ -429,17 +429,17 @@ impl Loader {
             if let Item::Child(c) = item {
                 match c {
                     Child::Element { name, arg, block } => {
-                        if name.text == "image" {
-                            if let Some(a) = arg {
-                                match a.plain_str() {
-                                    Some(p) => {
-                                        if let Err(e) = self.check_path(p, dir, src, a.span) {
-                                            errors.push(e);
-                                        }
+                        if name.text == "image"
+                            && let Some(a) = arg
+                        {
+                            match a.plain_str() {
+                                Some(p) => {
+                                    if let Err(e) = self.check_path(p, dir, src, a.span) {
+                                        errors.push(e);
                                     }
-                                    None => {
-                                        // a computed path is checked when it is opened (runtime)
-                                    }
+                                }
+                                None => {
+                                    // a computed path is checked when it is opened (runtime)
                                 }
                             }
                         }
@@ -498,14 +498,14 @@ fn cycle(
                     return Some(p);
                 }
                 let mut r = None;
-                if !done.contains(&name.text) {
-                    if let Some((fi, ci)) = comps.get(&name.text) {
-                        path.push(name.text.clone());
-                        r = cycle(files, comps, &files[*fi].components[*ci].body, path, done);
-                        path.pop();
-                        if r.is_none() {
-                            done.insert(name.text.clone());
-                        }
+                if !done.contains(&name.text)
+                    && let Some((fi, ci)) = comps.get(&name.text)
+                {
+                    path.push(name.text.clone());
+                    r = cycle(files, comps, &files[*fi].components[*ci].body, path, done);
+                    path.pop();
+                    if r.is_none() {
+                        done.insert(name.text.clone());
                     }
                 }
                 r.or_else(|| cycle(files, comps, block, path, done))

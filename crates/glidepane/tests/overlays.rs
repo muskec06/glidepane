@@ -1,4 +1,4 @@
-//! phase-2/03b: the overlay components of examples/ui/kit/overlay.gp
+//! phase-2/03b: the overlay components of crates/glidepane/kit/overlay.gp
 //! (headless): `layer: overlay`, `on outside`, snapshots and motion.
 
 use glidepane::demo;

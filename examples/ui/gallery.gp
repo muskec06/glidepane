@@ -1,9 +1,9 @@
 // The kit in one screen, to compare themes (phase-2/04). The app switches
 // themes with Ui::set_theme; `Theme` emits `next_theme` for it.
-use "theme.gp"
-use "kit/input.gp"
-use "kit/display.gp"
-use "kit/overlay.gp"
+use "@kit/theme.gp"
+use "@kit/input.gp"
+use "@kit/display.gp"
+use "@kit/overlay.gp"
 
 screen Gallery {
   size: 800, 560; fill: $bg

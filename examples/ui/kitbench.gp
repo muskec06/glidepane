@@ -1,8 +1,8 @@
 // One screen with the kit components for the frame-time bench (phase-2/03c);
 // crates/glidepane/examples/kit_bench.rs changes its inputs on a script.
-use "theme.gp"
-use "kit/display.gp"
-use "kit/overlay.gp"
+use "@kit/theme.gp"
+use "@kit/display.gp"
+use "@kit/overlay.gp"
 
 screen KitBench {
   size: 800, 480; fill: $bg

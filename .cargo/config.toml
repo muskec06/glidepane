@@ -1,0 +1,4 @@
+# Snapshot tests of every crate in this workspace use snapshots/ at the root
+# (crates/glidepane-render/src/snapshot.rs).
+[env]
+GLIDEPANE_SNAPSHOT_ROOT = { value = ".", relative = true }

@@ -1,6 +1,6 @@
 // The overlay components of kit/overlay.gp together (phase-2/03b).
-use "theme.gp"
-use "kit/overlay.gp"
+use "@kit/theme.gp"
+use "@kit/overlay.gp"
 
 screen Overlays {
   size: 800, 480; fill: $bg

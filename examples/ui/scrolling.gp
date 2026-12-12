@@ -1,6 +1,6 @@
 // scroll and the page stack (phase-2/03c).
-use "theme.gp"
-use "kit/display.gp"
+use "@kit/theme.gp"
+use "@kit/display.gp"
 
 screen Lines {
   size: 800, 480; fill: $bg

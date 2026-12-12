@@ -1,10 +1,12 @@
 # Builds and runs the same dashboard in Slint, Flutter and Glidepane (bench/,
 # examples/dashboard) under Xvfb in one job: one results file, one machine.
 name: bench
+# A measurement, not a check: run by hand (Actions, "Run workflow") or when
+# the bench itself changes.
 on:
   push:
     branches: [main]
-    paths: ["bench/**", "crates/**", "examples/**", "Cargo.lock", "scripts/gate_phase1.py", ".github/workflows/bench.yml"]
+    paths: ["bench/**", "scripts/gate_phase1.py", ".github/workflows/bench.yml"]
   workflow_dispatch:
 permissions:
   contents: read

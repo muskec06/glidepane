@@ -22,7 +22,7 @@ fn main() {
     };
     let path = Path::new(&file);
     let loader = match Loader::for_file(path) {
-        Ok(l) => l,
+        Ok(l) => l.with_builtin(&kit().iter().map(|(n, s)| (n.as_str(), s.as_str())).collect::<Vec<_>>()),
         Err(e) => {
             println!("{{\"ok\":false,\"errors\":{}}}", errors_json(&[e]));
             std::process::exit(1);
@@ -65,4 +65,20 @@ fn main() {
             );
         }
     }
+}
+
+/// The kit of crates/glidepane/kit as `@kit/...` (read from the source tree:
+/// this example runs in the workspace).
+fn kit() -> Vec<(String, String)> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../glidepane/kit");
+    let mut out = vec![(
+        "@kit/all.gp".to_string(),
+        "use \"theme.gp\"\nuse \"input.gp\"\nuse \"display.gp\"\nuse \"overlay.gp\"\n".to_string(),
+    )];
+    for f in ["theme", "input", "display", "overlay"] {
+        if let Ok(s) = std::fs::read_to_string(dir.join(format!("{f}.gp"))) {
+            out.push((format!("@kit/{f}.gp"), s));
+        }
+    }
+    out
 }

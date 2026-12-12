@@ -1,4 +1,4 @@
-use "theme.gp"
+use "@kit/theme.gp"
 
 component Tile(label: string, value: string, unit: string, tone: color = $text) rect {
   fill: $panel; radius: 14; border: 1 $line

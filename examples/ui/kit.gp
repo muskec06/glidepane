@@ -2,7 +2,7 @@
 // component as v0 can draw it today, one screen per component showing its
 // states. `state` parameters force a look for the pictures; the real
 // components take hover, press and focus from input. Not the kit itself.
-use "theme.gp"
+use "@kit/theme.gp"
 
 // icons: 24x24 strokes
 component Icon(d: path, tone: color = $text, size: float = 24) group {

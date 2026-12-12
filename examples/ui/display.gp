@@ -1,6 +1,6 @@
 // The display components of kit/display.gp together (phase-2/03a).
-use "theme.gp"
-use "kit/display.gp"
+use "@kit/theme.gp"
+use "@kit/display.gp"
 
 screen Display {
   size: 800, 480; fill: $bg

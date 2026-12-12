@@ -39,3 +39,38 @@ jobs:
           name: snapshot-failures-${{ matrix.os }}
           path: target/snapshot-failures
           if-no-files-found: ignore
+  # rust-version in Cargo.toml is what the code and its dependencies need
+  msrv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          v=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+          rustup toolchain install "$v" --profile minimal --no-self-update && rustup default "$v"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: msrv-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - name: Build at the minimum version
+        run: cargo check --locked --workspace --exclude render-spike --all-targets
+  # the crates as crates.io would get them: each builds from its own files
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup update stable --no-self-update && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: package-${{ hashFiles('Cargo.lock') }}
+      - name: Package and build every crate
+        run: cargo package --locked --workspace --exclude render-spike

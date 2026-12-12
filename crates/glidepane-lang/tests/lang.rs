@@ -5,6 +5,17 @@
 use glidepane_lang::{Kind, Loader, Source, check_source, errors_json, parse_file, parse_items, schema_json};
 use std::path::{Path, PathBuf};
 
+/// `loader` with the kit of crates/glidepane/kit as `@kit/...` (the
+/// glidepane crate builds it in; this crate's tests read it from the tree).
+fn with_kit(loader: Loader) -> Loader {
+    let dir = root().join("crates/glidepane/kit");
+    let files: Vec<(String, String)> = ["theme", "input", "display", "overlay"]
+        .iter()
+        .map(|f| (format!("@kit/{f}.gp"), std::fs::read_to_string(dir.join(format!("{f}.gp"))).unwrap()))
+        .collect();
+    loader.with_builtin(&files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect::<Vec<_>>())
+}
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -52,15 +63,16 @@ fn example_files_match_the_document() {
         let marker = format!("`{name}`:\n\n```gp\n");
         let start = d.find(&marker).unwrap() + marker.len();
         let block = &d[start..start + d[start..].find("```").unwrap()];
-        let file = std::fs::read_to_string(root().join("examples/ui").join(name)).unwrap();
-        assert_eq!(block, file, "examples/ui/{name} differs from docs/ui-language-v0.md §8");
+        let dir = if name == "theme.gp" { "crates/glidepane/kit" } else { "examples/ui" };
+        let file = std::fs::read_to_string(root().join(dir).join(name)).unwrap();
+        assert_eq!(block, file, "{dir}/{name} differs from docs/ui-language-v0.md §8");
     }
 }
 
 #[test]
 fn reference_dashboard_loads() {
     let path = root().join("examples/ui/dashboard.gp");
-    let loader = Loader::for_file(&path).unwrap();
+    let loader = with_kit(Loader::for_file(&path).unwrap());
     let p = match loader.load(&path) {
         Ok(p) => p,
         Err(errs) => panic!("{}", errs.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n")),
@@ -243,7 +255,7 @@ fn every_example_file_checks() {
     for entry in std::fs::read_dir(root().join("examples/ui")).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_some_and(|e| e == "gp") {
-            let loader = Loader::for_file(&path).unwrap();
+            let loader = with_kit(Loader::for_file(&path).unwrap());
             if let Err(errs) = loader.load(&path) {
                 panic!("{}", errs.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"));
             }

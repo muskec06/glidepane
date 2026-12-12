@@ -211,15 +211,15 @@ impl Ui {
             }
             let visible = l.props.one("visible", r).is_none_or(|v| v.truthy());
             let mut disabled = ctx.disabled;
-            if l.comp.is_some() {
-                if let Some((_, sc)) = l.props.list.first() {
-                    let env = &sc.env;
-                    disabled |= match (env.params.get("disabled"), env.defaults.get("disabled")) {
-                        (Some((e, csc)), _) => eval(e, csc, r).truthy(),
-                        (None, Some(e)) => eval(e, sc, r).truthy(),
-                        _ => false,
-                    };
-                }
+            if l.comp.is_some()
+                && let Some((_, sc)) = l.props.list.first()
+            {
+                let env = &sc.env;
+                disabled |= match (env.params.get("disabled"), env.defaults.get("disabled")) {
+                    (Some((e, csc)), _) => eval(e, csc, r).truthy(),
+                    (None, Some(e)) => eval(e, sc, r).truthy(),
+                    _ => false,
+                };
             }
             let me = Ctx { clipped: ctx.clipped, disabled, shown: ctx.shown && visible };
             out.push((i, me));
@@ -380,21 +380,21 @@ impl Ui {
                     }
                 }
                 for item in &c.body.items {
-                    if let Item::Decl { kind, name, .. } = item {
-                        if !reads.contains(&name.text) {
-                            let k = match kind {
-                                DeclKind::In => "in",
-                                DeclKind::Out => "out",
-                                DeclKind::Prop => "prop",
-                            };
-                            out.push(Lint {
-                                rule: "unused",
-                                message: format!("`{k} {}` of component {} is never read", name.text, c.name.text),
-                                element: None,
-                                at: None,
-                                source: Some(at(src, name.span)),
-                            });
-                        }
+                    if let Item::Decl { kind, name, .. } = item
+                        && !reads.contains(&name.text)
+                    {
+                        let k = match kind {
+                            DeclKind::In => "in",
+                            DeclKind::Out => "out",
+                            DeclKind::Prop => "prop",
+                        };
+                        out.push(Lint {
+                            rule: "unused",
+                            message: format!("`{k} {}` of component {} is never read", name.text, c.name.text),
+                            element: None,
+                            at: None,
+                            source: Some(at(src, name.span)),
+                        });
                     }
                 }
             }
@@ -403,17 +403,17 @@ impl Ui {
                 reads_in(&sc.body, &mut reads);
                 for item in &sc.body.items {
                     // `out` values are read by the app
-                    if let Item::Decl { kind: kind @ (DeclKind::In | DeclKind::Prop), name, .. } = item {
-                        if !reads.contains(&name.text) {
-                            let k = if matches!(kind, DeclKind::In) { "in" } else { "prop" };
-                            out.push(Lint {
-                                rule: "unused",
-                                message: format!("`{k} {}` of screen {} is never read", name.text, sc.name.text),
-                                element: None,
-                                at: None,
-                                source: Some(at(src, name.span)),
-                            });
-                        }
+                    if let Item::Decl { kind: kind @ (DeclKind::In | DeclKind::Prop), name, .. } = item
+                        && !reads.contains(&name.text)
+                    {
+                        let k = if matches!(kind, DeclKind::In) { "in" } else { "prop" };
+                        out.push(Lint {
+                            rule: "unused",
+                            message: format!("`{k} {}` of screen {} is never read", name.text, sc.name.text),
+                            element: None,
+                            at: None,
+                            source: Some(at(src, name.span)),
+                        });
                     }
                 }
             }

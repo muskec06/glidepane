@@ -3,7 +3,7 @@
 
     xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_reload_test.py [--bin PATH] [--out FILE]
 
-Copies examples/ui (controls.gp, theme.gp, kit/) to a temporary folder,
+Copies examples/ui/controls.gp and the kit files to a temporary folder,
 starts `dashboard --gp <copy>/controls.gp`, clicks Start, edits the file
 (reload keeps the click count), breaks it (the old UI stays and still takes
 clicks), fixes it, and edits a used kit file. Prints one JSON line.
@@ -35,10 +35,14 @@ def main():
         checks.append({"check": name, "passed": bool(ok)})
 
     tmp = Path(tempfile.mkdtemp(prefix="glidepane-reload-"))
-    src = ROOT / "examples/ui"
-    shutil.copy(src / "controls.gp", tmp)
-    shutil.copy(src / "theme.gp", tmp)
-    shutil.copytree(src / "kit", tmp / "kit")
+    kit = ROOT / "crates/glidepane/kit"
+    shutil.copy(kit / "theme.gp", tmp)
+    (tmp / "kit").mkdir()
+    for f in ("input.gp", "display.gp", "overlay.gp"):
+        shutil.copy(kit / f, tmp / "kit" / f)
+    # the screen uses the kit files beside it, so that kit edits reload
+    s = (ROOT / "examples/ui/controls.gp").read_text()
+    (tmp / "controls.gp").write_text(s.replace('"@kit/theme.gp"', '"theme.gp"').replace('"@kit/', '"kit/'))
     gp = tmp / "controls.gp"
     wit.GP = gp
     reloaded = []

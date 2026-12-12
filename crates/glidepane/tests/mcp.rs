@@ -11,12 +11,12 @@ const BIN: &str = env!("CARGO_BIN_EXE_glidepane");
 
 /// A fresh folder with theme.gp and the input kit.
 fn folder(tag: &str) -> PathBuf {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("kit");
     let dir = std::env::temp_dir().join(format!("glidepane-mcp-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::copy(src.join("theme.gp"), dir.join("theme.gp")).unwrap();
-    std::fs::copy(src.join("kit/input.gp"), dir.join("kit/input.gp")).unwrap();
+    std::fs::copy(src.join("input.gp"), dir.join("kit/input.gp")).unwrap();
     dir
 }
 
@@ -214,4 +214,13 @@ fn the_command_runs_the_same_tools() {
     assert_eq!(&bytes[1..4], b"PNG");
     let (code, _) = run(&["nonsense"]);
     assert_eq!(code, Some(2));
+    // wrong use: 2; a failure while doing it: 1
+    for args in
+        [&[][..], &["check"], &["check", c, "--bogus"], &["check", c, "--at"], &["render", c], &["check", c, "x"]]
+    {
+        assert_eq!(run(args).0, Some(2), "{args:?}");
+    }
+    assert_eq!(run(&["check", "/no/such/file.gp"]).0, Some(1));
+    let (code, out) = run(&["-V"]);
+    assert_eq!((code, out.trim()), (Some(0), format!("glidepane {}", env!("CARGO_PKG_VERSION")).as_str()));
 }

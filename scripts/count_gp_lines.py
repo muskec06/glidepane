@@ -22,7 +22,7 @@ def lines(path, start=None, end=None):
 
 def running_files():
     """The running dashboard: .gp files and the Rust around them vs Slint's .slint and main.rs."""
-    gp = {f: lines(f) for f in ("examples/ui/theme.gp", "examples/ui/dashboard.gp")}
+    gp = {f: lines(f) for f in ("crates/glidepane/kit/theme.gp", "examples/ui/dashboard.gp")}
     glue = {"crates/glidepane/examples/dashboard/gp.rs": lines("crates/glidepane/examples/dashboard/gp.rs"),
             "crates/glidepane/src/demo.rs (Sim only)": lines("crates/glidepane/src/demo.rs",
                                                              "/// The simulation of bench/slint-dash",
