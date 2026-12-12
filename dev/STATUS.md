@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01h-scaling (dev/steps/phase-4/01h-scaling.md); launch postponed for 01e-01i (D-057, D-058)
+**Next step:** phase-4/01i-image-surface (dev/steps/phase-4/01i-image-surface.md); launch postponed for 01e-01i (D-057, D-058)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | [01e-keyboard](steps/phase-4/01e-keyboard.md) | done | f18565c |
 | [01f-charts-table](steps/phase-4/01f-charts-table.md) | done | ff4999a |
 | [01g-hmi-controls](steps/phase-4/01g-hmi-controls.md) | done | 3e3fde2 |
-| [01h-scaling](steps/phase-4/01h-scaling.md) | pending | — |
+| [01h-scaling](steps/phase-4/01h-scaling.md) | done | de660c1 |
 | [01i-image-surface](steps/phase-4/01i-image-surface.md) | pending | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
@@ -27,6 +27,13 @@
 ## Tried and dropped (max 5 lines)
 
 ## Handoff notes (last 3)
+
+### 01h-scaling — done (de660c1)
+- What exists: `Scene::set_root`; `Ui::size/scale/set_scale/fills/set_display` (logical size; `size: fill`); session `load` takes `display`, `scale`; CLI `--display WxH`, `render --scale K`, `run --scale auto|fit|K` (`kms::Scale`, `kms::choose_scale`, `kms::turned`); examples/guide/fill.gp; tests/scaling.rs (3); kms_test.py: turned screen shrunk, fill screen on vkms
+- Next step uses: `ui.size()` (screen units) vs `ui.scene().width` (pixels); pointer input in screen units
+- Run: `cargo test -p glidepane --test scaling`
+- Measured: x86_64 VM: release binary 5,357,072 B; 147 tests; at scale 2 < 1 % of pixels differ from the 1x picture (2x2 average, tol 40)
+- Open: vkms checks run only in CI (kms.yml); no display on this VM
 
 ### 01g-hmi-controls — done (3e3fde2)
 - What exists: kit/input.gp `StepButton`, `Stepper` (keys, Home/End), `TimePicker` (minutes since midnight), `DatePicker` (yyyymmdd; dim/leap props), `SideNav` (12 items, focusable rows); kit/display.gp `Spinner` (`rotate: loop(900ms) * 360deg`), `StatusLamp`, `AlarmBanner` (overlay), `AlarmList` (50 rows); examples/guide/kit-hmi.gp; tests/hmi.rs (5); kit 32 components
@@ -44,10 +51,3 @@
 - Decision: none lasting
 - Open: Table rows not focusable (no arrow keys); local `cargo package` needs `cargo clean -p glidepane-lang ...` after a language change (stale registry build)
 
-### 01e-keyboard — done (f18565c)
-- What exists: `Stmt::Key` (`key expr`; parser keeps `key = ..`), `keep_focus` (schema COMMON, `Target.keep_focus`, `Ui::keeps_focus`), `Ui::send_key` (key() = send_key + dispatch), `Ui.typed` delivered first in `dispatch` (keys sent during delivery dropped); kit/input.gp `KeyCap`, `Keypad`, `Keyboard` (en, tr, shift, 123 page); examples/guide/kit-keyboard.gp; tests/keyboard.rs (3); schema_json `statements`
-- Next step uses: `KeyCap`-style components built from kit tokens; `at(ui, label, nth)` in tests/keyboard.rs finds elements by text from the dump
-- Run: `cargo test -p glidepane --test keyboard`
-- Measured: x86_64 VM: release binary 5,316,960 B (no change worth noting); 136 tests
-- Decision: D-057 (launch postponed for 01e-01g)
-- Open: key repeat on hold, auto-show while a field is focused (screens use `if`)

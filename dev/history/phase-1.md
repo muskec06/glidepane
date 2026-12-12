@@ -285,3 +285,11 @@
 - Measured: x86_64 VM: workspace checks with Rust 1.96; packages 9-102 KB (.crate)
 - Decision: D-053 (Rust 1.96, Yocto master; replaces D-046), D-054 (kit in crate), D-055 (no exact pins), D-056 (snapshot root)
 - Open: wrynose not parsed in CI (scarthgap, whinlatter, master are; master needs LAYERNAME, no LAYERDEPENDS); glidepane-bin still without armv7 (§D 14)
+
+### 01e-keyboard — done (f18565c)
+- What exists: `Stmt::Key` (`key expr`; parser keeps `key = ..`), `keep_focus` (schema COMMON, `Target.keep_focus`, `Ui::keeps_focus`), `Ui::send_key` (key() = send_key + dispatch), `Ui.typed` delivered first in `dispatch` (keys sent during delivery dropped); kit/input.gp `KeyCap`, `Keypad`, `Keyboard` (en, tr, shift, 123 page); examples/guide/kit-keyboard.gp; tests/keyboard.rs (3); schema_json `statements`
+- Next step uses: `KeyCap`-style components built from kit tokens; `at(ui, label, nth)` in tests/keyboard.rs finds elements by text from the dump
+- Run: `cargo test -p glidepane --test keyboard`
+- Measured: x86_64 VM: release binary 5,316,960 B (no change worth noting); 136 tests
+- Decision: D-057 (launch postponed for 01e-01g)
+- Open: key repeat on hold, auto-show while a field is focused (screens use `if`)
