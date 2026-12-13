@@ -301,3 +301,11 @@
 - Measured: x86_64 VM: release binary 5,323,008 B (+6 KB); 139 tests
 - Decision: none lasting
 - Open: Table rows not focusable (no arrow keys); local `cargo package` needs `cargo clean -p glidepane-lang ...` after a language change (stale registry build)
+
+### 01g-hmi-controls — done (3e3fde2)
+- What exists: kit/input.gp `StepButton`, `Stepper` (keys, Home/End), `TimePicker` (minutes since midnight), `DatePicker` (yyyymmdd; dim/leap props), `SideNav` (12 items, focusable rows); kit/display.gp `Spinner` (`rotate: loop(900ms) * 360deg`), `StatusLamp`, `AlarmBanner` (overlay), `AlarmList` (50 rows); examples/guide/kit-hmi.gp; tests/hmi.rs (5); kit 32 components
+- Next step uses: nothing new; README and docs list the kit (04/05 rewrite them)
+- Run: `cargo test -p glidepane --test hmi`
+- Measured: x86_64 VM: release binary 5,334,656 B (+12 KB); 144 tests
+- Decision: none lasting
+- Open: no picture of the kit-hmi/kit-data screens was looked at (image budget); layout checked from the scene dump and pixel probes only
