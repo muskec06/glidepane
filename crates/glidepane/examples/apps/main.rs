@@ -7,13 +7,14 @@
 //!   apps NAME --png OUT [--at MS] [--theme T]      a picture after MS of app time
 //!   apps NAME --kms [--theme T] [--seconds S]      on a display, no compositor (Linux)
 //!
-//! Names: pump.
+//! Names: pump, kiosk.
 
 use glidepane::demo::shared_fonts;
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
 use glidepane::ui::Ui;
 use std::path::{Path, PathBuf};
 
+mod kiosk;
 mod pump;
 mod window;
 
@@ -25,6 +26,7 @@ fn app(name: &str) -> Option<(PathBuf, Setup)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/apps");
     match name {
         "pump" => Some((root.join("pump/pump.gp"), pump::setup as Setup)),
+        "kiosk" => Some((root.join("kiosk/kiosk.gp"), kiosk::setup as Setup)),
         _ => None,
     }
 }
@@ -36,7 +38,7 @@ fn val<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let name = args.first().map(String::as_str).unwrap_or("");
-    let (file, setup) = app(name).ok_or("usage: apps pump [--png OUT [--at MS]] [--kms] [--theme T]")?;
+    let (file, setup) = app(name).ok_or("usage: apps pump|kiosk [--png OUT [--at MS]] [--kms] [--theme T]")?;
     let mut ui = Ui::load(&file, None, shared_fonts()?)
         .map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
     if let Some(t) = val(&args, "--theme")
