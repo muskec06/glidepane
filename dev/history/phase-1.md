@@ -332,3 +332,11 @@
 - Measured: x86_64 VM: release binary 5,598,128 B (+27,392 B); 155 tests
 - Decision: Button size is `large: bool` (a `size` parameter would clash with the element's `size`); kind "danger" added
 - Open: HoldButton cannot be held from the keyboard (Enter clicks); new screens not looked at (image budget)
+
+### 01k-app-pump — done (6372d83)
+- What exists: `Ui::every(ms, f)` (ui/mod.rs `run_timers` in `frame`, moved over reloads); examples/apps/pump/pump.gp; crates/glidepane/examples/apps/ (main.rs: runner `apps NAME [--png OUT --at MS | --kms]`, window.rs: winit + softbuffer, pump.rs: simulation with `setup`/`setup_shared`); tests/app_pump.rs (`App` helper: run, find by text, tap, hold); docs/guide/examples.md
+- Next step uses: add `mod kiosk;` and a match arm in examples/apps/main.rs `app()`; copy the `App` test helper; event values reach the app through `out` values set by the screen before `emit`
+- Run: `cargo run -p glidepane --example apps -- pump` (window) or `cargo test -p glidepane --test app_pump`
+- Measured: x86_64 VM: 159 tests; release binary 5,599,152 B (library change only); window ran 6 s under Xvfb without errors
+- Decision: example app logic only through `Ui::on` + `Ui::every`, so every runner and the tests share it
+- Open: `Ui::on` callbacks get no event value (read an `out` instead); the pump screen not looked at (image budget)

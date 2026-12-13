@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01n-app-thermostat (dev/steps/phase-4/01n-app-thermostat.md); launch postponed for 01j-01o (D-060)
+**Next step:** phase-4/01o-app-intercom (dev/steps/phase-4/01o-app-intercom.md); launch postponed for 01j-01o (D-060)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 | [01k-app-pump](steps/phase-4/01k-app-pump.md) | done | 6372d83 |
 | [01l-app-kiosk](steps/phase-4/01l-app-kiosk.md) | done | 1718fbe |
 | [01m-app-charger](steps/phase-4/01m-app-charger.md) | done | 622f605 |
-| [01n-app-thermostat](steps/phase-4/01n-app-thermostat.md) | pending | — |
+| [01n-app-thermostat](steps/phase-4/01n-app-thermostat.md) | done | 9b31144 |
 | [01o-app-intercom](steps/phase-4/01o-app-intercom.md) | pending | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
@@ -34,6 +34,13 @@
 
 ## Handoff notes (last 3)
 
+### 01n-app-thermostat — done (9b31144)
+- What exists: examples/apps/thermostat/thermostat.gp (`size: fill`, Home/Schedule pages, dial from `arc` paths, `out target/mode/day/period`, edits sent as `edit_time`/`edit_temp` + event); examples/apps/thermostat.rs (`Thermostat`: room, week clock at 60x, schedule [[f64; 8]; 7], hold to the next period); apps runner `--display WxH`; tests/app_thermostat.rs (4 tests, 6 snapshots incl. 1280x800)
+- Next step uses: the same pattern; `repeat` over a literal list (a list-valued prop counts as unbounded in the expansion limit)
+- Run: `cargo run -p glidepane --example apps -- thermostat --display 1280x800`
+- Measured: 171 tests; the window ran 4 s under Xvfb without errors
+- Open: no large dial in the kit; time text "hh:mm" is built with conditionals (no zero-padded format); screens not looked at (image budget)
+
 ### 01m-app-charger — done (622f605)
 - What exists: examples/apps/charger/charger.gp (480x800, `in state` idle/plugged/charging/done/fault, charge ring from two `arc` paths, `out limit`); examples/apps/charger.rs (`Charger`: 60x simulated car and power module, `plug`, `fault` field for tests); "charger" in examples/apps/main.rs; tests/app_charger.rs (4 tests, 6 snapshots)
 - Next step uses: the same pattern; the app owns the state and the screen only sends events
@@ -47,11 +54,3 @@
 - Run: `cargo run -p glidepane --example apps -- kiosk --png /tmp/k.png --at 2000`
 - Measured: 163 tests; the kiosk window ran 5 s under Xvfb without errors
 - Open: kiosk screens not looked at (image budget); pixel probes show the pictures drawn
-
-### 01k-app-pump — done (6372d83)
-- What exists: `Ui::every(ms, f)` (ui/mod.rs `run_timers` in `frame`, moved over reloads); examples/apps/pump/pump.gp; crates/glidepane/examples/apps/ (main.rs: runner `apps NAME [--png OUT --at MS | --kms]`, window.rs: winit + softbuffer, pump.rs: simulation with `setup`/`setup_shared`); tests/app_pump.rs (`App` helper: run, find by text, tap, hold); docs/guide/examples.md
-- Next step uses: add `mod kiosk;` and a match arm in examples/apps/main.rs `app()`; copy the `App` test helper; event values reach the app through `out` values set by the screen before `emit`
-- Run: `cargo run -p glidepane --example apps -- pump` (window) or `cargo test -p glidepane --test app_pump`
-- Measured: x86_64 VM: 159 tests; release binary 5,599,152 B (library change only); window ran 6 s under Xvfb without errors
-- Decision: example app logic only through `Ui::on` + `Ui::every`, so every runner and the tests share it
-- Open: `Ui::on` callbacks get no event value (read an `out` instead); the pump screen not looked at (image budget)
