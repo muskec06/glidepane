@@ -151,6 +151,7 @@ impl Ui {
             return Err(e);
         }
         next.callbacks = std::mem::take(&mut self.callbacks);
+        next.timers = std::mem::take(&mut self.timers);
         next.clipboard = std::mem::take(&mut self.clipboard);
         next.last_frame = now_ms;
         next.frame(now_ms);

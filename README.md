@@ -61,7 +61,8 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
 
 Guides: [getting started](docs/guide/getting-started.md) ·
 [kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·
-[tools](docs/guide/tools.md) · [MCP server](docs/mcp.md). Every example in
+[tools](docs/guide/tools.md) · [example apps](docs/guide/examples.md) ·
+[MCP server](docs/mcp.md). Every example in
 them is a file that CI loads, lints and renders.
 
 ## Measured

@@ -45,6 +45,8 @@ use value::{Env, ItemRef, Read, Scope, count_of, eval, item_of};
 
 type Deps = Vec<(usize, u64)>;
 type Callback = Box<dyn FnMut(&mut Ui)>;
+/// A timer of the app: interval (ms), next time (ms), what it does.
+type Timer = (f64, f64, Box<dyn FnMut(&mut Ui, f64)>);
 
 /// A `prop` binding of a component or the screen.
 struct PropBind {
@@ -416,6 +418,8 @@ pub struct Ui {
     /// `events[..dispatched]` went to the callbacks already.
     dispatched: usize,
     callbacks: HashMap<String, Vec<Callback>>,
+    /// `Ui::every` timers, run by `frame`.
+    timers: Vec<Timer>,
     laid_out: bool,
     now: f64,
     /// `now` for `loop(..)`; set every frame.
@@ -593,6 +597,7 @@ impl Ui {
             events: vec![],
             dispatched: 0,
             callbacks: HashMap::new(),
+            timers: vec![],
             laid_out: false,
             now: 0.0,
             overlay: Scene::ROOT,
@@ -1699,6 +1704,7 @@ impl Ui {
         self.now = now_ms;
         self.store.set(self.clock, Value::Num(now_ms));
         self.hold_check();
+        self.run_timers(now_ms);
         let dt = (now_ms - self.last_frame).max(0.0);
         self.last_frame = now_ms;
         for si in 0..self.scrolls.len() {
@@ -1899,6 +1905,36 @@ impl Ui {
     /// Calls `f` when the screen emits `event`.
     pub fn on(&mut self, event: &str, f: impl FnMut(&mut Ui) + 'static) {
         self.callbacks.entry(event.to_string()).or_default().push(Box::new(f));
+    }
+
+    /// Calls `f(ui, now_ms)` every `ms` of frame time, from `frame` (the
+    /// first time `ms` after the first frame it sees): the app's own work,
+    /// such as reading a device or a simulation, with the same timing in a
+    /// window, on DRM/KMS and in tests (phase-4/01k). A frame that comes late
+    /// runs it once, not once per missed interval. `ms` is at least 1.
+    pub fn every(&mut self, ms: f64, f: impl FnMut(&mut Ui, f64) + 'static) {
+        self.timers.push((ms.max(1.0), f64::NAN, Box::new(f)));
+    }
+
+    fn run_timers(&mut self, now: f64) {
+        if self.timers.is_empty() {
+            return;
+        }
+        let mut timers = std::mem::take(&mut self.timers);
+        for (ms, next, f) in timers.iter_mut() {
+            if next.is_nan() {
+                *next = now + *ms;
+            } else if now >= *next {
+                *next += *ms;
+                if *next <= now {
+                    *next = now + *ms;
+                }
+                f(self, now);
+            }
+        }
+        timers.append(&mut self.timers);
+        self.timers = timers;
+        self.dispatch();
     }
 
     /// Events emitted since the last call.
