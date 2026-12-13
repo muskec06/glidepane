@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/02-releases (dev/steps/phase-4/02-releases.md); the additions before launch (01e-01i, D-057, D-058) are done
+**Next step:** phase-4/01j-buttons-icons (dev/steps/phase-4/01j-buttons-icons.md); launch postponed for 01j-01o (D-060)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -15,6 +15,12 @@
 | [01g-hmi-controls](steps/phase-4/01g-hmi-controls.md) | done | 3e3fde2 |
 | [01h-scaling](steps/phase-4/01h-scaling.md) | done | de660c1 |
 | [01i-image-surface](steps/phase-4/01i-image-surface.md) | done | e4d967d |
+| [01j-buttons-icons](steps/phase-4/01j-buttons-icons.md) | pending | — |
+| [01k-app-pump](steps/phase-4/01k-app-pump.md) | pending | — |
+| [01l-app-kiosk](steps/phase-4/01l-app-kiosk.md) | pending | — |
+| [01m-app-charger](steps/phase-4/01m-app-charger.md) | pending | — |
+| [01n-app-thermostat](steps/phase-4/01n-app-thermostat.md) | pending | — |
+| [01o-app-intercom](steps/phase-4/01o-app-intercom.md) | pending | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
 | [03-install](steps/phase-4/03-install.md) | pending | — |
 | [04-readme](steps/phase-4/04-readme.md) | pending | — |

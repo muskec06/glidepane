@@ -15,6 +15,12 @@ carried over as step 06 here), a full Yocto image build.
 | 01g-hmi-controls | Stepper, time/date pickers, Spinner, StatusLamp, alarms, SideNav | Claude |
 | 01h-scaling | Screens scale to the display; `size: fill` takes its size (D-058) | Claude |
 | 01i-image-surface | App images (`Ui::set_image`), JPEG | Claude |
+| 01j-buttons-icons | Lucide icon subset, icon buttons, sizes, HoldButton, Segmented (D-060) | Claude |
+| 01k-app-pump | Example app: industrial pump HMI | Claude |
+| 01l-app-kiosk | Example app: coffee and vending kiosk | Claude |
+| 01m-app-charger | Example app: EV charging station | Claude |
+| 01n-app-thermostat | Example app: thermostat and home panel | Claude |
+| 01o-app-intercom | Example app: intercom and home automation | Claude |
 | 02-releases | Tagged GitHub Releases: archives + SHA256SUMS, built by CI from a tag | Claude |
 | 03-install | Install paths tested on clean containers: archive, `cargo install`, .deb | Claude |
 | 04-readme | README rewritten from measured numbers only; pictures from snapshots | Claude |
