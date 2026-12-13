@@ -147,7 +147,9 @@ def mcp_session(bin_):
         steps.append({"tool": "initialize", "ok": init.get("result", {}).get("protocolVersion") == "2025-06-18"})
         p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
         tools = [t["name"] for t in req("tools/list", {}).get("result", {}).get("tools", [])]
-        steps.append({"tool": "tools/list", "ok": len(tools) == 12})
+        # the 12 tools of Phase 2 (later phases add more, e.g. `image` in phase-4/01i)
+        phase2 = {"load", "show", "theme", "set", "get", "pointer", "click", "key", "frame", "screenshot", "dump", "lint"}
+        steps.append({"tool": "tools/list", "ok": phase2 <= set(tools)})
         call("load", {"path": "guide/kit-input.gp"}, lambda v, r: v.get("size") == [440, 330])
         call("click", {"x": 40, "y": 92}, lambda v, r: v.get("values", {}).get("pump") is False)
         call("key", {"key": "Tab"})
