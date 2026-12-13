@@ -340,3 +340,10 @@
 - Measured: x86_64 VM: 159 tests; release binary 5,599,152 B (library change only); window ran 6 s under Xvfb without errors
 - Decision: example app logic only through `Ui::on` + `Ui::every`, so every runner and the tests share it
 - Open: `Ui::on` callbacks get no event value (read an `out` instead); the pump screen not looked at (image budget)
+
+### 01l-app-kiosk — done (1718fbe)
+- What exists: examples/apps/kiosk/kiosk.gp (1024x600, `out page` menu/detail/brewing/done/error, drink JPEGs drawn for the example); examples/apps/kiosk.rs (`Kiosk`: stock, water tank, brew; `setup_shared`); "kiosk" in examples/apps/main.rs; tests/app_kiosk.rs (4 tests, 6 snapshots)
+- Next step uses: the same pattern; idle timeouts by comparing the screen's `out` values each tick (`Kiosk::choices`)
+- Run: `cargo run -p glidepane --example apps -- kiosk --png /tmp/k.png --at 2000`
+- Measured: 163 tests; the kiosk window ran 5 s under Xvfb without errors
+- Open: kiosk screens not looked at (image budget); pixel probes show the pictures drawn
