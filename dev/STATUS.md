@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01k-app-pump (dev/steps/phase-4/01k-app-pump.md); launch postponed for 01j-01o (D-060)
+**Next step:** phase-4/01l-app-kiosk (dev/steps/phase-4/01l-app-kiosk.md); launch postponed for 01j-01o (D-060)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 | [01h-scaling](steps/phase-4/01h-scaling.md) | done | de660c1 |
 | [01i-image-surface](steps/phase-4/01i-image-surface.md) | done | e4d967d |
 | [01j-buttons-icons](steps/phase-4/01j-buttons-icons.md) | done | 42fce72 |
-| [01k-app-pump](steps/phase-4/01k-app-pump.md) | pending | — |
+| [01k-app-pump](steps/phase-4/01k-app-pump.md) | done | 6372d83 |
 | [01l-app-kiosk](steps/phase-4/01l-app-kiosk.md) | pending | — |
 | [01m-app-charger](steps/phase-4/01m-app-charger.md) | pending | — |
 | [01n-app-thermostat](steps/phase-4/01n-app-thermostat.md) | pending | — |
@@ -34,6 +34,14 @@
 
 ## Handoff notes (last 3)
 
+### 01k-app-pump — done (6372d83)
+- What exists: `Ui::every(ms, f)` (ui/mod.rs `run_timers` in `frame`, moved over reloads); examples/apps/pump/pump.gp; crates/glidepane/examples/apps/ (main.rs: runner `apps NAME [--png OUT --at MS | --kms]`, window.rs: winit + softbuffer, pump.rs: simulation with `setup`/`setup_shared`); tests/app_pump.rs (`App` helper: run, find by text, tap, hold); docs/guide/examples.md
+- Next step uses: add `mod kiosk;` and a match arm in examples/apps/main.rs `app()`; copy the `App` test helper; event values reach the app through `out` values set by the screen before `emit`
+- Run: `cargo run -p glidepane --example apps -- pump` (window) or `cargo test -p glidepane --test app_pump`
+- Measured: x86_64 VM: 159 tests; release binary 5,599,152 B (library change only); window ran 6 s under Xvfb without errors
+- Decision: example app logic only through `Ui::on` + `Ui::every`, so every runner and the tests share it
+- Open: `Ui::on` callbacks get no event value (read an `out` instead); the pump screen not looked at (image budget)
+
 ### 01j-buttons-icons — done (42fce72)
 - What exists: crates/glidepane-lang/src/icons.rs (`ICONS`, `icon(name)`; 89 Lucide icons, LICENSE-lucide; scripts/lucide_icons.py regenerates, fixes leading relative `m`); `icon("name")` function with load-time name check; kit `Icon { name }`, `Button` (`icon`, `large`, kind "danger"), `HoldButton` (`time`, `confirm`), `Segmented` (`items`, `icons`, `select`), `TileButton`; `on hold` + `hold:` (ui/mod.rs `hold_check` in `frame`); `animate p: <duration param>`
 - Next step uses: examples/guide/kit-buttons.gp as the reference for app screens; tests/buttons.rs shows how to drive a hold (pointer down, frames, release)
@@ -49,11 +57,4 @@
 - Measured: x86_64 VM 4 vCPU: 640x480 app image per frame: set_image+frame 0.005 ms median, CPU draw 1.21 ms median / 2.80 ms p99 (1:1), 0.92 / 1.14 ms (shrunk to 320x240) (results/2026-12-12-image-update-x86_64.json); release binary 5,570,736 B (+213,664 B, JPEG decoder); 151 tests
 - Decision: D-059 (`@name`, paths relative to the element's file, zune-jpeg, limits)
 - Open: image files are not hot-reloaded when they change; the image screens not looked at (image budget)
-
-### 01h-scaling — done (de660c1)
-- What exists: `Scene::set_root`; `Ui::size/scale/set_scale/fills/set_display` (logical size; `size: fill`); session `load` takes `display`, `scale`; CLI `--display WxH`, `render --scale K`, `run --scale auto|fit|K` (`kms::Scale`, `kms::choose_scale`, `kms::turned`); examples/guide/fill.gp; tests/scaling.rs (3); kms_test.py: turned screen shrunk, fill screen on vkms
-- Next step uses: `ui.size()` (screen units) vs `ui.scene().width` (pixels); pointer input in screen units
-- Run: `cargo test -p glidepane --test scaling`
-- Measured: x86_64 VM: release binary 5,357,072 B; 147 tests; at scale 2 < 1 % of pixels differ from the 1x picture (2x2 average, tol 40)
-- Open: vkms checks run only in CI (kms.yml); no display on this VM
 

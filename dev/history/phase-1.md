@@ -309,3 +309,10 @@
 - Measured: x86_64 VM: release binary 5,334,656 B (+12 KB); 144 tests
 - Decision: none lasting
 - Open: no picture of the kit-hmi/kit-data screens was looked at (image budget); layout checked from the scene dump and pixel probes only
+
+### 01h-scaling — done (de660c1)
+- What exists: `Scene::set_root`; `Ui::size/scale/set_scale/fills/set_display` (logical size; `size: fill`); session `load` takes `display`, `scale`; CLI `--display WxH`, `render --scale K`, `run --scale auto|fit|K` (`kms::Scale`, `kms::choose_scale`, `kms::turned`); examples/guide/fill.gp; tests/scaling.rs (3); kms_test.py: turned screen shrunk, fill screen on vkms
+- Next step uses: `ui.size()` (screen units) vs `ui.scene().width` (pixels); pointer input in screen units
+- Run: `cargo test -p glidepane --test scaling`
+- Measured: x86_64 VM: release binary 5,357,072 B; 147 tests; at scale 2 < 1 % of pixels differ from the 1x picture (2x2 average, tol 40)
+- Open: vkms checks run only in CI (kms.yml); no display on this VM
