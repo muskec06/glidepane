@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01l-app-kiosk (dev/steps/phase-4/01l-app-kiosk.md); launch postponed for 01j-01o (D-060)
+**Next step:** phase-4/01m-app-charger (dev/steps/phase-4/01m-app-charger.md); launch postponed for 01j-01o (D-060)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -17,7 +17,7 @@
 | [01i-image-surface](steps/phase-4/01i-image-surface.md) | done | e4d967d |
 | [01j-buttons-icons](steps/phase-4/01j-buttons-icons.md) | done | 42fce72 |
 | [01k-app-pump](steps/phase-4/01k-app-pump.md) | done | 6372d83 |
-| [01l-app-kiosk](steps/phase-4/01l-app-kiosk.md) | pending | — |
+| [01l-app-kiosk](steps/phase-4/01l-app-kiosk.md) | done | 1718fbe |
 | [01m-app-charger](steps/phase-4/01m-app-charger.md) | pending | — |
 | [01n-app-thermostat](steps/phase-4/01n-app-thermostat.md) | pending | — |
 | [01o-app-intercom](steps/phase-4/01o-app-intercom.md) | pending | — |
@@ -34,6 +34,13 @@
 
 ## Handoff notes (last 3)
 
+### 01l-app-kiosk — done (1718fbe)
+- What exists: examples/apps/kiosk/kiosk.gp (1024x600, `out page` menu/detail/brewing/done/error, drink JPEGs drawn for the example); examples/apps/kiosk.rs (`Kiosk`: stock, water tank, brew; `setup_shared`); "kiosk" in examples/apps/main.rs; tests/app_kiosk.rs (4 tests, 6 snapshots)
+- Next step uses: the same pattern; idle timeouts by comparing the screen's `out` values each tick (`Kiosk::choices`)
+- Run: `cargo run -p glidepane --example apps -- kiosk --png /tmp/k.png --at 2000`
+- Measured: 163 tests; the kiosk window ran 5 s under Xvfb without errors
+- Open: kiosk screens not looked at (image budget); pixel probes show the pictures drawn
+
 ### 01k-app-pump — done (6372d83)
 - What exists: `Ui::every(ms, f)` (ui/mod.rs `run_timers` in `frame`, moved over reloads); examples/apps/pump/pump.gp; crates/glidepane/examples/apps/ (main.rs: runner `apps NAME [--png OUT --at MS | --kms]`, window.rs: winit + softbuffer, pump.rs: simulation with `setup`/`setup_shared`); tests/app_pump.rs (`App` helper: run, find by text, tap, hold); docs/guide/examples.md
 - Next step uses: add `mod kiosk;` and a match arm in examples/apps/main.rs `app()`; copy the `App` test helper; event values reach the app through `out` values set by the screen before `emit`
@@ -49,12 +56,4 @@
 - Measured: x86_64 VM: release binary 5,598,128 B (+27,392 B); 155 tests
 - Decision: Button size is `large: bool` (a `size` parameter would clash with the element's `size`); kind "danger" added
 - Open: HoldButton cannot be held from the keyboard (Enter clicks); new screens not looked at (image budget)
-
-### 01i-image-surface — done (e4d967d)
-- What exists: `image` drawn at last (ui/mod.rs `El::Image` in `paint`, natural size in layout); ui/images.rs (`Images`: files inside allowed folders, app images with a version signal each); `Ui::set_image(name, Pixmap)`; `Pixmap::decode_image` (PNG any type, JPEG via zune-jpeg, size checked before allocation); MCP tool `image`; lint `image`; render caches evict replaced images (CPU, GPU)
-- Next step uses: examples/guide/image.gp, examples/image_bench.rs (also in render.yml)
-- Run: `cargo test -p glidepane --test images`
-- Measured: x86_64 VM 4 vCPU: 640x480 app image per frame: set_image+frame 0.005 ms median, CPU draw 1.21 ms median / 2.80 ms p99 (1:1), 0.92 / 1.14 ms (shrunk to 320x240) (results/2026-12-12-image-update-x86_64.json); release binary 5,570,736 B (+213,664 B, JPEG decoder); 151 tests
-- Decision: D-059 (`@name`, paths relative to the element's file, zune-jpeg, limits)
-- Open: image files are not hot-reloaded when they change; the image screens not looked at (image budget)
 

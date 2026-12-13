@@ -316,3 +316,11 @@
 - Run: `cargo test -p glidepane --test scaling`
 - Measured: x86_64 VM: release binary 5,357,072 B; 147 tests; at scale 2 < 1 % of pixels differ from the 1x picture (2x2 average, tol 40)
 - Open: vkms checks run only in CI (kms.yml); no display on this VM
+
+### 01i-image-surface — done (e4d967d)
+- What exists: `image` drawn at last (ui/mod.rs `El::Image` in `paint`, natural size in layout); ui/images.rs (`Images`: files inside allowed folders, app images with a version signal each); `Ui::set_image(name, Pixmap)`; `Pixmap::decode_image` (PNG any type, JPEG via zune-jpeg, size checked before allocation); MCP tool `image`; lint `image`; render caches evict replaced images (CPU, GPU)
+- Next step uses: examples/guide/image.gp, examples/image_bench.rs (also in render.yml)
+- Run: `cargo test -p glidepane --test images`
+- Measured: x86_64 VM 4 vCPU: 640x480 app image per frame: set_image+frame 0.005 ms median, CPU draw 1.21 ms median / 2.80 ms p99 (1:1), 0.92 / 1.14 ms (shrunk to 320x240) (results/2026-12-12-image-update-x86_64.json); release binary 5,570,736 B (+213,664 B, JPEG decoder); 151 tests
+- Decision: D-059 (`@name`, paths relative to the element's file, zune-jpeg, limits)
+- Open: image files are not hot-reloaded when they change; the image screens not looked at (image budget)
