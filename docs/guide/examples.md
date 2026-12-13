@@ -9,7 +9,7 @@ tests. The screens are in `examples/apps/`, the app side in
 themes and has a test that drives its main flow.
 
 ```bash
-cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger)
+cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger, thermostat)
 cargo run -p glidepane --example apps -- pump --png pump.png --at 5000
 cargo build --release -p glidepane --example apps
 sudo target/release/examples/apps pump --kms                     # a display, no compositor
@@ -88,3 +88,34 @@ Pictures: [charging](../../snapshots/app_charger_dark.png) ·
 [car connected](../../snapshots/app_charger_plugged.png) ·
 [done](../../snapshots/app_charger_done.png) ·
 [fault](../../snapshots/app_charger_fault.png)
+
+## Thermostat and home panel
+
+`examples/apps/thermostat/thermostat.gp`, `size: fill` (made for 800 x 480
+and 1280 x 800) ·
+[app side](../../crates/glidepane/examples/apps/thermostat.rs) ·
+[test](../../crates/glidepane/tests/app_thermostat.rs)
+
+```bash
+cargo run -p glidepane --example apps -- thermostat --display 1280x800
+```
+
+![The thermostat](../../snapshots/app_thermostat_dark.png)
+
+- The target on a dial drawn with two `arc` paths, with large minus and
+  plus buttons; the dial also takes arrow keys when focused. Heat, Cool,
+  Auto and Off with `Segmented`.
+- Room, humidity and outdoor values; what the schedule does next.
+- A change by hand holds until the next period starts (or Resume
+  schedule); the app applies each period's temperature when it starts.
+- A weekly schedule: a day with `Segmented`, four periods (Wake, Leave,
+  Return, Sleep), each edited with a `TimePicker` and a `Stepper`, and Copy
+  to every day.
+- The clock runs 60 times faster than real time (a minute a second) and
+  starts on a Wednesday just before 08:30.
+
+Pictures: [home](../../snapshots/app_thermostat_dark.png) ·
+[light theme](../../snapshots/app_thermostat_light.png) ·
+[1280 x 800](../../snapshots/app_thermostat_1280x800.png) ·
+[held by hand](../../snapshots/app_thermostat_held.png) ·
+[schedule](../../snapshots/app_thermostat_schedule.png)
