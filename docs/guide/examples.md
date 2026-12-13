@@ -9,7 +9,7 @@ tests. The screens are in `examples/apps/`, the app side in
 themes and has a test that drives its main flow.
 
 ```bash
-cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk)
+cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger)
 cargo run -p glidepane --example apps -- pump --png pump.png --at 5000
 cargo build --release -p glidepane --example apps
 sudo target/release/examples/apps pump --kms                     # a display, no compositor
@@ -63,3 +63,28 @@ Pictures: [menu](../../snapshots/app_kiosk_dark.png) ·
 [out of water](../../snapshots/app_kiosk_error.png)
 
 The drink pictures are simple drawings made for this example (public domain).
+
+## EV charging station
+
+`examples/apps/charger/charger.gp`, 480 x 800 portrait ·
+[app side](../../crates/glidepane/examples/apps/charger.rs) ·
+[test](../../crates/glidepane/tests/app_charger.rs)
+
+![Charging](../../snapshots/app_charger_dark.png)
+
+- Cable and car state with `StatusLamp`; the battery charge as a ring drawn
+  with two `arc` paths; power, energy, time and cost in four tiles; the
+  expected end time.
+- Before charging the driver picks a limit (80, 90 or 100 %) with
+  `Segmented`; the app stops at that limit. Stop is a `HoldButton`.
+- A fault (here simulated) stops the power and shows what happened with a
+  Try again button.
+- The simulation runs 60 times faster than real time; a car plugs in 2 s
+  after start and the cable is unplugged 20 s after a charge. The tariff is
+  an example, not an operator's price. No payment.
+
+Pictures: [charging](../../snapshots/app_charger_dark.png) ·
+[light theme](../../snapshots/app_charger_light.png) ·
+[car connected](../../snapshots/app_charger_plugged.png) ·
+[done](../../snapshots/app_charger_done.png) ·
+[fault](../../snapshots/app_charger_fault.png)
