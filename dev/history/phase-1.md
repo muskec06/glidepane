@@ -324,3 +324,11 @@
 - Measured: x86_64 VM 4 vCPU: 640x480 app image per frame: set_image+frame 0.005 ms median, CPU draw 1.21 ms median / 2.80 ms p99 (1:1), 0.92 / 1.14 ms (shrunk to 320x240) (results/2026-12-12-image-update-x86_64.json); release binary 5,570,736 B (+213,664 B, JPEG decoder); 151 tests
 - Decision: D-059 (`@name`, paths relative to the element's file, zune-jpeg, limits)
 - Open: image files are not hot-reloaded when they change; the image screens not looked at (image budget)
+
+### 01j-buttons-icons — done (42fce72)
+- What exists: crates/glidepane-lang/src/icons.rs (`ICONS`, `icon(name)`; 89 Lucide icons, LICENSE-lucide; scripts/lucide_icons.py regenerates, fixes leading relative `m`); `icon("name")` function with load-time name check; kit `Icon { name }`, `Button` (`icon`, `large`, kind "danger"), `HoldButton` (`time`, `confirm`), `Segmented` (`items`, `icons`, `select`), `TileButton`; `on hold` + `hold:` (ui/mod.rs `hold_check` in `frame`); `animate p: <duration param>`
+- Next step uses: examples/guide/kit-buttons.gp as the reference for app screens; tests/buttons.rs shows how to drive a hold (pointer down, frames, release)
+- Run: `cargo test -p glidepane --test buttons`
+- Measured: x86_64 VM: release binary 5,598,128 B (+27,392 B); 155 tests
+- Decision: Button size is `large: bool` (a `size` parameter would clash with the element's `size`); kind "danger" added
+- Open: HoldButton cannot be held from the keyboard (Enter clicks); new screens not looked at (image budget)

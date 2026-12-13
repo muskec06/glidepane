@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/01m-app-charger (dev/steps/phase-4/01m-app-charger.md); launch postponed for 01j-01o (D-060)
+**Next step:** phase-4/01n-app-thermostat (dev/steps/phase-4/01n-app-thermostat.md); launch postponed for 01j-01o (D-060)
 
 | Step | State | Commit |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 | [01j-buttons-icons](steps/phase-4/01j-buttons-icons.md) | done | 42fce72 |
 | [01k-app-pump](steps/phase-4/01k-app-pump.md) | done | 6372d83 |
 | [01l-app-kiosk](steps/phase-4/01l-app-kiosk.md) | done | 1718fbe |
-| [01m-app-charger](steps/phase-4/01m-app-charger.md) | pending | — |
+| [01m-app-charger](steps/phase-4/01m-app-charger.md) | done | 622f605 |
 | [01n-app-thermostat](steps/phase-4/01n-app-thermostat.md) | pending | — |
 | [01o-app-intercom](steps/phase-4/01o-app-intercom.md) | pending | — |
 | [02-releases](steps/phase-4/02-releases.md) | pending | — |
@@ -34,6 +34,13 @@
 
 ## Handoff notes (last 3)
 
+### 01m-app-charger — done (622f605)
+- What exists: examples/apps/charger/charger.gp (480x800, `in state` idle/plugged/charging/done/fault, charge ring from two `arc` paths, `out limit`); examples/apps/charger.rs (`Charger`: 60x simulated car and power module, `plug`, `fault` field for tests); "charger" in examples/apps/main.rs; tests/app_charger.rs (4 tests, 6 snapshots)
+- Next step uses: the same pattern; the app owns the state and the screen only sends events
+- Run: `cargo run -p glidepane --example apps -- charger --png /tmp/c.png --at 20000`
+- Measured: 167 tests; the charger window ran 4 s under Xvfb without errors
+- Open: no fault can be raised from the running demo (tests only); a large ring gauge is not in the kit (Gauge is 160 px with warn colours); screens not looked at (image budget)
+
 ### 01l-app-kiosk — done (1718fbe)
 - What exists: examples/apps/kiosk/kiosk.gp (1024x600, `out page` menu/detail/brewing/done/error, drink JPEGs drawn for the example); examples/apps/kiosk.rs (`Kiosk`: stock, water tank, brew; `setup_shared`); "kiosk" in examples/apps/main.rs; tests/app_kiosk.rs (4 tests, 6 snapshots)
 - Next step uses: the same pattern; idle timeouts by comparing the screen's `out` values each tick (`Kiosk::choices`)
@@ -48,12 +55,3 @@
 - Measured: x86_64 VM: 159 tests; release binary 5,599,152 B (library change only); window ran 6 s under Xvfb without errors
 - Decision: example app logic only through `Ui::on` + `Ui::every`, so every runner and the tests share it
 - Open: `Ui::on` callbacks get no event value (read an `out` instead); the pump screen not looked at (image budget)
-
-### 01j-buttons-icons — done (42fce72)
-- What exists: crates/glidepane-lang/src/icons.rs (`ICONS`, `icon(name)`; 89 Lucide icons, LICENSE-lucide; scripts/lucide_icons.py regenerates, fixes leading relative `m`); `icon("name")` function with load-time name check; kit `Icon { name }`, `Button` (`icon`, `large`, kind "danger"), `HoldButton` (`time`, `confirm`), `Segmented` (`items`, `icons`, `select`), `TileButton`; `on hold` + `hold:` (ui/mod.rs `hold_check` in `frame`); `animate p: <duration param>`
-- Next step uses: examples/guide/kit-buttons.gp as the reference for app screens; tests/buttons.rs shows how to drive a hold (pointer down, frames, release)
-- Run: `cargo test -p glidepane --test buttons`
-- Measured: x86_64 VM: release binary 5,598,128 B (+27,392 B); 155 tests
-- Decision: Button size is `large: bool` (a `size` parameter would clash with the element's `size`); kind "danger" added
-- Open: HoldButton cannot be held from the keyboard (Enter clicks); new screens not looked at (image budget)
-
