@@ -9,7 +9,7 @@ tests. The screens are in `examples/apps/`, the app side in
 themes and has a test that drives its main flow.
 
 ```bash
-cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger, thermostat)
+cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger, thermostat, intercom)
 cargo run -p glidepane --example apps -- pump --png pump.png --at 5000
 cargo build --release -p glidepane --example apps
 sudo target/release/examples/apps pump --kms                     # a display, no compositor
@@ -119,3 +119,30 @@ Pictures: [home](../../snapshots/app_thermostat_dark.png) ·
 [1280 x 800](../../snapshots/app_thermostat_1280x800.png) ·
 [held by hand](../../snapshots/app_thermostat_held.png) ·
 [schedule](../../snapshots/app_thermostat_schedule.png)
+
+## Intercom and home panel
+
+`examples/apps/intercom/intercom.gp`, 1024 x 600 ·
+[app side](../../crates/glidepane/examples/apps/intercom.rs) ·
+[test](../../crates/glidepane/tests/app_intercom.rs)
+
+![A visitor at the door](../../snapshots/app_intercom_ringing.png)
+
+- The door camera is an app image: the app draws a 320 x 180 frame ten
+  times a second (here a simulated picture) and hands it over with
+  `Ui::set_image("door", ..)`; the screen shows it with `image "@door"`.
+  Only the camera's area is redrawn.
+- A ring switches the panel to the door: Answer or Decline, then Mute and
+  Hang up. Open door is a `HoldButton` (1 s); the door locks again after
+  5 s. A call nobody answers counts as missed on the Log button until the
+  log is opened.
+- Home: scenes with `TileButton`, rooms with `Segmented`, a light with
+  `Toggle` and brightness and blinds with `Slider`. A change by hand
+  leaves the scene.
+- A visitor rings 3 s after start.
+
+Pictures: [ringing](../../snapshots/app_intercom_ringing.png) ·
+[talking, door open](../../snapshots/app_intercom_talking.png) ·
+[home](../../snapshots/app_intercom_dark.png) ·
+[light theme](../../snapshots/app_intercom_light.png) ·
+[log](../../snapshots/app_intercom_log.png)
