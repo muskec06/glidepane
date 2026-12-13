@@ -43,8 +43,9 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   ([reference](docs/ui-language-v0.md)).
 - Motion in the language: tweens, springs, enter and leave effects,
   staggers, loops, screen transitions, animated theme switches.
-- A kit of 32 components (a trend chart, a table, an on-screen keyboard and
-  keypad, time and date pickers, alarms among them) with
+- A kit of 36 components (a trend chart, a table, an on-screen keyboard and
+  keypad, time and date pickers, alarms, hold-to-confirm buttons among them)
+  and 89 built-in icons (Lucide, ISC) with
   three themes (dark, light, contrast), built
   into the binary as `use "@kit"`.
 - Hot reload in a window; a scene dump; six lints (text fit, WCAG contrast,
@@ -83,3 +84,7 @@ Copyright (c) 2026 Mustafa Keceli.
 Glidepane is licensed under the GNU Affero General Public License v3.0 only
 ([LICENSE](LICENSE)). A commercial licence for closed-source products is
 planned; contact the author. Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Built into the binary: 89 icons from [Lucide](https://lucide.dev) (ISC,
+some derived from Feather, MIT;
+[crates/glidepane-lang/LICENSE-lucide](crates/glidepane-lang/LICENSE-lucide)).

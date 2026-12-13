@@ -53,7 +53,66 @@ screen KitInput {
 | `Slider` | `value` (0..1), `label`, `disabled` | `change` (the value; drag, arrows 5 %, Home, End) | [sliders](../../snapshots/controls_slider_pressed.png) |
 | `TextField` | `value`, `label` (""), `placeholder` (""), `error` (""), `disabled` | `change` (the text, on every edit; store it), `submit` (Enter) | [text fields](../../snapshots/fields_typed_error.png) |
 | `Tooltip` | `text`, `shown` (put it inside the control; `tip` on IconButton) | — | [tooltips](../../snapshots/overlays_tooltip.png) |
-| `Icon` | `d`, `tone` ($text), `size` (24) | — | — |
+| `Icon` | `name` (a built-in icon, see Buttons and icons) or `d`, `tone` ($text), `size` (24) | — | — |
+
+## Buttons and icons
+
+<!-- file: examples/guide/kit-buttons.gp -->
+```gp
+// Buttons and icons of the kit (phase-4/01j): icon + label, danger, large
+// (gloves, kiosks), HoldButton for actions that must not happen by accident,
+// Segmented choices and TileButtons. Icons: icon("name"), docs/guide/kit.md.
+use "@kit"
+screen Buttons {
+  size: 800, 480; fill: $bg
+  out stops: int = 0
+  out mode: int = 1
+  column {
+    at: 24, 24; gap: 16
+    row {
+      gap: 12
+      Button { label: "Start"; kind: "primary"; icon: "play" }
+      Button { label: "Settings"; icon: "settings" }
+      Button { label: "Delete"; kind: "danger"; icon: "trash-2" }
+      Button { icon: "power"; size: 40, 40 }
+      Button { label: "Plain" }
+    }
+    row {
+      gap: 12
+      Button { label: "Start"; kind: "primary"; icon: "play"; large: true }
+      HoldButton { label: "Stop"; icon: "circle-stop"; large: true; on confirm: stops = stops + 1 }
+      HoldButton { label: "Open door"; icon: "door-open" }
+    }
+    Segmented { items: ["Auto", "Heat", "Cool", "Off"]; icons: ["refresh-cw", "flame", "snowflake", "power"]; selected: mode; on select: mode = event.value }
+    Segmented { items: ["S", "M", "L"]; selected: 2; large: true }
+    row {
+      gap: 12
+      TileButton { label: "Living room"; icon: "lightbulb"; value: "80%"; on: true }
+      TileButton { label: "Blinds"; icon: "blinds"; value: "Open" }
+      TileButton { label: "Heating"; icon: "heater"; value: "21.5 °C" }
+    }
+  }
+}
+```
+
+![kit-buttons.gp](../../snapshots/guide_kit_buttons.png)
+
+| Component | Properties (default) | Events | Picture |
+| --- | --- | --- | --- |
+| `Button` | also `icon` (""; a built-in icon before the label), `large` (false; 176 x 64 for gloves and kiosks); `kind` "danger"; `label` may be empty for an icon-only button | `click` | [buttons](../../snapshots/buttons_dark.png) |
+| `HoldButton` | `label`, `icon` (""), `time` (1500ms), `hint` ("Hold"; shown while pressed), `disabled`, `large` | `confirm` (held for `time`; a shorter press, or leaving the button, does nothing) | [buttons](../../snapshots/buttons_light.png) |
+| `Segmented` | `items` (list of labels), `selected` (0), `icons` ([]), `disabled`, `large` | `select` (the index) | [buttons](../../snapshots/buttons_contrast.png) |
+| `TileButton` | `label`, `icon` (""), `value` (""), `on` (false; drawn active), `disabled` | `click` | [buttons](../../snapshots/buttons_dark.png) |
+| `Icon` | `name` (a built-in icon) or `d` (a path), `tone` ($text), `size` (24) | — | — |
+
+**Built-in icons.** `icon("name")` is a path value and `Icon { name: "..." }`
+draws one; an unknown name is a load error with the closest name as a hint.
+89 icons from [Lucide](https://lucide.dev) (ISC licence, some
+derived from Feather, MIT; crates/glidepane-lang/LICENSE-lucide), chosen for
+device screens: `activity`, `arrow-left`, `ban`, `bath`, `battery-charging`, `bed`, `bell`, `bell-off`, `blinds`, `calendar`, `camera`, `car`, `check`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `circle-alert`, `circle-check`, `circle-stop`, `circle-x`, `clock`, `coffee`, `cooking-pot`, `cpu`, `cup-soda`, `door-closed`, `door-open`, `droplet`, `droplets`, `factory`, `fan`, `flame`, `gauge`, `hand`, `heater`, `history`, `house`, `info`, `leaf`, `lightbulb`, `lightbulb-off`, `list`, `lock`, `lock-open`, `menu`, `mic`, `mic-off`, `milk`, `minus`, `moon`, `pause`, `pencil`, `phone`, `phone-call`, `phone-off`, `play`, `plug`, `plug-zap`, `plus`, `power`, `refresh-cw`, `rotate-ccw`, `search`, `settings`, `shield-alert`, `shower-head`, `sliders-horizontal`, `snowflake`, `sofa`, `square`, `sun`, `thermometer`, `timer`, `trash-2`, `triangle-alert`, `tv`, `user`, `users`, `video`, `volume-2`, `volume-x`, `waves`, `wifi`, `wifi-off`, `wind`, `wrench`, `x`, `zap`.
+
+**Holding.** Any element can take `on hold`: it runs once when the element
+has been pressed for `hold` (default 600 ms) with the pointer still on it.
 
 ## Data
 

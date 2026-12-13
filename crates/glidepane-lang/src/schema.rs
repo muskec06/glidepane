@@ -17,6 +17,7 @@ pub const COMMON: &[Prop] = &[
     ("input", "bool", "true", "false: drawn, but takes no pointer input (disabled controls)"),
     ("layer", "overlay", "none", "overlay: drawn above the screen and outside parent clips; takes the pointer first"),
     ("focusable", "bool", "false", "takes keyboard focus (Tab, click); Enter and Space then click it"),
+    ("hold", "duration", "600ms", "how long a press lasts before `on hold` runs"),
     ("keep_focus", "bool", "false", "a press on it leaves the keyboard focus where it is (on-screen keys)"),
     ("grow", "float", "0", "share of free space in a row or column"),
     ("cell", "column, row [, columns, rows]", "next free cell", "place in a grid"),
@@ -144,6 +145,7 @@ pub const FUNCTIONS: &[(&str, usize, usize, &str, &str)] = &[
     ("plot", 3, 5, "path", "plot(values, w, h [, min, max]): a line through the values (min 0, max 1)"),
     ("plot_area", 3, 5, "path", "plot_area(values, w, h [, min, max]): the area under plot"),
     ("svg", 1, 1, "path", "svg(\"M0 0 L10 10\")"),
+    ("icon", 1, 1, "path", "icon(\"power\"): a built-in Lucide icon on a 24 x 24 grid, drawn with a 2 px stroke"),
 ];
 
 /// Words that are values (`stroke: 2 $accent round`, `align: center`).
@@ -175,7 +177,8 @@ pub const KEYWORDS: &[&str] = &[
 /// Names every expression can read.
 pub const BUILTIN_NAMES: &[&str] = &["parent", "root", "w", "h", "pressed", "hovered", "focused"];
 
-pub const EVENTS: &[&str] = &["click", "press", "release", "hover", "leave", "drag", "key", "focus", "blur", "outside"];
+pub const EVENTS: &[&str] =
+    &["click", "press", "release", "hold", "hover", "leave", "drag", "key", "focus", "blur", "outside"];
 pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
 pub const SPRINGS: &[&str] = &["snappy", "bouncy", "smooth"];
 

@@ -13,6 +13,7 @@
 pub mod ast;
 pub mod check;
 pub mod error;
+pub mod icons;
 pub mod lexer;
 pub mod loader;
 pub mod parser;

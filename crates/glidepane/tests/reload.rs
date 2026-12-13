@@ -80,7 +80,7 @@ fn reload_keeps_values_theme_and_callbacks() {
     assert_eq!(num(&ui, "clicks"), 2.0);
     assert_eq!(started.get(), 2);
     // an edit in a used file is seen too
-    edit(&path.with_file_name("kit/input.gp"), "size: 112, 40", "size: 120, 40");
+    edit(&path.with_file_name("kit/input.gp"), "size: large ? 176 : 112", "size: large ? 176 : 120");
     assert!(ui.files_changed());
     ui.reload(800.0).unwrap();
     assert_eq!(num(&ui, "clicks"), 2.0);

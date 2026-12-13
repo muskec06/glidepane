@@ -257,6 +257,8 @@ struct Target {
     focusable: Option<(Expr, Rc<Scope>)>,
     /// `keep_focus` and its scope: a press leaves the focus alone.
     keep_focus: Option<(Expr, Rc<Scope>)>,
+    /// `hold` (ms) and its scope: `on hold` runs after a press this long.
+    hold: Option<(Expr, Rc<Scope>)>,
     /// In a `layer: overlay` element: hit before the others.
     overlay: bool,
     /// Boxes of the scrolls around it: it is hit only inside all of them.
@@ -385,6 +387,9 @@ pub struct Ui {
     targets: Vec<Target>,
     hover: Option<usize>,
     press: Option<usize>,
+    /// When the press began (ms) and whether its `on hold` ran.
+    press_at: f64,
+    held: bool,
     /// The element with keyboard focus.
     focus: Option<usize>,
     fields: Vec<Rc<FieldBind>>,
@@ -571,6 +576,8 @@ impl Ui {
             targets: vec![],
             hover: None,
             press: None,
+            press_at: 0.0,
+            held: false,
             down: false,
             focus: None,
             fields: vec![],
@@ -1041,6 +1048,8 @@ impl Ui {
             .get("keep_focus")
             .filter(|(p, _)| !p.values.is_empty())
             .map(|(p, sc)| (p.values[0].clone(), sc.clone()));
+        let hold =
+            props.get("hold").filter(|(p, _)| !p.values.is_empty()).map(|(p, sc)| (p.values[0].clone(), sc.clone()));
         // `input: ..` written out also makes an element without handlers hoverable
         let input = props.get("input").is_some();
         let outside = handlers.iter().any(|h| h.0 == "outside");
@@ -1060,6 +1069,7 @@ impl Ui {
                 handlers,
                 focusable,
                 keep_focus,
+                hold,
                 overlay: self.in_overlay,
                 clips: self.clips.clone(),
                 field,
@@ -1688,6 +1698,7 @@ impl Ui {
     pub fn frame(&mut self, now_ms: f64) -> Vec<IRect> {
         self.now = now_ms;
         self.store.set(self.clock, Value::Num(now_ms));
+        self.hold_check();
         let dt = (now_ms - self.last_frame).max(0.0);
         self.last_frame = now_ms;
         for si in 0..self.scrolls.len() {
@@ -1980,6 +1991,7 @@ impl Ui {
                 if let Some(o) = over {
                     self.place_caret(o, x, false);
                     self.press = Some(o);
+                    (self.press_at, self.held) = (self.now, false);
                     self.store.set(self.targets[o].env.pressed, Value::Bool(true));
                     self.run(o, "press", (x, y));
                 }
@@ -2096,6 +2108,21 @@ impl Ui {
                 let c = frame_of(self.store.get(self.targets[f].frame)).center();
                 self.run(f, "click", (c.x, c.y));
             }
+        }
+    }
+
+    /// Runs `on hold` of the pressed element once it was held for its `hold`
+    /// time (default 600 ms) and the pointer is still on it (phase-4/01j).
+    fn hold_check(&mut self) {
+        let Some(p) = self.press else { return };
+        if self.held || !self.targets[p].handlers.iter().any(|h| h.0 == "hold") {
+            return;
+        }
+        let ms = self.targets[p].hold.as_ref().map_or(600.0, |(e, sc)| eval(e, sc, &self.store).num());
+        if self.now - self.press_at >= ms && self.hit(self.last_pointer.0, self.last_pointer.1) == Some(p) {
+            self.held = true;
+            self.run(p, "hold", self.last_pointer);
+            self.dispatch();
         }
     }
 

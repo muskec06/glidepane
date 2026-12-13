@@ -379,8 +379,9 @@ impl Ctx<'_> {
                 if let Some(d) = delay {
                     self.expr(src, d, owner, scope);
                 }
-                // a theme token (`$fast`) holds a duration too (phase-2/04)
-                if let ExprKind::Token(_) = duration.kind {
+                // a theme token (`$fast`) holds a duration too (phase-2/04), and
+                // so does a `duration` parameter (phase-4/01j)
+                if let ExprKind::Token(_) | ExprKind::Name(_) = duration.kind {
                     self.expr(src, duration, owner, scope);
                 } else if !matches!(duration.kind, ExprKind::Number(_, crate::lexer::Unit::Ms | crate::lexer::Unit::S))
                 {
@@ -469,6 +470,16 @@ impl Ctx<'_> {
                         format!("`{}` takes {want} arguments, got {}", n.text, args.len()),
                         None,
                     ));
+                }
+                _ if n.text == "icon" => {
+                    if let Some(name) = args.first().and_then(|a| a.plain_str())
+                        && crate::icons::icon(name).is_none()
+                    {
+                        let hint = suggest(name, crate::icons::ICONS.iter().map(|i| i.0))
+                            .map(|s| format!("did you mean `{s}`?"))
+                            .or_else(|| Some("the built-in icons are listed in docs/guide/kit.md".into()));
+                        found.push((Kind::Unknown, args[0].span, format!("unknown icon `{name}`"), hint));
+                    }
                 }
                 _ => {}
             },

@@ -11,6 +11,6 @@ readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
 # the crate alone: tests and examples read files of the workspace
-include = ["src/**/*.rs", "Cargo.toml"]
+include = ["src/**/*.rs", "Cargo.toml", "LICENSE-lucide"]
 
 [dependencies]

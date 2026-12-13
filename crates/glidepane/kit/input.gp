@@ -1,28 +1,110 @@
 // Glidepane kit v0: input components (phase-2/02a). Needs a theme with the
 // tokens of theme.gp (colours, radius, gap, type, motion; phase-2/04).
 
-component Icon(d: path, tone: color = $text, size: float = 24) group {
+// A line icon on a 24 x 24 grid: `name` of a built-in icon (Lucide, see
+// docs/guide/kit.md) or a path `d`.
+component Icon(d: path = svg(""), name: string = "", tone: color = $text, size: float = 24) group {
   size: size, size; scale: size / 24; origin: 0, 0
-  path { d: d; stroke: 2 tone round }
+  path { d: name != "" ? icon(name) : d; stroke: 2 tone round }
 }
 
 // Focusable controls take Tab and click focus and show a ring while focused;
 // Enter and Space click them.
 
-// kind: primary, secondary or ghost. `on click` where it is used.
-component Button(label: string, kind: string = "secondary", disabled: bool = false) rect {
+// kind: primary, secondary, ghost or danger; `icon`: a built-in icon before
+// the label (either may be empty); `large`: 64 px high, for gloves and
+// kiosks. `on click` where it is used.
+component Button(label: string = "", kind: string = "secondary", disabled: bool = false, icon: string = "", large: bool = false) rect {
   prop down: bool = pressed && !disabled
   prop over: bool = hovered && !disabled
-  prop main: bool = kind == "primary"
+  prop main: bool = kind == "primary" || kind == "danger"
+  prop base: color = kind == "danger" ? $danger : $accent
   prop plain: color = kind == "ghost" ? (down ? $press : over ? $panel : transparent) : (down ? $press : over ? lighter($panel, 6%) : $panel)
-  size: 112, 40; radius: $radius; input: !disabled; focusable: !disabled
+  prop tone: color = disabled ? $line : main ? $on_accent : kind == "ghost" ? $accent : $text
+  size: large ? 176 : 112, large ? 64 : 40; radius: $radius; input: !disabled; focusable: !disabled
   border: (focused ? 2 : 1) (focused ? $text : main || kind == "ghost" ? transparent : (over ? $dim : $line))
-  fill: disabled ? $panel : main ? (down ? darker($accent, 25%) : over ? lighter($accent, 10%) : $accent) : plain
+  fill: disabled ? $panel : main ? (down ? darker(base, 25%) : over ? lighter(base, 10%) : base) : plain
   animate fill: $fast
-  text label {
-    w: fill; h: fill; align: center center; font: $text_md 600
-    color: disabled ? $line : main ? $on_accent : kind == "ghost" ? $accent : $text
+  if icon == "" {
+    text label { w: fill; h: fill; align: center center; font: (large ? $text_lg : $text_md) 600; color: tone }
   }
+  if icon != "" {
+    row {
+      w: fill; h: fill; align: center center; gap: large ? 10 : 8
+      Icon { name: icon; size: large ? 26 : 18; tone: tone }
+      if label != "" {
+        text label { font: (large ? $text_lg : $text_md) 600; color: tone }
+      }
+    }
+  }
+}
+
+// Press and hold for `time` to confirm what must not happen by accident
+// (stop a machine, open a door, delete): a fill grows while it is held and
+// `confirm` is sent when it is full; a shorter press does nothing.
+// `on confirm` where it is used.
+component HoldButton(label: string, icon: string = "", time: duration = 1500ms, disabled: bool = false, large: bool = false, hint: string = "Hold") rect {
+  event confirm
+  prop down: bool = pressed && !disabled
+  prop p: float = down ? 1 : 0
+  animate p: time linear
+  prop tone: color = disabled ? $line : $text
+  size: large ? 176 : 136, large ? 64 : 40; radius: $radius; input: !disabled; focusable: !disabled
+  hold: time
+  on hold: emit confirm
+  fill: disabled ? $panel : hovered ? lighter($panel, 6%) : $panel
+  border: (focused ? 2 : 1) (disabled ? $line : focused ? $text : $danger)
+  rect { at: 0, 0; size: down ? parent.w * p : 0, parent.h; radius: $radius; fill: alpha($danger, 0.45); input: false }
+  row {
+    w: fill; h: fill; align: center center; gap: large ? 10 : 8
+    if icon != "" {
+      Icon { name: icon; size: large ? 26 : 18; tone: disabled ? $line : $danger }
+    }
+    text down ? hint : label { font: (large ? $text_lg : $text_md) 600; color: tone }
+  }
+}
+
+// One choice of a few (modes, sizes, speeds); `icons`: optional built-in
+// icons, one per item. `on select: x = event.value` gets the index.
+component Segmented(items: list<string>, selected: int = 0, icons: list<string> = [], disabled: bool = false, large: bool = false) rect {
+  event select
+  prop iw: float = large ? 120 : 96
+  prop ih: float = large ? 58 : 34
+  size: len(items) * (iw + 3) + 3, ih + 6; radius: $radius; fill: $panel; border: 1 $line
+  row {
+    at: 3, 3; gap: 3
+    repeat item, i in items {
+      rect {
+        size: iw, ih; radius: $radius_sm; input: !disabled; focusable: !disabled
+        fill: i == selected ? (disabled ? $line : $accent) : pressed ? $press : hovered && !disabled ? alpha($line, 0.5) : transparent
+        border: focused ? 2 : 0 $text
+        animate fill: $fast
+        on click: emit select(i)
+        row {
+          w: fill; h: fill; align: center center; gap: 6
+          if i < len(icons) {
+            Icon { name: icons[i]; size: large ? 22 : 16; tone: i == selected ? $on_accent : disabled ? $line : $text }
+          }
+          text item { font: (large ? $text_md : $text_sm) 600; color: i == selected ? $on_accent : disabled ? $line : $text }
+        }
+      }
+    }
+  }
+}
+
+// A big touch button: an icon, a label and a value (a room's light, a
+// product, a scene); `on`: shown active. `on click` where it is used.
+component TileButton(label: string, icon: string = "", value: string = "", on: bool = false, disabled: bool = false) rect {
+  prop tone: color = disabled ? $line : on ? $on_accent : $text
+  size: 168, 112; radius: $radius_lg; input: !disabled; focusable: !disabled
+  fill: disabled ? $panel : on ? (pressed ? darker($accent, 20%) : $accent) : pressed ? $press : hovered ? lighter($panel, 6%) : $panel
+  border: (focused ? 2 : 1) (focused ? $text : on ? transparent : $line)
+  animate fill: $base
+  if icon != "" {
+    Icon { at: 16, 16; name: icon; size: 30; tone: tone }
+  }
+  text value { at: 64, 20; w: parent.w - 80; align: end; font: $text_md 600; color: on ? $on_accent : $dim }
+  text label { at: 16, parent.h - 36; w: parent.w - 32; font: $text_md 600; color: tone }
 }
 
 // A label above a control while `shown` (put it inside the control):

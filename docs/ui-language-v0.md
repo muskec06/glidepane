@@ -42,7 +42,7 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 | Declaration | Meaning |
 | --- | --- |
 | `use "path.gp"` | Loads another file's declarations. The path is relative to the current file and must stay inside the allowed folders (§9). `use "@kit"` loads the kit built into the app (theme, input, display, overlay; one part: `"@kit/input.gp"`). |
-| `theme name { token: value ... }` | Design tokens: colors, sizes, durations, fonts. Referenced as `$token`, also as an `animate` duration (`animate fill: $fast`). The first theme is active; the app switches with `Ui::set_theme(name, ms)`: colour tokens move linearly in `ms`, other tokens change at once, and animated properties take the new values without their own motion. A tween of 0 ms is no motion. All themes of an app must define the same tokens. |
+| `theme name { token: value ... }` | Design tokens: colors, sizes, durations, fonts. Referenced as `$token`, also as an `animate` duration (`animate fill: $fast`), as is a `duration` parameter (`animate p: time linear`). The first theme is active; the app switches with `Ui::set_theme(name, ms)`: colour tokens move linearly in `ms`, other tokens change at once, and animated properties take the new values without their own motion. A tween of 0 ms is no motion. All themes of an app must define the same tokens. |
 | `component Name(params) base { ... }` | A reusable element. `base` is one of the elements of §3; the body sets its properties and adds children. Parameters have a type and an optional default. |
 | `screen Name { ... }` | What the app shows. It declares the app interface (§5) and is the root of the tree. |
 
@@ -65,7 +65,7 @@ lower-case letter. A component may not use itself, directly or indirectly.
 | `repeat` | `i in 3`, `item in list` or `item, i in list` (i: index) | yes | — (its children are repeated) |
 | `if` | a condition | yes | — (children exist only while the condition is true) |
 
-Every element also has `at: x, y`, `size: w, h` (or `w`, `h`), `visible`,
+Every element also has `at: x, y`, `size: w, h` (or `w`, `h`), `visible`, `hold` (a duration for `on hold`),
 the read-only states `pressed` and `hovered`, and event handlers (§6).
 `animate`, `enter` and `leave` (§7) apply to any element.
 `shadow: dx dy blur color` (rect) and `blur: r` (group) take blur radii as in
@@ -101,7 +101,7 @@ Text without `color` or a family uses the theme tokens `text` and
 | `angle` | `135deg` | |
 | `duration` | `120ms`, `1.5s` | |
 | `percent` | `25%` | only as a function argument |
-| `path` | from functions only: `arc`, `line`, `polyline`, `plot`, `plot_area`, `svg("M0 0 L10 10")` | |
+| `path` | from functions only: `arc`, `line`, `polyline`, `plot`, `plot_area`, `svg("M0 0 L10 10")`, `icon("power")` (a built-in icon, docs/guide/kit.md) | |
 | `list<T>` | `[1, 2, 3]` | from the app or literals; no list operations in v0 besides `len`, `repeat` and `list[i]` (nothing past the end) |
 
 **Expressions:** `+ - * / %`, comparison, `&& || !`, `c ? a : b`,
@@ -152,7 +152,9 @@ rect { on click: { selected = 2; emit select } }
 ```
 
 - Handlers: `on click`, `on press`, `on release`, `on hover`, `on leave`,
-  `on drag` (pointer moves while the element is pressed, also outside its box).
+  `on drag` (pointer moves while the element is pressed, also outside its box),
+  `on hold` (the element was pressed for its `hold` time, default 600 ms, with
+  the pointer still on it; once per press; phase-4/01j).
 - Statements: `emit name` or `emit name(value)` (the name must be declared
   with `event`), `name = expr` (an `out` or `prop`), and `key expr`
   (phase-4/01e), which sends a key to the focused element as `Ui::key` does

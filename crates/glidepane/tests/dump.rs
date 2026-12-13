@@ -101,10 +101,10 @@ fn dump_follows_input_theme_and_if() {
     assert!(d.starts_with("{\"screen\":\"Controls\",\"size\":[400,300],\"theme\":\"dark\""), "{}", &d[..80]);
     assert!(d.contains("\"values\":{\"clicks\":0,\"feed\":0.5,\"log\":true,\"pump\":false,\"unit\":0}"));
     assert!(d.contains(
-        "\"box\":[20,20,112,40],\"component\":\"Button\",\"params\":{\"disabled\":false,\"kind\":\"primary\",\"label\":\"Start\"}"
+        "\"box\":[20,20,112,40],\"component\":\"Button\",\"params\":{\"disabled\":false,\"icon\":\"\",\"kind\":\"primary\",\"label\":\"Start\",\"large\":false}"
     ));
     assert!(d.contains("\"text\":\"Start\""));
-    assert!(d.contains("\"fill\":[\"disabled\",\"$panel\",\"main\",\"down\",\"$accent\",\"over\",\"plain\"]"));
+    assert!(d.contains("\"fill\":[\"disabled\",\"$panel\",\"main\",\"down\",\"base\",\"over\",\"plain\"]"));
     // hover and click
     ui.pointer(70.0, 40.0, false);
     ui.pointer(70.0, 40.0, true);

@@ -521,6 +521,13 @@ fn call(f: &str, a: &[Value]) -> Value {
             p.close_path();
             Value::Path(Rc::new(p))
         }
+        "icon" => {
+            let d = match a.first() {
+                Some(Value::Str(s)) => glidepane_lang::icons::icon(s),
+                _ => None,
+            };
+            Value::Path(Rc::new(d.and_then(|d| BezPath::from_svg(d).ok()).unwrap_or_default()))
+        }
         "svg" => match a.first() {
             Some(Value::Str(s)) => Value::Path(Rc::new(BezPath::from_svg(s).unwrap_or_default())),
             _ => Value::Path(Rc::new(BezPath::new())),
