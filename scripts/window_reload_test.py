@@ -71,7 +71,7 @@ def main():
         check("broken file: old UI still runs", a.expect({"clicks": "3"}))
         edit(gp, "Button { at: (20, 20;", "Button { at: 20, 20;")
         check("fixed file reloads", a.expect(is_reload, 5))
-        edit(tmp / "kit/input.gp", "size: 112, 40", "size: 120, 40")
+        edit(tmp / "kit/input.gp", "size: large ? 176 : 112", "size: large ? 176 : 120")
         check("kit edit reloads", a.expect(is_reload, 5))
         start()
         check("still counting", a.expect({"clicks": "4"}))
