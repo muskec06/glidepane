@@ -156,3 +156,13 @@ fn mcp_sets_an_app_image_from_a_file() {
     assert_eq!(s.call("lint", &json!({})).unwrap().json["lints"], json!([]));
     assert!(s.call("image", &json!({"name": "cam", "path": "/etc/hostname"})).is_err());
 }
+
+#[test]
+fn a_screen_loaded_by_a_relative_path_finds_its_images() {
+    // tests run in crates/glidepane; the guide is reached by a relative path
+    let rel = Path::new("../../examples/guide/image.gp");
+    assert!(rel.is_relative() && rel.exists());
+    let mut ui = load(rel);
+    ui.frame(0.0);
+    assert!(ui.lint().iter().all(|l| l.rule != "image"), "{:?}", ui.lint());
+}

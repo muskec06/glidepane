@@ -60,7 +60,9 @@ impl Images {
         if raw.contains("://") || raw.starts_with("//") {
             return Err(format!("`{raw}`: URLs are not allowed"));
         }
-        let joined = dir.join(raw);
+        // a screen loaded by a relative path has a relative folder; the
+        // allowed folders are absolute
+        let joined = std::path::absolute(dir.join(raw)).map_err(|e| format!("cannot open `{raw}`: {e}"))?;
         let outside = || format!("`{raw}` is outside the allowed folders");
         if !self.allowed.iter().any(|a| glidepane_lang::loader::lexical(&joined).starts_with(a)) {
             return Err(outside());
