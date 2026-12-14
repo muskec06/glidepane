@@ -92,8 +92,13 @@ impl App {
 fn a_visitor_rings_and_the_door_is_opened() {
     let mut app = App::new();
     assert_eq!(app.text("page"), "1", "starts on Home");
-    assert!(app.flat.borrow().frames >= 10, "the camera runs");
+    assert_eq!(app.flat.borrow().camera.len(), 100, "the camera clip");
+    assert_eq!(app.flat.borrow().frames, 1, "the empty entrance, decoded once");
     app.run(intercom::RING_MS);
+    assert!(app.flat.borrow().frames > 30, "the visitor walks up");
+    // App::new ran 1 s, so the ring came 1 s (10 frames) ago, at the bell frame
+    let i = app.flat.borrow().camera_index();
+    assert!((intercom::BELL_FRAME + 8..=intercom::BELL_FRAME + 11).contains(&i), "{i}");
     assert_eq!(app.call(), Call::Ringing);
     assert_eq!(app.text("page"), "0", "a ring shows the door");
     assert!(app.find("Someone is at the door", 0).is_some());

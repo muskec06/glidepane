@@ -1,7 +1,9 @@
 //! The in-flat intercom and home panel (phase-4/01o): a simulated door
 //! station, door camera, lights and blinds behind
-//! examples/apps/intercom/intercom.gp. The camera is drawn here, 10 frames a
-//! second, and handed to the screen with `Ui::set_image("door", ..)`.
+//! examples/apps/intercom/intercom.gp. The camera plays a recorded clip
+//! (examples/apps/intercom/camera/NNN.jpg, 10 frames a second): the empty
+//! entrance, then a courier who walks up and rings. Each new frame is
+//! decoded and handed to the screen with `Ui::set_image("door", ..)`.
 
 use glidepane::render::Pixmap;
 use glidepane::ui::{Ui, Value};
@@ -9,13 +11,28 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// A visitor rings this long after start, ms.
-pub const RING_MS: f64 = 3000.0;
+pub const RING_MS: f64 = 5000.0;
+/// The clip frame where the visitor presses the bell.
+pub const BELL_FRAME: usize = 38;
+/// From this clip frame on the visitor stands and waits.
+const WAIT_FROM: usize = 60;
 /// A call nobody answers is missed after this long, ms.
 pub const RING_FOR_MS: f64 = 30000.0;
 /// The door stays unlocked this long, ms.
 pub const OPEN_MS: f64 = 5000.0;
-/// Camera frame size.
-pub const CAM: (u32, u32) = (320, 180);
+
+/// The clip's frames, found from this crate's folder upwards.
+fn load_camera() -> Vec<Vec<u8>> {
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let Some(dir) = here.ancestors().map(|a| a.join("examples/apps/intercom/camera")).find(|d| d.is_dir()) else {
+        return vec![];
+    };
+    (0..)
+        .map(|i| std::fs::read(dir.join(format!("{i:03}.jpg"))))
+        .take_while(Result::is_ok)
+        .map(Result::unwrap)
+        .collect()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Call {
@@ -37,8 +54,13 @@ pub struct Intercom {
     /// Newest first: time, event, detail.
     pub log: Vec<[String; 3]>,
     pub missed: i64,
-    /// Camera frames drawn.
+    /// Camera frames handed to the screen.
     pub frames: u64,
+    /// The clip: one JPEG per frame.
+    pub camera: Vec<Vec<u8>>,
+    /// When the visitor's clip started (app ms).
+    pub clip: Option<f64>,
+    shown: Option<usize>,
     since: f64,
     open_until: f64,
     leaves_at: Option<f64>,
@@ -59,6 +81,9 @@ impl Intercom {
             ],
             missed: 0,
             frames: 0,
+            camera: load_camera(),
+            clip: None,
+            shown: None,
             since: 0.0,
             open_until: 0.0,
             leaves_at: None,
@@ -85,54 +110,46 @@ impl Intercom {
         self.t < self.open_until
     }
 
-    /// One camera frame: a wall, the door (open or shut), a step, a visitor
-    /// when there is one, and some sensor noise.
-    pub fn frame(&mut self) -> Pixmap {
-        let (w, h) = CAM;
-        let mut pm = Pixmap::new(w, h);
-        let open = self.door_open();
-        let sway = (self.t / 700.0).sin() * 3.0;
-        let mut n = 0x2545_f491_u32 ^ self.frames as u32;
-        for y in 0..h {
-            for x in 0..w {
-                let (fx, fy) = (x as f64, y as f64);
-                let mut c = [150.0 - fy * 0.25, 140.0 - fy * 0.25, 125.0 - fy * 0.2];
-                if y > 150 {
-                    c = [95.0, 92.0, 88.0]; // the step
+    /// The camera frame for now: the empty entrance, or the visitor's clip
+    /// (the last four seconds play back and forth while they wait).
+    pub fn camera_index(&self) -> usize {
+        let n = self.camera.len();
+        match self.clip {
+            Some(start) if self.visitor && n > 0 => {
+                let i = ((self.t - start).max(0.0) / 100.0) as usize;
+                let tail = WAIT_FROM.min(n - 1);
+                if i < n {
+                    i
+                } else {
+                    let span = (n - 1 - tail).max(1);
+                    let k = (i - n) % (2 * span);
+                    if k < span { n - 1 - k } else { tail + (k - span) }
                 }
-                if (118..=202).contains(&x) && (28..=150).contains(&y) {
-                    c = if open && x < 150 { [25.0, 22.0, 20.0] } else { [92.0, 60.0, 38.0] };
-                    if !open && (186..=192).contains(&x) && (88..=92).contains(&y) {
-                        c = [200.0, 190.0, 140.0]; // the handle
-                    }
-                }
-                if self.visitor {
-                    let cx = 160.0 + sway;
-                    let head = (fx - cx).powi(2) + (fy - 72.0).powi(2) < 15.0f64.powi(2);
-                    let body = (fx - cx).abs() < 30.0 - (fy - 100.0).max(0.0) * -0.1 && fy > 90.0 && fy < 180.0;
-                    if head {
-                        c = [205.0, 160.0, 130.0];
-                    } else if body {
-                        c = [40.0, 70.0, 110.0];
-                    }
-                }
-                n ^= n << 13;
-                n ^= n >> 17;
-                n ^= n << 5;
-                let noise = (n % 13) as f64 - 6.0;
-                let i = (y * w + x) as usize * 4;
-                for k in 0..3 {
-                    pm.data[i + k] = (c[k] + noise).clamp(0.0, 255.0) as u8;
-                }
-                pm.data[i + 3] = 255;
             }
+            _ => 0,
         }
-        self.frames += 1;
-        pm
+    }
+
+    /// Hands the camera frame to the screen when it changed.
+    fn camera_out(&mut self, ui: &mut Ui) {
+        let i = self.camera_index();
+        if self.shown == Some(i) {
+            return;
+        }
+        if let Some(pm) = self.camera.get(i).and_then(|b| Pixmap::decode_image(b, 16_000_000).ok()) {
+            ui.set_image("door", pm);
+            self.frames += 1;
+            self.shown = Some(i);
+        }
     }
 
     fn step(&mut self, ui: &mut Ui) {
         self.t += 100.0;
+        if self.clip.is_none() && self.ring_at.is_some_and(|at| self.t >= at - BELL_FRAME as f64 * 100.0) {
+            // the visitor walks up and rings when the clip reaches the bell
+            self.clip = Some(self.t);
+            self.visitor = true;
+        }
         if self.ring_at.is_some_and(|at| self.t >= at) {
             self.ring_at = None;
             self.ring(ui);
@@ -146,9 +163,9 @@ impl Intercom {
         if self.leaves_at.is_some_and(|at| self.t >= at) {
             self.leaves_at = None;
             self.visitor = false;
+            self.clip = None;
         }
-        let frame = self.frame();
-        ui.set_image("door", frame);
+        self.camera_out(ui);
         self.show(ui);
     }
 
@@ -156,6 +173,9 @@ impl Intercom {
     pub fn ring(&mut self, ui: &mut Ui) {
         if self.call == Call::Idle {
             self.call = Call::Ringing;
+            if self.clip.is_none() || !self.visitor {
+                self.clip = Some(self.t - BELL_FRAME as f64 * 100.0);
+            }
             self.visitor = true;
             self.leaves_at = None;
             self.since = self.t;
@@ -210,8 +230,7 @@ pub fn setup(ui: &mut Ui) {
 /// As [`setup`], returning the flat for tests.
 pub fn setup_shared(ui: &mut Ui) -> Rc<RefCell<Intercom>> {
     let f = Rc::new(RefCell::new(Intercom::new()));
-    let frame = f.borrow_mut().frame();
-    ui.set_image("door", frame);
+    f.borrow_mut().camera_out(ui);
     f.borrow().show(ui);
     let m = f.clone();
     ui.every(100.0, move |ui, _| m.borrow_mut().step(ui));

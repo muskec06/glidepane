@@ -2,8 +2,9 @@
 // The app side, with a simulated door camera, door station, lights and
 // blinds, is crates/glidepane/examples/apps/intercom.rs:
 //   cargo run -p glidepane --example apps -- intercom
-// The door camera is an app image: the app draws each frame and hands it
-// over with Ui::set_image("door", ...). A visitor rings 3 s after start.
+// The door camera is an app image: the app decodes each frame of a recorded
+// clip and hands it over with Ui::set_image("door", ...). A visitor walks up
+// and rings 5 s after start.
 use "@kit"
 
 screen Intercom {

@@ -62,7 +62,8 @@ Pictures: [menu](../../snapshots/app_kiosk_dark.png) ·
 [brewing](../../snapshots/app_kiosk_brewing.png) ·
 [out of water](../../snapshots/app_kiosk_error.png)
 
-The drink pictures are simple drawings made for this example (public domain).
+The cappuccino picture is AI-generated for this example; the other drink
+pictures are simple drawings made for it (examples/apps/kiosk/images/README.md).
 
 ## EV charging station
 
@@ -128,10 +129,10 @@ Pictures: [home](../../snapshots/app_thermostat_dark.png) ·
 
 ![A visitor at the door](../../snapshots/app_intercom_ringing.png)
 
-- The door camera is an app image: the app draws a 320 x 180 frame ten
-  times a second (here a simulated picture) and hands it over with
-  `Ui::set_image("door", ..)`; the screen shows it with `image "@door"`.
-  Only the camera's area is redrawn.
+- The door camera is an app image: the app plays a recorded clip (480 x 270
+  JPEG frames, ten a second, AI-generated for this example), decodes each
+  new frame and hands it over with `Ui::set_image("door", ..)`; the screen
+  shows it with `image "@door"`. Only the camera's area is redrawn.
 - A ring switches the panel to the door: Answer or Decline, then Mute and
   Hang up. Open door is a `HoldButton` (1 s); the door locks again after
   5 s. A call nobody answers counts as missed on the Log button until the
@@ -139,7 +140,7 @@ Pictures: [home](../../snapshots/app_thermostat_dark.png) ·
 - Home: scenes with `TileButton`, rooms with `Segmented`, a light with
   `Toggle` and brightness and blinds with `Slider`. A change by hand
   leaves the scene.
-- A visitor rings 3 s after start.
+- A courier walks up and rings 5 s after start.
 
 Pictures: [ringing](../../snapshots/app_intercom_ringing.png) ·
 [talking, door open](../../snapshots/app_intercom_talking.png) ·
