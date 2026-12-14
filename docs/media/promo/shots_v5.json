@@ -16,7 +16,7 @@
    {"at":10600,"tap":"Schedule"},{"at":11600,"tap":"Return"},{"at":12500,"tap":"17","dx":96,"dy":-41},{"at":13300,"tap":"21.0 °C","nth":2,"dx":79},{"at":13900,"tap":"21.5 °C","nth":1,"dx":79}],
   "print":["target","held","page","period","next"]},
  {"name":"app_intercom","file":"examples/apps/intercom/intercom.gp","app":"intercom","scale":2,"fps":30,"ms":18000,
-  "events":[{"at":200,"tap":"Door"},{"at":7600,"tap":"Answer"},{"at":8700,"hold":"Open door","ms":1300},
-   {"at":12000,"tap":"Hang up"},{"at":12900,"tap":"Home"},{"at":13900,"tap":"Movie"}],
+  "events":[{"at":200,"tap":"Door"},{"at":8800,"tap":"Answer"},{"at":10000,"hold":"Open door","ms":1300},
+   {"at":13000,"tap":"Hang up"},{"at":14000,"tap":"Home"},{"at":15000,"tap":"Movie"}],
   "print":["call","door_open","page","scene","lights_on"]}
 ]

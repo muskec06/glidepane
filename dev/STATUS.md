@@ -1,7 +1,7 @@
 # Status
 
 **Phase:** 4 — Launch (Phase 3 gate passed; user chose to continue, D-049; Phase 3 table in dev/history/phase-1.md)
-**Next step:** phase-4/02-releases (dev/steps/phase-4/02-releases.md); 01j-01o done (D-060)
+**Next step:** phase-4/02-releases (dev/steps/phase-4/02-releases.md); 01j-01o done (D-060); TI-style examples after the release (D-062)
 
 | Step | State | Commit |
 | --- | --- | --- |
