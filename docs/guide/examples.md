@@ -62,8 +62,8 @@ Pictures: [menu](../../snapshots/app_kiosk_dark.png) ·
 [brewing](../../snapshots/app_kiosk_brewing.png) ·
 [out of water](../../snapshots/app_kiosk_error.png)
 
-The cappuccino picture is AI-generated for this example; the other drink
-pictures are simple drawings made for it (examples/apps/kiosk/images/README.md).
+The drink pictures are AI-generated for this example
+(examples/apps/kiosk/images/README.md).
 
 ## EV charging station
 
