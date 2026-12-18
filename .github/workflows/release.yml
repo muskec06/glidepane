@@ -238,9 +238,10 @@ jobs:
           gh release create "v$VERSION" "${flags[@]}" --title "Glidepane $VERSION" --notes-file notes.md assets/*
       - name: Download and verify
         run: |
-          draft=$([ "${GITHUB_REF_TYPE}" = tag ] && echo false || echo true)
+          # a tag's release, or this commit's newest draft (older test drafts may exist)
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then sel=".draft == false"; else sel=".draft and .target_commitish == \"$GITHUB_SHA\""; fi
           id=$(gh api "repos/$GH_REPO/releases?per_page=30" \
-            --jq "[.[] | select(.tag_name == \"v$VERSION\" and .draft == $draft)][0].id")
+            --jq "[.[] | select(.tag_name == \"v$VERSION\" and $sel)] | max_by(.id) | .id")
           mkdir check && cd check
           gh api "repos/$GH_REPO/releases/$id/assets" --jq '.[] | "\(.id) \(.name)"' |
             while read -r aid name; do
