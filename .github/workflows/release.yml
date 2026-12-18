@@ -15,7 +15,7 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "CHANGELOG.md", "scripts/startup.py", "scripts/release_notes.py", ".github/workflows/release.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "CHANGELOG.md", "scripts/startup.py", "scripts/release_notes.py", "scripts/make_deb.sh", "scripts/install_test.sh", "scripts/cargo_install_test.sh", ".github/workflows/release.yml"]
   workflow_dispatch:
     inputs:
       draft:
