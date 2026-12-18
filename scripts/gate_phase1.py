@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 1 gate (dev/steps/phase-1/08-gate.md).
+"""Phase 1 gate.
 
 Gate (must hold, exit 1 otherwise):
 1. The dashboard written in the UI language passes its snapshot on the CPU

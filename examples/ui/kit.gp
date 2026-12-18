@@ -1,4 +1,4 @@
-// Mock-ups of the Phase 2 kit (dev/steps/phase-2/01-kit-design.md): each
+// Mock-ups of the Phase 2 kit: each
 // component as v0 can draw it today, one screen per component showing its
 // states. `state` parameters force a look for the pictures; the real
 // components take hover, press and focus from input. Not the kit itself.

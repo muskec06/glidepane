@@ -7,7 +7,7 @@ produces the same pixels). A person or an AI agent can build, run and check a
 screen without a display: render it to PNG, dump it as JSON, lint it, or drive
 it over MCP.
 
-**State: early (Phase 2 of the [plan](dev/PROJECT.md), not released).** Not on
+**State: early (not released).** Not on
 crates.io; build from source. Linux windows (X11, Wayland) and DRM/KMS (virtual display) are tested in CI;
 macOS and Windows are not tested.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 3 gate (dev/steps/phase-3/07-gate.md).
+"""Phase 3 gate.
 
 Gate (must hold, exit 1 otherwise):
 1. The workspace tests pass (skip with --no-tests).

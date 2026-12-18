@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 0 gate (dev/steps/phase-0/06-gate.md).
+"""Phase 0 gate.
 
 1. The reference dashboard snapshot passes on the CPU and the GPU path
    (runs the two cargo tests; skip with --no-tests).

@@ -21,10 +21,17 @@ pub const RING_FOR_MS: f64 = 30000.0;
 /// The door stays unlocked this long, ms.
 pub const OPEN_MS: f64 = 5000.0;
 
-/// The clip's frames, found from this crate's folder upwards.
+/// The clip's frames, found from this crate's folder upwards, else from the
+/// working folder upwards (a tool outside this repository that includes this
+/// module runs from a glidepane checkout).
 fn load_camera() -> Vec<Vec<u8>> {
-    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let Some(dir) = here.ancestors().map(|a| a.join("examples/apps/intercom/camera")).find(|d| d.is_dir()) else {
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf();
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let found = [here, cwd]
+        .iter()
+        .flat_map(|p| p.ancestors().map(|a| a.join("examples/apps/intercom/camera")).collect::<Vec<_>>())
+        .find(|d| d.is_dir());
+    let Some(dir) = found else {
         return vec![];
     };
     (0..)
