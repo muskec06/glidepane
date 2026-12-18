@@ -13,14 +13,14 @@ tar -xzf "$dir"/glidepane-*-linux-"$arch".tar.gz
 ./glidepane-*-linux-"$arch"/glidepane --version
 ./glidepane-*-linux-"$arch"/glidepane render ./glidepane-*-linux-"$arch"/examples/hello.gp --png archive.png
 
-# 2. The .deb: fonts from fonts-inter.
-apt-get install -y -q "$dir"/glidepane_*.deb >/dev/null
+# 2. The .deb (fonts inside the package).
+apt-get install -y -q --no-install-recommends "$dir"/glidepane_*.deb
 glidepane --version
 glidepane render /usr/share/doc/glidepane/examples/hello.gp --png deb.png
 glidepane lint /usr/share/doc/glidepane/examples/kit-input.gp >/dev/null
 
-# 3. Same binary; the pictures differ only if the distribution's Inter differs.
-cmp archive.png deb.png && echo "archive and .deb render the same" || echo "archive and .deb renders differ (font versions)"
+# 3. Same binary, same fonts: the same picture.
+cmp archive.png deb.png
 apt-get remove -y -q glidepane >/dev/null
 if command -v glidepane; then echo "still installed"; exit 1; fi
 echo "install ok: $(. /etc/os-release; echo "$PRETTY_NAME") $arch"

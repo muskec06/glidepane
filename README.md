@@ -28,7 +28,7 @@ tar -xzf glidepane-0.1.0-linux-x86_64.tar.gz
 ./glidepane-0.1.0-linux-x86_64/glidepane render glidepane-0.1.0-linux-x86_64/examples/hello.gp --png hello.png
 ```
 
-The .deb (`amd64`, `arm64`, `armhf`; fonts from `fonts-inter`):
+The .deb (`amd64`, `arm64`, `armhf`; fonts included):
 
 ```bash
 curl -LO https://github.com/muskec06/glidepane/releases/download/v0.1.0/glidepane_0.1.0_amd64.deb

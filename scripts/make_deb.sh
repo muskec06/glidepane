@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Builds glidepane_<version>_<arch>.deb from an unpacked release archive
 # (phase-4/03). Usage: make_deb.sh ARCHIVE_DIR OUT_DIR
-# The archive's binary goes to /usr/bin; fonts come from the `fonts-inter`
-# package (/usr/share/fonts/opentype/inter, the binary's fallback path).
+# The archive's binary and its Inter fonts go to /usr/lib/glidepane (the
+# binary finds fonts/ beside itself, through the /usr/bin symlink too), so the
+# package needs nothing beyond libc: `fonts-inter` is missing on Debian 11 and
+# its version differs between distributions.
 set -euo pipefail
 src=$1 out=$2
 version=$("$src/glidepane" --version 2>/dev/null | cut -d' ' -f2) || true
@@ -20,10 +22,14 @@ deb_version=${version//-/\~}
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"
-install -Dm755 "$src/glidepane" "$root/usr/bin/glidepane"
+install -Dm755 "$src/glidepane" "$root/usr/lib/glidepane/glidepane"
+install -d "$root/usr/lib/glidepane/fonts" "$root/usr/bin"
+install -m644 "$src"/fonts/*.otf "$root/usr/lib/glidepane/fonts/"
+ln -s ../lib/glidepane/glidepane "$root/usr/bin/glidepane"
 doc="$root/usr/share/doc/glidepane"
 install -Dm644 "$src/README.md" "$doc/README.md"
 install -Dm644 "$src/LICENSE" "$doc/copyright"
+install -m644 "$src/fonts/LICENSE-Inter.txt" "$doc/LICENSE-Inter.txt"
 install -d "$doc/examples"
 install -m644 "$src"/examples/*.gp "$doc/examples/"
 size=$(du -sk "$root/usr" | cut -f1)
@@ -34,7 +40,7 @@ Version: $deb_version
 Architecture: $arch
 Maintainer: Mustafa Keceli <52907382+muskec06@users.noreply.github.com>
 Installed-Size: $size
-Depends: libc6 (>= 2.31), libgcc-s1, fonts-inter
+Depends: libc6 (>= 2.31), libgcc-s1
 Section: graphics
 Priority: optional
 Homepage: https://github.com/muskec06/glidepane
