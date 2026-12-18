@@ -16,8 +16,8 @@ tar -xzf "$dir"/glidepane-*-linux-"$arch".tar.gz
 # 2. The .deb (fonts inside the package).
 apt-get install -y -q --no-install-recommends "$dir"/glidepane_*.deb
 glidepane --version
-glidepane render /usr/share/doc/glidepane/examples/hello.gp --png deb.png
-glidepane lint /usr/share/doc/glidepane/examples/kit-input.gp >/dev/null
+glidepane render /usr/share/glidepane/examples/hello.gp --png deb.png
+glidepane lint /usr/share/glidepane/examples/kit-input.gp >/dev/null
 
 # 3. Same binary, same fonts: the same picture.
 cmp archive.png deb.png

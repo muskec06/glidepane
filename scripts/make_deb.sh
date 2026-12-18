@@ -30,8 +30,9 @@ doc="$root/usr/share/doc/glidepane"
 install -Dm644 "$src/README.md" "$doc/README.md"
 install -Dm644 "$src/LICENSE" "$doc/copyright"
 install -m644 "$src/fonts/LICENSE-Inter.txt" "$doc/LICENSE-Inter.txt"
-install -d "$doc/examples"
-install -m644 "$src"/examples/*.gp "$doc/examples/"
+# not under /usr/share/doc: minimal images (Ubuntu's) drop that folder
+install -d "$root/usr/share/glidepane/examples"
+install -m644 "$src"/examples/*.gp "$root/usr/share/glidepane/examples/"
 size=$(du -sk "$root/usr" | cut -f1)
 install -d "$root/DEBIAN"
 cat > "$root/DEBIAN/control" <<CONTROL
