@@ -50,7 +50,9 @@ impl Fonts {
             _ => "/usr/share/fonts/opentype/inter".into(),
         };
         let paths: Vec<_> = INTER.iter().map(|f| std::path::Path::new(&dir).join(f)).collect();
-        Self::from_files(&paths, "Inter").map_err(|e| format!("{e} (apt install fonts-inter, or set GLIDEPANE_FONTS)"))
+        Self::from_files(&paths, "Inter").map_err(|e| {
+            format!("font Inter not found: {e} (install fonts-inter, put the Inter files in fonts/ next to the program, or set GLIDEPANE_FONTS)")
+        })
     }
 
     fn build(&mut self, s: &str, size: f32, weight: f32) -> parley::Layout<()> {

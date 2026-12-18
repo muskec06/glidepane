@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Builds glidepane_<version>_<arch>.deb from an unpacked release archive
+# (phase-4/03). Usage: make_deb.sh ARCHIVE_DIR OUT_DIR
+# The archive's binary goes to /usr/bin; fonts come from the `fonts-inter`
+# package (/usr/share/fonts/opentype/inter, the binary's fallback path).
+set -euo pipefail
+src=$1 out=$2
+version=$("$src/glidepane" --version 2>/dev/null | cut -d' ' -f2) || true
+if [ -z "${version:-}" ]; then
+  # a foreign-architecture binary cannot run here: take the version from the folder name
+  version=$(basename "$src" | sed -n 's/^glidepane-\(.*\)-linux-.*$/\1/p')
+fi
+case "$(basename "$src")" in
+  *-x86_64) arch=amd64 ;;
+  *-aarch64) arch=arm64 ;;
+  *-armv7) arch=armhf ;;
+  *) echo "unknown architecture: $src" >&2; exit 1 ;;
+esac
+deb_version=${version//-/\~}
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+chmod 755 "$root"
+install -Dm755 "$src/glidepane" "$root/usr/bin/glidepane"
+doc="$root/usr/share/doc/glidepane"
+install -Dm644 "$src/README.md" "$doc/README.md"
+install -Dm644 "$src/LICENSE" "$doc/copyright"
+install -d "$doc/examples"
+install -m644 "$src"/examples/*.gp "$doc/examples/"
+size=$(du -sk "$root/usr" | cut -f1)
+install -d "$root/DEBIAN"
+cat > "$root/DEBIAN/control" <<CONTROL
+Package: glidepane
+Version: $deb_version
+Architecture: $arch
+Maintainer: Mustafa Keceli <52907382+muskec06@users.noreply.github.com>
+Installed-Size: $size
+Depends: libc6 (>= 2.31), libgcc-s1, fonts-inter
+Section: graphics
+Priority: optional
+Homepage: https://github.com/muskec06/glidepane
+Description: declarative GUI toolkit for embedded Linux and desktop
+ Glidepane draws screens written in a small UI language, in a window or on a
+ display through DRM/KMS with touch input, and checks them headlessly
+ (render, lint, scene dump, MCP server).
+CONTROL
+mkdir -p "$out"
+dpkg-deb --root-owner-group -Zxz --build "$root" "$out/glidepane_${deb_version}_${arch}.deb" >/dev/null
+echo "$out/glidepane_${deb_version}_${arch}.deb"

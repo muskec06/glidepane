@@ -16,6 +16,7 @@ run test     cargo test --workspace --locked
 run licences python3 scripts/licences.py
 run python   python3 -m py_compile scripts/licences.py scripts/release_notes.py bench/bench.py spikes/render-spike/measure.py spikes/render-spike/dashboard_measure.py scripts/gate_phase0.py scripts/count_gp_lines.py
 run notes    python3 scripts/release_notes.py "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+run shell    bash -c 'bash -n scripts/make_deb.sh && bash -n scripts/cargo_install_test.sh && sh -n scripts/install_test.sh'
 if [ $fail -ne 0 ]; then
   echo "--- failures (from $LOG) ---"
   grep -E "^(error|warning)|FAILED|panicked|not permissive|^Diff in" "$LOG" | head -40

@@ -7,11 +7,42 @@ produces the same pixels). A person or an AI agent can build, run and check a
 screen without a display: render it to PNG, dump it as JSON, lint it, or drive
 it over MCP.
 
-**State: early (not released).** Not on
-crates.io; build from source. Linux windows (X11, Wayland) and DRM/KMS (virtual display) are tested in CI;
+**State: early (not released yet).** The install commands below work once
+0.1.0 is published; until then build from source (`cargo build --release -p glidepane`).
+Linux windows (X11, Wayland) and DRM/KMS (virtual display) are tested in CI;
 macOS and Windows are not tested.
 
 ![The kit gallery in the dark theme](snapshots/themes_gallery_dark.png)
+
+## Install
+
+Linux, x86_64, aarch64 or armv7, glibc 2.31 or newer. CI runs these commands
+(the download aside) on clean Debian 11/12 and Ubuntu 22.04/24.04 images for
+all three architectures.
+
+The archive (fonts included, nothing else to install):
+
+```bash
+curl -LO https://github.com/muskec06/glidepane/releases/download/v0.1.0/glidepane-0.1.0-linux-x86_64.tar.gz
+tar -xzf glidepane-0.1.0-linux-x86_64.tar.gz
+./glidepane-0.1.0-linux-x86_64/glidepane render glidepane-0.1.0-linux-x86_64/examples/hello.gp --png hello.png
+```
+
+The .deb (`amd64`, `arm64`, `armhf`; fonts from `fonts-inter`):
+
+```bash
+curl -LO https://github.com/muskec06/glidepane/releases/download/v0.1.0/glidepane_0.1.0_amd64.deb
+sudo apt install ./glidepane_0.1.0_amd64.deb
+```
+
+With Cargo (Rust 1.96 or newer; then `sudo apt install fonts-inter`, or set
+`GLIDEPANE_FONTS` to a folder with the Inter files):
+
+```bash
+cargo install glidepane
+```
+
+Each release has a `SHA256SUMS` file: `sha256sum -c SHA256SUMS --ignore-missing`.
 
 ## A screen
 

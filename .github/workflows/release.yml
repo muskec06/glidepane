@@ -2,6 +2,10 @@
 # built against glibc 2.31 (Debian 11) so they run on any newer system, with
 # the Inter fonts beside them; size and start-up measured, the binary run on
 # a bare Debian 11 to show it needs nothing else (D-045).
+# phase-4/03: each archive also becomes a .deb (scripts/make_deb.sh); the
+# `install` job runs the README install commands (scripts/install_test.sh) on
+# clean Debian 11/12 and Ubuntu 22.04/24.04 for x86_64, aarch64 and armv7
+# (qemu), `cargo-install` installs from the packaged crates.
 # phase-4/02: a `v*` tag (it must match the version in Cargo.toml) publishes a
 # GitHub Release with the archives, SHA256SUMS and the CHANGELOG.md section as
 # notes; a tag with a `-` (v0.1.0-rc.1) is a pre-release. A manual run with
@@ -64,6 +68,7 @@ jobs:
           cp LICENSE README.md "$d/"
           mkdir -p "$d/examples" && cp examples/guide/hello.gp examples/guide/kit-input.gp "$d/examples/"
           tar -C out -czf "out/$NAME.tar.gz" "$NAME"
+          bash scripts/make_deb.sh "$d" out
           ls -l "out/$NAME.tar.gz" "$d/glidepane"
       - name: Runs on Debian 11 (glibc 2.31) with nothing installed
         run: |
@@ -76,7 +81,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: archive-${{ env.ARCH }}
-          path: out/${{ env.NAME }}.tar.gz
+          path: |
+            out/${{ env.NAME }}.tar.gz
+            out/*.deb
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -133,6 +140,7 @@ jobs:
           cp LICENSE README.md "$d/"
           mkdir -p "$d/examples" && cp examples/guide/hello.gp examples/guide/kit-input.gp "$d/examples/"
           tar -C out -czf "out/$NAME.tar.gz" "$NAME"
+          bash scripts/make_deb.sh "$d" out
           ls -l "out/$NAME.tar.gz" "$d/glidepane"
           file "$d/glidepane"
       - name: Runs on armhf Debian 11 with nothing installed (qemu-user)
@@ -147,11 +155,55 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: archive-${{ env.ARCH }}
-          path: out/${{ env.NAME }}.tar.gz
+          path: |
+            out/${{ env.NAME }}.tar.gz
+            out/*.deb
+
+  install:
+    needs: [build, armv7]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, arch: x86_64, platform: linux/amd64 }
+          - { os: ubuntu-24.04-arm, arch: aarch64, platform: linux/arm64 }
+          - { os: ubuntu-24.04, arch: armv7, platform: linux/arm/v7 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: qemu for armv7
+        if: matrix.arch == 'armv7'
+        run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user-static
+      - uses: actions/download-artifact@v4
+        with:
+          name: archive-${{ matrix.arch }}
+          path: in
+      - name: Archive and .deb on clean images
+        run: |
+          ls -l in
+          for img in debian:11 debian:12 ubuntu:22.04 ubuntu:24.04; do
+            echo "::group::$img"
+            docker run --rm --platform ${{ matrix.platform }} -v "$PWD/in:/in:ro" -v "$PWD/scripts:/s:ro" "$img" \
+              sh /s/install_test.sh /in ${{ matrix.arch }}
+            echo "::endgroup::"
+          done
+
+  cargo-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: cargo install from the packaged crates, clean Rust image
+        run: |
+          docker run --rm -v "$PWD:/src:ro" rust:1-bookworm bash -ec "
+            apt-get update -q >/dev/null && apt-get install -y -q fonts-inter >/dev/null
+            cp -r /src /w && cd /w && rm -rf target .cargo-bullseye
+            bash scripts/cargo_install_test.sh /tmp/w"
 
   # The release: only for a `v*` tag or a manual run with `draft`.
   publish:
-    needs: [build, armv7]
+    needs: [build, armv7, install, cargo-install]
     if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.draft)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -171,8 +223,9 @@ jobs:
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           echo "VERSION=$v" >> "$GITHUB_ENV"
-          ls assets/glidepane-$v-linux-x86_64.tar.gz assets/glidepane-$v-linux-aarch64.tar.gz assets/glidepane-$v-linux-armv7.tar.gz
-          (cd assets && sha256sum *.tar.gz > SHA256SUMS && cat SHA256SUMS)
+          d=${v//-/\~}
+          ls assets/glidepane-$v-linux-{x86_64,aarch64,armv7}.tar.gz assets/glidepane_${d}_{amd64,arm64,armhf}.deb
+          (cd assets && sha256sum *.tar.gz *.deb > SHA256SUMS && cat SHA256SUMS)
           python3 scripts/release_notes.py "$v" > notes.md
       - name: Publish
         run: |
@@ -194,5 +247,5 @@ jobs:
               gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$aid" > "$name"
             done
           ls -l
-          test "$(ls | wc -l)" = 4
+          test "$(ls | wc -l)" = 7
           sha256sum -c SHA256SUMS

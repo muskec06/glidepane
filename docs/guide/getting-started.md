@@ -10,7 +10,8 @@ Next: [the kit](kit.md) · [motion](motion.md) · [tools](tools.md) ·
 
 ## 1. Build the command
 
-Glidepane is not published to crates.io yet. Build it from the repository
+Install a release as the [README](../../README.md#install) shows (archive,
+.deb or `cargo install glidepane`, from 0.1.0), or build it from the repository
 (Rust stable):
 
 ```bash
@@ -18,9 +19,8 @@ cargo build --release -p glidepane
 ```
 
 The binary is `target/release/glidepane`; the examples below call it
-`glidepane`. CI also builds ready-to-copy archives for x86_64,
-aarch64 and armv7 Linux (glibc 2.31 or newer, fonts included; the `release` workflow's
-artifacts, not yet published as releases).
+`glidepane`. Release archives and .deb packages for x86_64,
+aarch64 and armv7 Linux (glibc 2.31 or newer) come from the `release` workflow.
 
 ## 2. A first screen
 
