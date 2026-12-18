@@ -22,5 +22,5 @@ glidepane lint /usr/share/doc/glidepane/examples/kit-input.gp >/dev/null
 # 3. Same binary, same fonts: the same picture.
 cmp archive.png deb.png
 apt-get remove -y -q glidepane >/dev/null
-if command -v glidepane; then echo "still installed"; exit 1; fi
+if [ -e /usr/bin/glidepane ] || [ -e /usr/lib/glidepane ]; then echo "still installed"; exit 1; fi
 echo "install ok: $(. /etc/os-release; echo "$PRETTY_NAME") $arch"
