@@ -37,7 +37,7 @@ Use the prebuilt binary (built against glibc 2.31) instead; `glidepane-bin`
 provides `glidepane`, so nothing else changes:
 
 ```
-GLIDEPANE_ARCHIVE = "file:///path/to/glidepane-linux-aarch64.tar.gz"
+GLIDEPANE_ARCHIVE = "file:///path/to/glidepane-0.1.0-linux-aarch64.tar.gz"
 ```
 
 An `https://` URI works too; add `;sha256sum=<sum>` to it.

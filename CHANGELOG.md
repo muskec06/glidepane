@@ -1,0 +1,22 @@
+# Changelog
+
+Each released version has a section here; its text is the GitHub Release's notes.
+
+## 0.1.0
+
+First release.
+
+- The UI language: 12 elements, components, bindings, `if` and `repeat`, events,
+  keyboard focus, text input, scrolling, overlays and themes.
+- Motion in the language: tweens, springs, enter and leave effects, staggers,
+  loops, screen transitions and animated theme switches.
+- A kit of 36 components and 89 built-in icons (Lucide, ISC) with three themes
+  (dark, light, contrast), built into the binary as `use "@kit"`.
+- Hot reload in a window, a scene dump and six lints (text fit, WCAG contrast,
+  target size, off-screen, image, unused).
+- One `glidepane` binary: `check`, `lint`, `dump`, `render`, `run` (DRM/KMS with
+  evdev touch and keyboard input, no compositor) and an MCP server
+  (`glidepane mcp`).
+- Five example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom.
+- Linux archives for x86_64, aarch64 and armv7 (glibc 2.31 or newer).
+- A Yocto layer, `meta-glidepane`.
