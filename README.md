@@ -9,10 +9,13 @@ it over MCP.
 
 **State: early (not released yet).** The install commands below work once
 0.1.0 is published; until then build from source (`cargo build --release -p glidepane`).
-Linux windows (X11, Wayland) and DRM/KMS (virtual display) are tested in CI;
-macOS and Windows are not tested.
+Tested in CI: Linux windows (X11, Wayland) and DRM/KMS on the kernel's virtual
+display. Not tested: real boards, macOS, Windows.
 
-![The kit gallery in the dark theme](snapshots/themes_gallery_dark.png)
+![The coffee kiosk example: a drink is picked, sized and brewed by touch](docs/media/kiosk.gif)
+
+*The [kiosk example app](docs/guide/examples.md), drawn headlessly frame by
+frame; the white rings mark the taps. Drink photos are AI-generated.*
 
 ## Install
 
@@ -43,6 +46,23 @@ cargo install glidepane
 ```
 
 Each release has a `SHA256SUMS` file: `sha256sum -c SHA256SUMS --ignore-missing`.
+
+## On a board
+
+On an arm64 or armhf board with a display (Debian or Ubuntu, no desktop
+running), the .deb and one command put a screen on it through DRM/KMS, with
+the touch screen and keyboard read directly:
+
+```bash
+sudo apt install ./glidepane_0.1.0_arm64.deb
+sudo glidepane run /usr/share/glidepane/examples/hello.gp
+```
+
+Options (display, rotation, scaling, input devices) are in the
+[tools guide](docs/guide/tools.md#on-a-display-without-a-compositor). For a
+Yocto image there is a layer, [`meta-glidepane`](yocto/meta-glidepane/README.md).
+Tested on the kernel's virtual display and virtual input devices; real boards:
+not measured.
 
 ## A screen
 
@@ -79,10 +99,16 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   and 89 built-in icons (Lucide, ISC) with
   three themes (dark, light, contrast), built
   into the binary as `use "@kit"`.
-- Hot reload in a window; a scene dump; six lints (text fit, WCAG contrast,
+- Hot reload of edited `.gp` files in a running app (Rust API, shown by the
+  dashboard example); a scene dump; six lints (text fit, WCAG contrast,
   target size, off-screen, image, unused).
 - One `glidepane` binary: `check`, `lint`, `dump`, `render` and an MCP
   server (`glidepane mcp`) with the same tools.
+- App images: `image "@name"` shows pixels the app sets (camera frames,
+  photos); PNG and JPEG files.
+- Five example apps with their app logic in Rust: pump HMI, coffee kiosk, EV
+  charger, thermostat, intercom with home controls
+  ([guide](docs/guide/examples.md)).
 - `glidepane run FILE`: the screen on a display through DRM/KMS, no
   compositor, with touch screens and keyboards read from evdev (Linux;
   tested on the kernel's virtual display and virtual input devices).
@@ -98,16 +124,30 @@ them is a file that CI loads, lints and renders.
 
 ## Measured
 
+Every number links to the file it comes from; `python3 scripts/readme_numbers.py`
+checks that each one is in that file.
+
 | What | Result | Data |
 | --- | --- | --- |
-| `glidepane` release binary, x86_64 / aarch64 (glibc 2.31 and newer) | 5.0 / 3.9 MB | [results](results/2026-12-12-release-ci.json) |
-| `glidepane` release binary, armv7 (glibc 2.31; built and tested under qemu, no board timing) | 4.1 MB | [results](results/2026-12-11-release-armv7-ci.json) |
-| Process start to first frame on a display (DRM/KMS, virtual display, CI) | 15.9 ms | [results](results/2026-12-12-release-ci.json) |
-| `check` of the kit gallery / `render` / an MCP session, process start to exit | 8.1 / 27 / 28 ms median (Xeon 2.1 GHz) | [results](results/2026-12-11-glidepane-cli-x86_64.json) |
+| `glidepane` binary, x86_64 / aarch64 / armv7 (release 0.1.0 build, glibc 2.31) | 5.6 / 4.5 / 4.6 MB | [results](results/2026-12-18-release-ci.json) |
+| Release archive (fonts included), x86_64 / aarch64 / armv7 | 6.0 / 5.3 / 5.5 MB | [results](results/2026-12-18-release-ci.json) |
+| .deb, amd64 / arm64 / armhf | 2.6 / 2.2 / 2.3 MB | [results](results/2026-12-18-release-ci.json) |
+| Process start to first frame on a display, x86_64 / aarch64 (DRM/KMS, virtual display, CI) | 15.8 / 16.0 ms median | [results](results/2026-12-18-release-ci.json) |
+| Install commands on clean Debian 11/12, Ubuntu 22.04/24.04 × 3 architectures | 12 passed, 0 failed | [results](results/2026-12-18-release-ci.json) |
+| `check` of the kit gallery / `render` / an MCP session, process start to exit (Xeon 2.1 GHz) | 8.1 / 27 / 28 ms median | [results](results/2026-12-11-glidepane-cli-x86_64.json) |
 | Hot reload of the kit gallery | 3.9 ms median, 7.7 ms p99 | [results](results/2026-12-10-reload-x86_64.json) |
 | 10 reference animations in a window, Glidepane / Slint / Flutter (CI x86_64, Xvfb) | dropped frames 0 / 0 / 11; CPU 0.4–1.2 % / 2.3–6.5 % / 16–65 %; peak memory 19–21 / 122–129 / 232–246 MB | [results](results/2026-12-09-animations-ci.json) |
 
-Numbers on real boards: not measured.
+Numbers on real boards: not measured. How Glidepane compares with Slint, Qt,
+Flutter and others on embedded Linux, with a source for each cell:
+[landscape](docs/landscape.md).
+
+## Planned
+
+Not built yet, in no fixed order: measurements on real boards; a commercial
+licence; publishing to crates.io (at the 0.1.0 release); an HMI kit on top of
+Glidepane; translations, multi-line text and accessibility; hardware video
+planes.
 
 ## Licence
 

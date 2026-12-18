@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one check: fmt, clippy, tests, dependency licences, Python syntax, release notes for the current version.
+# The one check: fmt, clippy, tests, dependency licences, Python syntax, release notes, README numbers.
 # Full log: /tmp/glidepane-check.log; the screen shows a summary.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -14,7 +14,8 @@ run fmt      cargo fmt --all -- --check
 run clippy   cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 run test     cargo test --workspace --locked
 run licences python3 scripts/licences.py
-run python   python3 -m py_compile scripts/licences.py scripts/release_notes.py bench/bench.py spikes/render-spike/measure.py spikes/render-spike/dashboard_measure.py scripts/gate_phase0.py scripts/count_gp_lines.py
+run python   python3 -m py_compile scripts/licences.py scripts/release_notes.py scripts/readme_numbers.py bench/bench.py spikes/render-spike/measure.py spikes/render-spike/dashboard_measure.py scripts/gate_phase0.py scripts/count_gp_lines.py
+run readme   python3 scripts/readme_numbers.py
 run notes    python3 scripts/release_notes.py "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 run shell    bash -c 'bash -n scripts/make_deb.sh && bash -n scripts/cargo_install_test.sh && sh -n scripts/install_test.sh'
 if [ $fail -ne 0 ]; then

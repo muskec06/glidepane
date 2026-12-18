@@ -1,0 +1,66 @@
+{
+ "step": "phase-4/04",
+ "date": "2026-12-18",
+ "source": "release workflow run 50278447679 (commit 5e134d6, GitHub-hosted runners, 4 cpus; kms on the vkms virtual display)",
+ "runs": {
+  "x86_64": {
+   "machine": "x86_64, 4 cpus",
+   "binary_bytes": 5614392,
+   "version_exec": {
+    "median_ms": 0.8,
+    "max_ms": 0.9
+   },
+   "render_gallery": {
+    "median_ms": 18.8,
+    "max_ms": 19.9
+   },
+   "kms_first_frame": {
+    "median_ms": 15.8,
+    "max_ms": 27.5
+   }
+  },
+  "aarch64": {
+   "machine": "aarch64, 4 cpus",
+   "binary_bytes": 4462176,
+   "version_exec": {
+    "median_ms": 0.5,
+    "max_ms": 0.7
+   },
+   "render_gallery": {
+    "median_ms": 19.4,
+    "max_ms": 19.7
+   },
+   "kms_first_frame": {
+    "median_ms": 16.0,
+    "max_ms": 23.8
+   }
+  }
+ },
+ "armv7": {
+  "binary_bytes": 4624220,
+  "note": "cross-built, tested under qemu-user; no timing"
+ },
+ "assets_bytes": {
+  "glidepane-0.1.0-linux-aarch64.tar.gz": 5300587,
+  "glidepane-0.1.0-linux-armv7.tar.gz": 5525657,
+  "glidepane-0.1.0-linux-x86_64.tar.gz": 6041438,
+  "glidepane_0.1.0_amd64.deb": 2587204,
+  "glidepane_0.1.0_arm64.deb": 2207604,
+  "glidepane_0.1.0_armhf.deb": 2285140
+ },
+ "install_test": {
+  "images": [
+   "debian:11",
+   "debian:12",
+   "ubuntu:22.04",
+   "ubuntu:24.04"
+  ],
+  "arches": [
+   "x86_64",
+   "aarch64",
+   "armv7"
+  ],
+  "passed": 12,
+  "failed": 0
+ }
+}
