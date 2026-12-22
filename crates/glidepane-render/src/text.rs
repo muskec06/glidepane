@@ -12,7 +12,18 @@ pub struct Fonts {
     font_cx: FontContext,
     layout_cx: LayoutContext<()>,
     family: String,
+    /// `measure` results: screens repeat the same texts, and a long one costs
+    /// a shaping each time.
+    measured: std::collections::HashMap<MeasureKey, (f32, f32, usize)>,
 }
+
+type MeasureKey = (String, Option<u32>, u32, u32, Option<u32>);
+
+/// More characters than this on one unwrapped line are wider than any
+/// display; only these are shaped to measure it.
+const MAX_LINE_CHARS: usize = 8192;
+/// `measured` is cleared when it holds this many results.
+const MEASURED_MAX: usize = 4096;
 
 /// One run of glyphs in one font: (glyph id, x, y) with y on the baseline,
 /// relative to the text box's top-left.
@@ -34,7 +45,7 @@ impl Fonts {
             let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
             font_cx.collection.register_fonts(Blob::new(Arc::new(bytes)), None);
         }
-        Ok(Self { font_cx, layout_cx: LayoutContext::new(), family: family.into() })
+        Ok(Self { font_cx, layout_cx: LayoutContext::new(), family: family.into(), measured: Default::default() })
     }
 
     /// Inter from `$GLIDEPANE_FONTS`, else `fonts/` next to the program (the
@@ -75,13 +86,31 @@ impl Fonts {
         weight: f32,
         max_lines: Option<u32>,
     ) -> (f32, f32, usize) {
+        // Only the start of a long text can show: wrapped and cut to
+        // `max_lines` (see `fit`), or on one line wider than any display. Only
+        // that is shaped; the line count then counts the shaped part.
+        let cap = match (max_width, max_lines) {
+            (Some(w), Some(m)) => Self::most_chars(w, size).saturating_mul(m.max(1) as usize),
+            (None, _) => MAX_LINE_CHARS,
+            (Some(_), None) => usize::MAX,
+        };
+        let s = s.char_indices().nth(cap).map_or(s, |(i, _)| &s[..i]);
+        let key = (s.to_string(), max_width.map(f32::to_bits), size.to_bits(), weight.to_bits(), max_lines);
+        if let Some(&r) = self.measured.get(&key) {
+            return r;
+        }
         let mut layout = self.build(s, size, weight);
         layout.break_all_lines(max_width);
         let n = layout.len();
         let keep = max_lines.map_or(n, |m| (m as usize).min(n));
         let height: f32 = layout.lines().take(keep).map(|l| l.metrics().line_height).sum();
         let width = layout.lines().take(keep).map(|l| l.metrics().advance).fold(0.0f32, f32::max);
-        (width.ceil(), height.ceil(), n)
+        let r = (width.ceil(), height.ceil(), n);
+        if self.measured.len() >= MEASURED_MAX {
+            self.measured.clear();
+        }
+        self.measured.insert(key, r);
+        r
     }
 
     /// Width of a text on one line, trailing spaces included, not rounded.
@@ -91,14 +120,30 @@ impl Fonts {
         layout.lines().map(|l| l.metrics().advance).fold(0.0f32, f32::max)
     }
 
+    /// At most this many characters fit on one line of `width`: no glyph of a
+    /// text font is narrower than 1/20 em.
+    fn most_chars(width: f32, size: f32) -> usize {
+        (width.max(0.0) / (size.max(0.1) * 0.05)).min(1e7).ceil() as usize + 2
+    }
+
     /// The text cut so that it fits in `max_lines` lines of `width`, ending
     /// with an ellipsis when something was cut.
     pub fn fit(&mut self, s: &str, width: f32, size: f32, weight: f32, max_lines: u32) -> String {
-        let fits = |f: &mut Self, t: &str| f.measure(t, Some(width), size, weight, None).2 <= max_lines as usize;
-        if fits(self, s) {
+        let max_lines = max_lines.max(1) as usize;
+        // shape at most what can show (a long text cost seconds per element
+        // before, shaped whole at every step)
+        let cap = Self::most_chars(width, size).saturating_mul(max_lines);
+        let cut_at = s.char_indices().nth(cap).map_or(s.len(), |(i, _)| i);
+        let head = &s[..cut_at];
+        let mut layout = self.build(head, size, weight);
+        layout.break_all_lines(Some(width));
+        if cut_at == s.len() && layout.len() <= max_lines {
             return s.to_string();
         }
-        let chars: Vec<char> = s.chars().collect();
+        // what shows in the first `max_lines` lines; the cut is in there
+        let end = layout.lines().nth(max_lines - 1).map_or(head.len(), |l| l.text_range().end.min(head.len()));
+        let chars: Vec<char> = head[..end].chars().collect();
+        let fits = |f: &mut Self, t: &str| f.measure(t, Some(width), size, weight, None).2 <= max_lines;
         let (mut lo, mut hi) = (0usize, chars.len());
         while lo < hi {
             let mid = (lo + hi).div_ceil(2);

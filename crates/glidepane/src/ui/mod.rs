@@ -18,7 +18,7 @@
 
 mod dump;
 mod field;
-mod images;
+pub(crate) mod images;
 pub use images::{MAX_APP_IMAGES, MAX_IMAGE_FILE, MAX_IMAGE_PIXELS};
 mod lint;
 mod reload;
@@ -524,6 +524,12 @@ impl Ui {
 
     /// The build limits (elements after run-time expansion, screen size) as
     /// a load error: a hostile file must not exhaust memory.
+    /// A limit hit while building a screen after the load (a screen is
+    /// built when first shown), once.
+    pub fn take_build_error(&mut self) -> Option<String> {
+        self.build_error.take()
+    }
+
     pub(crate) fn check_built(&mut self, path: &Path) -> Result<(), Vec<Error>> {
         match self.build_error.take() {
             Some(m) => Err(vec![Error::bare(glidepane_lang::Kind::Limit, &path.display().to_string(), m)]),

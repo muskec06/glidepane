@@ -445,6 +445,8 @@ mod device {
     /// Runs `ui` on the display until `opts.frames` frames were presented or
     /// a signal stops it; returns a JSON line with what was measured.
     pub fn run(ui: &mut Ui, opts: &Options) -> Result<String, String> {
+        // a stop of an earlier run in this process does not end this one
+        STOP.store(false, Ordering::SeqCst);
         let (card, out, path) = pick(opts)?;
         card.acquire_master_lock()
             .map_err(|e| format!("{}: cannot take the display ({e}); is a compositor running?", path.display()))?;
@@ -572,10 +574,54 @@ mod device {
     struct Ran {
         frames: u64,
         front: usize,
-        render: Vec<f64>,
-        copy: Vec<f64>,
-        interval: Vec<f64>,
+        render: Samples,
+        copy: Samples,
+        interval: Samples,
         first_frame_ms: f64,
+    }
+
+    /// Frame times for the report: the latest SAMPLES (about 18 minutes at
+    /// 60 Hz) and the largest ever, so a kiosk running for days keeps a fixed
+    /// amount of memory.
+    #[derive(Default)]
+    struct Samples {
+        v: Vec<f64>,
+        next: usize,
+        max: f64,
+    }
+
+    const SAMPLES: usize = 1 << 16;
+
+    impl Samples {
+        fn push(&mut self, x: f64) {
+            self.max = self.max.max(x);
+            if self.v.len() < SAMPLES {
+                self.v.push(x);
+            } else {
+                self.v[self.next] = x;
+            }
+            self.next = (self.next + 1) % SAMPLES;
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn samples_keep_a_fixed_size_and_the_max() {
+        let mut s = Samples::default();
+        for i in 0..SAMPLES + 1000 {
+            s.push(if i == 5 { 99.0 } else { 1.0 });
+        }
+        assert_eq!(s.v.len(), SAMPLES);
+        assert!(stats(s).contains("\"max_ms\":99.000"));
+    }
+
+    /// Reads the waiting DRM events; the number of page flips among them.
+    fn flip_events(card: &Card) -> Result<u32, String> {
+        match card.receive_events() {
+            Ok(events) => Ok(events.filter(|e| matches!(e, Event::PageFlip(_))).count() as u32),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => Ok(0),
+            Err(e) => Err(format!("drm events: {e}")),
+        }
     }
 
     /// Waits until one of `fds` can be read, a signal arrives or `ms` pass.
@@ -606,12 +652,22 @@ mod device {
         // false once the driver refused a page flip: then each frame is a
         // mode set, paced by a frame-long wait
         let mut flips = true;
+        // flips asked for whose event has not come yet (one, after a vblank
+        // that did not come within 1 s)
+        let mut pending: u32 = 0;
         let start = Instant::now();
         let mut cpu = CpuRenderer::new(Fonts::inter()?, 0);
         let (sw, sh) = (ui.scene().width, ui.scene().height);
         let mut pm = Pixmap::new(sw, sh);
         let full = ui.scene().full_rect();
-        let mut ran = Ran { frames: 0, front: 0, render: vec![], copy: vec![], interval: vec![], first_frame_ms: 0.0 };
+        let mut ran = Ran {
+            frames: 0,
+            front: 0,
+            render: Samples::default(),
+            copy: Samples::default(),
+            interval: Samples::default(),
+            first_frame_ms: 0.0,
+        };
         // damage each back buffer still lacks (it last showed an older frame)
         let mut owed: [Vec<IRect>; 2] = [vec![full], vec![full]];
         let mut back = 0;
@@ -657,39 +713,41 @@ mod device {
                 // a line for whoever started us (start-up measurement, phase-3/04)
                 say("{\"first_frame\":true}");
             } else if flips {
-                if let Err(e) = card.page_flip(out.crtc, f.fb, PageFlipFlags::EVENT, None) {
-                    if !matches!(e.raw_os_error(), Some(libc::EINVAL | libc::EOPNOTSUPP)) {
-                        return Err(format!("page flip: {e}"));
+                // a late event of an earlier flip, if it came meanwhile
+                if pending > 0 && wait(&[drm_fd], 0) {
+                    pending -= flip_events(card)?.min(pending);
+                }
+                match card.page_flip(out.crtc, f.fb, PageFlipFlags::EVENT, None) {
+                    Err(e) if e.raw_os_error() == Some(libc::EBUSY) => {
+                        // an earlier flip is still pending (its vblank never
+                        // came): show this frame by setting the mode instead
+                        card.set_crtc(out.crtc, Some(f.fb), (0, 0), &[out.con.handle()], Some(out.mode))
+                            .map_err(|e| format!("mode set: {e}"))?;
                     }
-                    eprintln!("glidepane run: page flip not supported ({e}); setting the mode each frame");
-                    flips = false;
-                    card.set_crtc(out.crtc, Some(f.fb), (0, 0), &[out.con.handle()], Some(out.mode))
-                        .map_err(|e| format!("mode set: {e}"))?;
-                } else {
-                    // wait for the flip (vblank); a signal ends the wait, and
-                    // a flip that never comes (display unplugged) after 1 s
-                    let asked = Instant::now();
-                    'wait: loop {
-                        if STOP.load(Ordering::SeqCst) {
-                            break 'wait;
+                    Err(e) => {
+                        if !matches!(e.raw_os_error(), Some(libc::EINVAL | libc::EOPNOTSUPP)) {
+                            return Err(format!("page flip: {e}"));
                         }
-                        if asked.elapsed().as_millis() > 1000 {
-                            eprintln!("glidepane run: no vblank for 1 s (display gone?); going on");
-                            break 'wait;
-                        }
-                        if !wait(&[drm_fd], 100) {
-                            continue;
-                        }
-                        match card.receive_events() {
-                            Ok(events) => {
-                                for e in events {
-                                    if let Event::PageFlip(_) = e {
-                                        break 'wait;
-                                    }
-                                }
+                        eprintln!("glidepane run: page flip not supported ({e}); setting the mode each frame");
+                        flips = false;
+                        card.set_crtc(out.crtc, Some(f.fb), (0, 0), &[out.con.handle()], Some(out.mode))
+                            .map_err(|e| format!("mode set: {e}"))?;
+                    }
+                    Ok(()) => {
+                        pending += 1;
+                        // wait for the flip (vblank): until no flip is pending,
+                        // so a late event of an earlier one does not count for
+                        // this one; a signal ends the wait, and a flip that
+                        // never comes (display unplugged) after 1 s
+                        let asked = Instant::now();
+                        while pending > 0 && !STOP.load(Ordering::SeqCst) {
+                            if asked.elapsed().as_millis() > 1000 {
+                                eprintln!("glidepane run: no vblank for 1 s (display gone?); going on");
+                                break;
                             }
-                            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                            Err(e) => return Err(format!("drm events: {e}")),
+                            if wait(&[drm_fd], 100) {
+                                pending -= flip_events(card)?.min(pending);
+                            }
                         }
                     }
                 }
@@ -713,13 +771,14 @@ mod device {
         }
     }
 
-    fn stats(mut v: Vec<f64>) -> String {
+    fn stats(s: Samples) -> String {
+        let mut v = s.v;
         if v.is_empty() {
             return "null".into();
         }
         v.sort_by(f64::total_cmp);
         let p = |q: f64| v[((v.len() - 1) as f64 * q).round() as usize];
-        format!("{{\"median_ms\":{:.3},\"p99_ms\":{:.3},\"max_ms\":{:.3}}}", p(0.5), p(0.99), v[v.len() - 1])
+        format!("{{\"median_ms\":{:.3},\"p99_ms\":{:.3},\"max_ms\":{:.3}}}", p(0.5), p(0.99), s.max)
     }
 }
 

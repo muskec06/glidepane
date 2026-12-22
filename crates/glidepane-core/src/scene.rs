@@ -9,6 +9,9 @@ use crate::reactive::{Store, Tracker, stale};
 use kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape};
 use std::sync::Arc;
 
+/// Past this many damage rectangles in a frame they become one union.
+const MERGE_MAX: usize = 64;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(pub u32);
 
@@ -407,6 +410,13 @@ impl Scene {
     pub fn take_damage(&mut self, max_rects: usize) -> Vec<IRect> {
         let damage = std::mem::take(&mut self.damage);
         let mut rects: Vec<IRect> = damage.into_iter().filter_map(|r| self.to_pixels(r)).collect();
+        // many small regions (a large animated grid): one union at once; the
+        // pairwise merge below restarts after each merge, cubic in the count
+        if rects.len() > MERGE_MAX
+            && let Some(first) = rects.first().copied()
+        {
+            rects = vec![rects.iter().fold(first, |a, r| a.union(r))];
+        }
         let mut merged = true;
         while merged {
             merged = false;
@@ -486,6 +496,23 @@ mod tests {
         s.add(Scene::ROOT, rect(10.0, 10.0, 5.0, 5.0));
         assert_eq!(s.take_damage(4), vec![IRect { x: 0, y: 0, w: 100, h: 50 }]);
         assert!(s.take_damage(4).is_empty());
+    }
+
+    #[test]
+    fn many_damage_rects_become_one_union() {
+        let mut s = Scene::new(1000, 500, Color::rgb(0, 0, 0));
+        s.take_damage(4);
+        for i in 0..5000 {
+            s.damage.push(Rect::new(
+                (i % 300) as f64 * 3.0,
+                (i / 300) as f64 * 3.0,
+                (i % 300) as f64 * 3.0 + 1.0,
+                (i / 300) as f64 * 3.0 + 1.0,
+            ));
+        }
+        let d = s.take_damage(4);
+        assert_eq!(d.len(), 1);
+        assert!(d[0].w >= 898 && d[0].h >= 49, "{d:?}");
     }
 
     #[test]

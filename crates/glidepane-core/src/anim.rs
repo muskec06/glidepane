@@ -278,9 +278,15 @@ impl Animator {
                         *vel = 0.0;
                         *at_ms = now;
                     }
-                    while *at_ms + STEP_MS <= now {
-                        spring.step(pos, vel, *target, STEP_MS / 1000.0);
-                        *at_ms += STEP_MS;
+                    // counted, not `while at + STEP <= now`: at a clock past 2^53 ms
+                    // adding a step no longer changes the time and that loop never ends
+                    let steps = ((now - *at_ms) / STEP_MS).floor();
+                    if steps >= 1.0 {
+                        // at most the 10 s window above (a NaN clock gives 0 steps)
+                        for _ in 0..(steps.min(10_000.0 / STEP_MS + 1.0) as usize) {
+                            spring.step(pos, vel, *target, STEP_MS / 1000.0);
+                        }
+                        *at_ms += steps * STEP_MS;
                     }
                     let settled = (*pos - *target).abs() < REST && vel.abs() < REST;
                     if settled || !pos.is_finite() || !vel.is_finite() { (*target, true) } else { (*pos, false) }
@@ -360,6 +366,25 @@ mod tests {
         assert!(peak > 1.0, "snappy overshoots a little");
         assert_eq!(*st.get(s), 1.0);
         assert!(!an.is_active());
+    }
+
+    #[test]
+    fn spring_at_a_huge_or_bad_clock_ends() {
+        // past 2^53 ms adding one step does not change the time (an endless loop before)
+        for now in [1e17, 1e300, f64::INFINITY, f64::NAN] {
+            let mut st = Store::new();
+            let s = st.signal(0.0);
+            let mut an = Animator::new();
+            an.spring_to(&st, s, 1.0, Spring::SNAPPY, now);
+            an.tick(&mut st, now + 5.0);
+            an.tick(&mut st, now + 20_000.0);
+        }
+        let mut st = Store::new();
+        let s = st.signal(0.0);
+        let mut an = Animator::new();
+        an.spring_to(&st, s, 1.0, Spring::SNAPPY, 0.0);
+        an.tick(&mut st, 1e17);
+        assert_eq!(*st.get(s), 1.0, "a long gap settles the spring");
     }
 
     #[test]

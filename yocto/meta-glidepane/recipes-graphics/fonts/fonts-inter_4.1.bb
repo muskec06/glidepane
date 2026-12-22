@@ -11,8 +11,8 @@ S = "${@d.getVar("UNPACKDIR") or d.getVar("WORKDIR")}/inter-${PV}"
 
 inherit allarch
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = "True"
+do_compile[noexec] = "True"
 
 # where Glidepane looks for Inter by default
 do_install() {

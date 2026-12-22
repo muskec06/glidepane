@@ -129,6 +129,14 @@ fn error_kinds() {
     one("component A() rect { B {} }\ncomponent B() rect { A {} }", Kind::Cycle, "uses itself");
     one("screen S { size: 1, 1\n repeat i in 20000 { rect {} } }", Kind::Limit, "repeat count");
     one(&format!("screen S {{ size: 1, 1\n{}{} }}", "group {".repeat(70), "}".repeat(70)), Kind::Limit, "nesting");
+    // long operator and postfix chains nest as deep as they are long (a stack overflow before)
+    let chain = vec!["1"; 20000].join("+");
+    one(&format!("screen S {{ size: 1, 1\n rect {{ w: {chain} }} }}"), Kind::Limit, "nesting");
+    one(&format!("screen S {{ size: 1, 1\n rect {{ w: x{} }} }}", ".a".repeat(20000)), Kind::Limit, "nesting");
+    one(&format!("screen S {{ size: 1, 1\n rect {{ w: x{} }} }}", "[0]".repeat(20000)), Kind::Limit, "nesting");
+    assert!(
+        check_source("t.gp", &format!("screen S {{ size: 1, 1\n rect {{ w: {} }} }}", vec!["1"; 40].join("+"))).is_ok()
+    );
     one(
         "screen S { size: 1, 1\n repeat i in 9000 { repeat j in 9 { rect {} } } }",
         Kind::Limit,

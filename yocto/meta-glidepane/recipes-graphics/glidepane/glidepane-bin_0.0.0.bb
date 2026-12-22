@@ -25,8 +25,8 @@ python () {
         raise bb.parse.SkipRecipe("set GLIDEPANE_ARCHIVE to a glidepane-<version>-linux-<arch>.tar.gz")
 }
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = "True"
+do_compile[noexec] = "True"
 
 do_install() {
     install -d ${D}${bindir}

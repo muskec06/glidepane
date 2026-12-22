@@ -176,5 +176,15 @@ fn layout_text_wrap_and_ellipsis() {
     let shown = fonts.fit(para, l.frame(cut).w, 13.0, 400.0, 2);
     assert!(shown.ends_with('…') && shown.len() < para.len(), "{shown}");
     assert!(fonts.measure(&shown, Some(l.frame(cut).w), 13.0, 400.0, None).2 <= 2);
+    // a very long text: only its start is shaped, with the same result
+    let long = para.repeat(4000);
+    let t = std::time::Instant::now();
+    assert_eq!(fonts.fit(&long, l.frame(cut).w, 13.0, 400.0, 2), fonts.fit(para, l.frame(cut).w, 13.0, 400.0, 2));
+    let w = l.frame(cut).w;
+    assert_eq!(
+        fonts.measure(&long, Some(w), 13.0, 400.0, Some(2)).1,
+        fonts.measure(para, Some(w), 13.0, 400.0, Some(2)).1
+    );
+    assert!(t.elapsed().as_secs_f64() < 5.0, "long text took {:?}", t.elapsed());
     draw("layout_text", &l, 200, 220, &mut fonts);
 }

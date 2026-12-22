@@ -535,19 +535,30 @@ impl<'a> Parser<'a> {
             return self.unary();
         }
         let mut left = self.binary(level + 1)?;
-        loop {
+        // Each link of `a + b + c …` nests the tree one level deeper (checks,
+        // evaluation and drop recurse on it), so it counts against MAX_DEPTH.
+        let depth = self.depth;
+        let r = loop {
             let op = match &self.peek().tok {
                 Tok::Punct(p) if LEVELS[level].contains(p) => *p,
-                _ => return Ok(left),
+                _ => break Ok(left),
             };
-            self.next();
-            let right = self.binary(level + 1)?;
+            let at = self.next().span;
+            if let Err(e) = self.enter(at) {
+                break Err(e);
+            }
+            let right = match self.binary(level + 1) {
+                Ok(r) => r,
+                Err(e) => break Err(e),
+            };
             let span = left.span.to(right.span);
             left = Expr { kind: ExprKind::Binary(op, Box::new(left), Box::new(right)), span };
             if level == 2 {
-                return Ok(left); // comparisons do not chain
+                break Ok(left); // comparisons do not chain
             }
-        }
+        };
+        self.depth = depth;
+        r
     }
 
     fn unary(&mut self) -> Result<Expr, Error> {
@@ -562,8 +573,20 @@ impl<'a> Parser<'a> {
                 return Ok(Expr { kind: ExprKind::Unary(if op == "!" { "!" } else { "-" }, Box::new(e)), span });
             }
         }
-        let mut e = self.primary()?;
+        let e = self.primary()?;
+        let depth = self.depth;
+        let r = self.postfix(e);
+        self.depth = depth;
+        r
+    }
+
+    /// `a.b.c`, `x[0][1]`: each link nests one level deeper (counts against MAX_DEPTH).
+    fn postfix(&mut self, mut e: Expr) -> Result<Expr, Error> {
         loop {
+            if self.is_punct(".") || (self.is_punct("[") && self.peek().span.start == e.span.end) {
+                let at = self.peek().span;
+                self.enter(at)?;
+            }
             if self.is_punct(".") {
                 self.next();
                 let field = self.name("a field name")?;

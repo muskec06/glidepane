@@ -259,6 +259,9 @@ impl Session {
                 if !ui.show(screen, t) {
                     return Err(format!("no screen `{screen}`; the files have: {}", ui.screen_names().join(", ")));
                 }
+                if let Some(e) = ui.take_build_error() {
+                    return Err(format!("screen `{screen}` was cut short: {e}"));
+                }
                 self.step()?;
                 Ok(Output::ok(json!({"screen": screen, "values": parse(self.ui()?.values_json())})))
             }
@@ -285,11 +288,7 @@ impl Session {
             "image" => {
                 let n = text(args, "name")?.trim_start_matches('@').to_string();
                 let path = self.resolve(text(args, "path")?)?;
-                let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
-                if len > crate::ui::MAX_IMAGE_FILE {
-                    return Err(format!("{} is over {} MB", path.display(), crate::ui::MAX_IMAGE_FILE >> 20));
-                }
-                let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+                let bytes = crate::ui::images::read_file(&path)?;
                 let pm = crate::render::Pixmap::decode_image(&bytes, crate::ui::MAX_IMAGE_PIXELS)?;
                 let (w, h) = (pm.width, pm.height);
                 if !self.ui()?.set_image(&n, pm) {

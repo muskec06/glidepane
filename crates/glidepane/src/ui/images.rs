@@ -112,16 +112,44 @@ impl Images {
     }
 }
 
+/// The bytes of an image file: a regular file (not a FIFO or device, which
+/// could block forever) of at most MAX_IMAGE_FILE bytes, also if it grows
+/// while it is read.
+pub(crate) fn read_file(path: &Path) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    let shown = path.display();
+    let not_file = || format!("`{shown}` is not a regular file");
+    // checked before opening: opening a FIFO waits for a writer
+    if !std::fs::metadata(path).map_err(|e| format!("cannot open `{shown}`: {e}"))?.is_file() {
+        return Err(not_file());
+    }
+    let mut open = std::fs::OpenOptions::new();
+    open.read(true);
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        open.custom_flags(libc::O_NONBLOCK); // and if it was swapped for one since
+    }
+    let file = open.open(path).map_err(|e| format!("cannot open `{shown}`: {e}"))?;
+    let meta = file.metadata().map_err(|e| format!("cannot open `{shown}`: {e}"))?;
+    if !meta.is_file() {
+        return Err(not_file());
+    }
+    let too_big = || format!("`{shown}` is over {} MB", MAX_IMAGE_FILE >> 20);
+    if meta.len() > MAX_IMAGE_FILE {
+        return Err(too_big());
+    }
+    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    file.take(MAX_IMAGE_FILE + 1).read_to_end(&mut bytes).map_err(|e| format!("cannot read `{shown}`: {e}"))?;
+    if bytes.len() as u64 > MAX_IMAGE_FILE {
+        return Err(too_big());
+    }
+    Ok(bytes)
+}
+
 fn read(path: &Path) -> Result<ImageData, String> {
     let shown = path.display();
-    let meta = std::fs::metadata(path).map_err(|e| format!("cannot open `{shown}`: {e}"))?;
-    if !meta.is_file() {
-        return Err(format!("`{shown}` is not a regular file"));
-    }
-    if meta.len() > MAX_IMAGE_FILE {
-        return Err(format!("`{shown}` is over {} MB", MAX_IMAGE_FILE >> 20));
-    }
-    let bytes = std::fs::read(path).map_err(|e| format!("cannot read `{shown}`: {e}"))?;
+    let bytes = read_file(path)?;
     let pm = Pixmap::decode_image(&bytes, MAX_IMAGE_PIXELS).map_err(|e| format!("`{shown}`: {e}"))?;
     Ok(ImageData(Arc::new(ImagePixels { width: pm.width, height: pm.height, rgba: pm.data })))
 }

@@ -14,8 +14,8 @@ inherit allarch systemd
 
 SYSTEMD_SERVICE:${PN} = "glidepane-app.service"
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = "True"
+do_compile[noexec] = "True"
 
 do_install() {
     install -d ${D}${datadir}/glidepane ${D}${systemd_system_unitdir}

@@ -53,7 +53,8 @@ impl Axis {
         if self.max <= self.min {
             return 0.0;
         }
-        ((v - self.min) as f64 / (self.max - self.min) as f64).clamp(0.0, 1.0)
+        // in f64: a device may report i32::MIN..i32::MAX (overflow in i32)
+        ((v as f64 - self.min as f64) / (self.max as f64 - self.min as f64)).clamp(0.0, 1.0)
     }
 }
 
@@ -507,6 +508,14 @@ mod tests {
 
     const R: (u16, u16, i32) = (EV_SYN, SYN_REPORT, 0);
     const AX: Axis = Axis { min: 0, max: 1000 };
+
+    #[test]
+    fn extreme_axis_ranges_do_not_overflow() {
+        let a = Axis { min: i32::MIN, max: i32::MAX };
+        assert_eq!(a.unit(i32::MIN), 0.0);
+        assert_eq!(a.unit(i32::MAX), 1.0);
+        assert!((a.unit(0) - 0.5).abs() < 1e-6);
+    }
 
     #[test]
     fn multi_touch_tap_and_drag_follow_the_first_finger() {
