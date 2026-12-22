@@ -1,4 +1,4 @@
-//! phase-4/01l: the coffee kiosk example app (examples/apps/kiosk/kiosk.gp
+//! The coffee kiosk example app (examples/apps/kiosk/kiosk.gp
 //! with crates/glidepane/examples/apps/kiosk.rs) driven through its flows.
 
 #[path = "../examples/apps/kiosk.rs"]

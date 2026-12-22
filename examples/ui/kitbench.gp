@@ -1,4 +1,4 @@
-// One screen with the kit components for the frame-time bench (phase-2/03c);
+// One screen with the kit components for the frame-time bench;
 // crates/glidepane/examples/kit_bench.rs changes its inputs on a script.
 use "@kit/theme.gp"
 use "@kit/display.gp"

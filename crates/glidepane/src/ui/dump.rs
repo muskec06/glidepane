@@ -1,4 +1,4 @@
-//! Scene dump (phase-2/06a): the element tree of a screen as JSON, with
+//! Scene dump: the element tree of a screen as JSON, with
 //! layout boxes, resolved property values and what each binding reads, so a
 //! person or an agent can check a screen without looking at it.
 

@@ -115,13 +115,13 @@ pub enum Stmt {
     Emit(Name, Option<Expr>),
     Assign(Name, Expr),
     /// `key expr`: sends a key (a character or a key name such as `Backspace`)
-    /// to the focused element, as the app's `Ui::key` does (phase-4/01e).
+    /// to the focused element, as the app's `Ui::key` does.
     Key(Expr),
 }
 
 #[derive(Clone, Debug)]
 pub enum Timing {
-    /// `300ms ease-out delay 40ms` (delay: phase-2/03a).
+    /// `300ms ease-out delay 40ms`.
     Tween {
         duration: Expr,
         easing: Option<Easing>,
@@ -193,7 +193,7 @@ pub enum ExprKind {
     Call(Name, Vec<Expr>),
     List(Vec<Expr>),
     Field(Box<Expr>, Name),
-    /// `list[i]` (phase-2/03a): the item, or nothing past the end.
+    /// `list[i]`: the item, or nothing past the end.
     Index(Box<Expr>, Box<Expr>),
     Unary(&'static str, Box<Expr>),
     Binary(&'static str, Box<Expr>, Box<Expr>),

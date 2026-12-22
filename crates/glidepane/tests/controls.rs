@@ -1,4 +1,4 @@
-//! phase-2/02a: the input components of crates/glidepane/kit/input.gp driven by
+//! The input components of crates/glidepane/kit/input.gp driven by
 //! the pointer (headless), with snapshots of their states.
 
 use glidepane::demo;

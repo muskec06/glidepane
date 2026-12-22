@@ -1,4 +1,4 @@
-// Glidepane kit v0: overlays (phase-2/03b): drawn above the screen with
+// Glidepane kit v0: overlays: drawn above the screen with
 // `layer: overlay`, outside the clips of their parents. Tooltip is in input.gp.
 use "input.gp"
 

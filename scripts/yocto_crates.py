@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The crates list of the Yocto recipe (phase-3/05), in the format of
+"""The crates list of the Yocto recipe, in the format of
 oe-core's cargo-update-recipe-crates class, from the workspace Cargo.lock.
 
   python3 scripts/yocto_crates.py            write glidepane-crates.inc

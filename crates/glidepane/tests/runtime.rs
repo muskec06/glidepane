@@ -1,4 +1,4 @@
-//! phase-4/01c: runtime fixes from the pre-release review (wrapped text,
+//! Runtime fixes from the pre-release review (wrapped text,
 //! reload damage, screen changes, scroll range and speed, springs, checker
 //! rules, field editing).
 

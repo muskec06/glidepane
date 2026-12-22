@@ -1,4 +1,4 @@
-//! phase-4/01f: TrendChart and Table of crates/glidepane/kit/display.gp
+//! TrendChart and Table of crates/glidepane/kit/display.gp
 //! (examples/guide/kit-data.gp): pixels of the trend, app updates, row
 //! selection and scrolling, and snapshots in the three themes.
 

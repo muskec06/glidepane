@@ -1,4 +1,4 @@
-//! The `glidepane` command (phase-2/07). Every command runs the tools of
+//! The `glidepane` command. Every command runs the tools of
 //! the library's `session::Session`, as the MCP server does:
 //!
 //!   glidepane check FILE [--screen S] [--theme T] [--at MS] [--display WxH]   load errors and lints
@@ -218,7 +218,7 @@ fn wxh(s: &str) -> Option<(u32, u32)> {
     Some((w.parse().ok()?, h.parse().ok()?))
 }
 
-/// `glidepane run`: the screen on a display through DRM/KMS (phase-3/02).
+/// `glidepane run`: the screen on a display through DRM/KMS.
 fn run_display(args: &[String]) -> Result<ExitCode, Fail> {
     use glidepane::kms::{Options, Rotation, Scale};
     let file = &args[1];

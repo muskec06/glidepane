@@ -1,4 +1,4 @@
-// Glidepane kit v0: display and structure components (phase-2/03a). Needs a
+// Glidepane kit v0: display and structure components. Needs a
 // theme with the tokens of theme.gp.
 use "input.gp"
 

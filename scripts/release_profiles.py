@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release profiles compared (phase-3/04): size of the `glidepane` binary and
+"""Release profiles compared: size of the `glidepane` binary and
 speed, for the cargo profiles release (opt-level 3), release-s and release-z
 (all with LTO, one codegen unit, strip, panic=abort).
 

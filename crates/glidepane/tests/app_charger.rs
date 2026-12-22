@@ -1,4 +1,4 @@
-//! phase-4/01m: the EV charging station example app
+//! The EV charging station example app
 //! (examples/apps/charger/charger.gp with crates/glidepane/examples/apps/charger.rs)
 //! driven through its flows.
 

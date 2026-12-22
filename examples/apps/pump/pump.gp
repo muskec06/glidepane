@@ -1,4 +1,4 @@
-// Example app: a feed pump HMI (phase-4/01k). The app side, with a
+// Example app: a feed pump HMI. The app side, with a
 // simulated pump, is crates/glidepane/examples/apps/pump.rs:
 //   cargo run -p glidepane --example apps -- pump            (window)
 //   sudo target/release/examples/apps pump --kms              (DRM/KMS)

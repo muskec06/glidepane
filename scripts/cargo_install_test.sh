@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `cargo install glidepane` as from crates.io, but from this checkout's
-# packaged crates (phase-4/03): `cargo package` all publishable crates, put
+# packaged crates: `cargo package` all publishable crates, put
 # them with the vendored dependencies into a local directory registry that
 # replaces crates.io, install, run. Usage: cargo_install_test.sh [WORKDIR]
 set -euo pipefail

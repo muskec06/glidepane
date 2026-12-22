@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""phase-1/07: run the ten reference animations in each toolkit and measure
+"""Run the ten reference animations in each toolkit and measure
 them the same way. Run under Xvfb:
 
     xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py [--runs N] [--seconds S]

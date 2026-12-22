@@ -1,4 +1,4 @@
-// scroll and the page stack (phase-2/03c).
+// scroll and the page stack.
 use "@kit/theme.gp"
 use "@kit/display.gp"
 

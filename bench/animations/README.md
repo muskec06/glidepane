@@ -1,4 +1,4 @@
-# Ten reference animations (phase-1/07)
+# Ten reference animations
 
 The same ten animations in Glidepane, Slint and Flutter, 800x480, measured
 under Xvfb in CI. Each app has one input, `step` (an integer), which the

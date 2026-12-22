@@ -1,4 +1,4 @@
-//! phase-2/03a: the display components of crates/glidepane/kit/display.gp
+//! The display components of crates/glidepane/kit/display.gp
 //! (headless), with snapshots of their states and fixed-time motion.
 
 use glidepane::demo;

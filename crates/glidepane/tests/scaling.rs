@@ -1,4 +1,4 @@
-//! phase-4/01h: drawing a screen at a scale and `size: fill` screens that take
+//! Drawing a screen at a scale and `size: fill` screens that take
 //! the display size (examples/guide/fill.gp).
 
 use glidepane::demo;

@@ -6,6 +6,7 @@ pages is a file in the repository that CI loads, checks for lints and renders
 (`crates/glidepane/tests/docs.rs`); the pictures are those renders.
 
 Next: [the kit](kit.md) · [motion](motion.md) · [tools](tools.md) ·
+[on a board](board.md) · [MCP with an agent](../mcp.md) ·
 [language reference](../ui-language-v0.md).
 
 ## 1. Build the command
@@ -157,5 +158,10 @@ It prints `pump: Some(Bool(false))`: the press on the toggle changed `pump`.
 - [The kit](kit.md): every component with its properties and events.
 - [Motion](motion.md): tweens, springs, enter and leave, themes.
 - [Tools](tools.md): hot reload, scene dump, lints and the MCP server.
+- [On a board](board.md): the screen on a display without a desktop,
+  touch, rotation, starting at boot, a Yocto image;
+  [troubleshooting](troubleshooting.md).
+- [MCP with an agent](../mcp.md): an agent writes, checks and looks at
+  screens.
 - [Language reference](../ui-language-v0.md): every element, property and
   rule.

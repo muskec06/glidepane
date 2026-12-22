@@ -1,4 +1,4 @@
-// Example app: an in-flat intercom and home panel (phase-4/01o), 1024 x 600.
+// Example app: an in-flat intercom and home panel, 1024 x 600.
 // The app side, with a simulated door camera, door station, lights and
 // blinds, is crates/glidepane/examples/apps/intercom.rs:
 //   cargo run -p glidepane --example apps -- intercom

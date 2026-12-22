@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails if any dependency is not under a permissive licence (decision D-004).
+"""Fails if any dependency is not under a permissive licence (the project keeps to permissive licences).
 
 Reads `cargo metadata` for the resolved graph of all targets and evaluates each
 crate's SPDX expression: OR needs one allowed side, AND needs both.

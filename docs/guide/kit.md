@@ -59,7 +59,7 @@ screen KitInput {
 
 <!-- file: examples/guide/kit-buttons.gp -->
 ```gp
-// Buttons and icons of the kit (phase-4/01j): icon + label, danger, large
+// Buttons and icons of the kit: icon + label, danger, large
 // (gloves, kiosks), HoldButton for actions that must not happen by accident,
 // Segmented choices and TileButtons. Icons: icon("name"), docs/guide/kit.md.
 use "@kit"

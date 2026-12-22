@@ -1,4 +1,4 @@
-// The display components of kit/display.gp together (phase-2/03a).
+// The display components of kit/display.gp together.
 use "@kit/theme.gp"
 use "@kit/display.gp"
 

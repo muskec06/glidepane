@@ -1,4 +1,4 @@
-//! phase-4/01k: the pump example app (examples/apps/pump/pump.gp with
+//! The pump example app (examples/apps/pump/pump.gp with
 //! crates/glidepane/examples/apps/pump.rs) driven through its main flow.
 
 #[path = "../examples/apps/pump.rs"]

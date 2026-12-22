@@ -98,7 +98,7 @@ def lint_all(bin_):
             bad.append(f"{f}: {first.get('errors')}")
             continue
         # The kit screens in every theme; the others (Phase 1 screens, the
-        # dashboard, the step-01 mock-ups) in their own theme (D-037).
+        # dashboard, the step-01 mock-ups) in their own theme.
         all_themes = f.startswith("examples/guide/") or f.endswith(("gallery.gp", "controls.gp", "display.gp",
                                                                       "overlays.gp", "scrolling.gp"))
         for s in screens:
@@ -147,7 +147,7 @@ def mcp_session(bin_):
         steps.append({"tool": "initialize", "ok": init.get("result", {}).get("protocolVersion") == "2025-06-18"})
         p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
         tools = [t["name"] for t in req("tools/list", {}).get("result", {}).get("tools", [])]
-        # the 12 tools of Phase 2 (later phases add more, e.g. `image` in phase-4/01i)
+        # the 12 tools of Phase 2 (later ones add more, e.g. `image`)
         phase2 = {"load", "show", "theme", "set", "get", "pointer", "click", "key", "frame", "screenshot", "dump", "lint"}
         steps.append({"tool": "tools/list", "ok": phase2 <= set(tools)})
         call("load", {"path": "guide/kit-input.gp"}, lambda v, r: v.get("size") == [440, 330])

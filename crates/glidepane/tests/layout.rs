@@ -1,4 +1,4 @@
-//! phase-1/03: each layout container and wrapped / cut text, with real
+//! Each layout container and wrapped / cut text, with real
 //! fonts: positions checked by number, pixels by snapshot.
 
 use glidepane::core::Color;

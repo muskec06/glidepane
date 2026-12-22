@@ -1,4 +1,4 @@
-// Two screens for the page transition (phase-1/06c): the app calls
+// Two screens for the page transition: the app calls
 // `ui.show("Settings", Transition::Slide(300.0))` on `open`.
 screen Home {
   size: 400, 200; fill: #aa0000

@@ -1,4 +1,4 @@
-//! phase-4/01i: `image` elements: PNG and JPEG files, `fit`, natural size,
+//! `image` elements: PNG and JPEG files, `fit`, natural size,
 //! app images set per frame (`image "@name"`, Ui::set_image), limits.
 
 use glidepane::demo;

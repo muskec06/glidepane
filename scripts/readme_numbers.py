@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks that every number in README.md's "Measured" table is in the
-results file its row links to (phase-4/04).
+results file its row links to.
 
 A number matches a value in the file when the value, as is or converted
 (bytes to MB, s to ms; a sum over a list or over sibling records), rounds to the

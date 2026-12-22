@@ -3,9 +3,9 @@
 //!   dashboard [--gpu]                      window (see window.rs)
 //!   dashboard --png out.png [--at MS] [--gpu]
 //!   dashboard --dump out.json [--at MS]    scene dump of a `.gp` screen
-//!                                          (`-` for stdout, phase-2/06a)
+//!                                          (`-` for stdout)
 //!   dashboard --lint [--at MS]             lints of a `.gp` screen (exit 1
-//!                                          when there are any, phase-2/06b)
+//!                                          when there are any)
 //!   dashboard --bench N [--gpu] [--full]   headless, N frames at 60 Hz
 //! The screen is examples/ui/dashboard.gp; `--gp FILE [--screen NAME]` another,
 //! `--rust` the Rust-built one (demo.rs). `--gpu` needs `--features gpu`.

@@ -1,4 +1,4 @@
-//! phase-4/01o: the intercom and home panel example app
+//! The intercom and home panel example app
 //! (examples/apps/intercom/intercom.gp with
 //! crates/glidepane/examples/apps/intercom.rs) driven through its flows.
 

@@ -1,7 +1,7 @@
-//! The dashboard screen: examples/ui/dashboard.gp (default, phase-1/05) or
+//! The dashboard screen: examples/ui/dashboard.gp (default) or
 //! another `.gp` file fed by the simulation, or the Rust-built one (`--rust`).
 //! `--screen NAME` picks a screen of the file; a screen that declares
-//! `in step: int` gets step + 1 every 1500 ms (bench/animations, phase-1/07).
+//! `in step: int` gets step + 1 every 1500 ms (bench/animations).
 //! With `ANIM_SECONDS` set, the window records frames while something moves
 //! and prints one JSON line before it exits. `GP_WATCH=a,b` prints
 //! `{"a":"value"}` when one of those values changes after input.
@@ -101,7 +101,7 @@ impl GpDash {
             println!("{{\"running\":{running}}}");
         });
         // `GP_THEME=light` starts in that theme; `emit next_theme` moves to
-        // the next one in 300 ms (phase-2/04).
+        // the next one in 300 ms.
         if let Ok(t) = std::env::var("GP_THEME")
             && !ui.set_theme(&t, 0.0)
         {
@@ -149,7 +149,7 @@ impl GpDash {
         damage
     }
 
-    /// Reloads the `.gp` files after an edit (phase-2/05); on errors the old
+    /// Reloads the `.gp` files after an edit; on errors the old
     /// UI stays and the diagnostics go to stderr.
     fn hot_reload(&mut self, now: f64) {
         if !self.ui.files_changed() {

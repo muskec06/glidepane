@@ -379,8 +379,8 @@ impl Ctx<'_> {
                 if let Some(d) = delay {
                     self.expr(src, d, owner, scope);
                 }
-                // a theme token (`$fast`) holds a duration too (phase-2/04), and
-                // so does a `duration` parameter (phase-4/01j)
+                // a theme token (`$fast`) holds a duration too, and
+                // so does a `duration` parameter
                 if let ExprKind::Token(_) | ExprKind::Name(_) = duration.kind {
                     self.expr(src, duration, owner, scope);
                 } else if !matches!(duration.kind, ExprKind::Number(_, crate::lexer::Unit::Ms | crate::lexer::Unit::S))

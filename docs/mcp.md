@@ -1,4 +1,4 @@
-# The `glidepane` command and MCP server (phase-2/07)
+# The `glidepane` command and MCP server
 
 One binary. The command and the MCP server run the same tools
 (`crates/glidepane/src/session.rs`); results are JSON on stdout, logs on

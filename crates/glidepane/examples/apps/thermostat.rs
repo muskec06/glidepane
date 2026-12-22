@@ -1,4 +1,4 @@
-//! The thermostat and home panel (phase-4/01n): a simulated room, weather and
+//! The thermostat and home panel: a simulated room, weather and
 //! week clock behind examples/apps/thermostat/thermostat.gp. The clock runs
 //! 60 times faster than real time (a minute a second) and starts on
 //! Wednesday at 08:28:30, shortly before the Leave period.

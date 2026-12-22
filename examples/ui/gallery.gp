@@ -1,4 +1,4 @@
-// The kit in one screen, to compare themes (phase-2/04). The app switches
+// The kit in one screen, to compare themes. The app switches
 // themes with Ui::set_theme; `Theme` emits `next_theme` for it.
 use "@kit/theme.gp"
 use "@kit/input.gp"

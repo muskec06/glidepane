@@ -1,10 +1,10 @@
-# phase-3/02, 03: `glidepane run` on DRM/KMS with touch and keys, on the kernel's virtual display
+# `glidepane run` on DRM/KMS with touch and keys, on the kernel's virtual display
 # (vkms). Results go to the `kms-*` artifact.
 name: kms
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", "scripts/gate_phase3.py", "scripts/startup.py", "scripts/yocto_crates.py", "yocto/**", ".github/workflows/kms.yml"]
+    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", "scripts/gate_phase3.py", "scripts/startup.py", "scripts/yocto_crates.py", "scripts/make_deb.sh", "docs/guide/board.md", "yocto/**", ".github/workflows/kms.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,14 +37,40 @@ jobs:
             target
           key: kms-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
       - name: Build
-        run: cargo build --release --locked -q -p glidepane --bin glidepane --example kit_bench
+        run: cargo build --release --locked -q -p glidepane --bin glidepane --example kit_bench --example apps
       - name: glidepane run on vkms
         run: |
           mkdir -p out
           sudo python3 scripts/kms_test.py --out out/kms.json
-      - name: Touch and keys through uinput (phase-3/03)
+      - name: The board guide's commands (docs/guide/board.md, scripts/doc_commands.py)
+        run: |
+          # the .deb as the release makes it, then the guide's commands as written,
+          # with --seconds so that each run ends
+          d=$(mktemp -d)/glidepane-0.1.0-linux-$(uname -m)
+          mkdir -p "$d/fonts" "$d/examples"
+          cp target/release/glidepane LICENSE README.md "$d/"
+          for f in Regular Medium SemiBold Bold; do cp "/usr/share/fonts/opentype/inter/Inter-$f.otf" "$d/fonts/"; done
+          cp /usr/share/doc/fonts-inter/copyright "$d/fonts/LICENSE-Inter.txt"
+          cp examples/guide/hello.gp examples/guide/kit-input.gp "$d/examples/"
+          bash scripts/make_deb.sh "$d" "$d/.."
+          cd "$d/.." && sudo apt-get install -y -q ./glidepane_*.deb && cd "$GITHUB_WORKSPACE"
+          sudo glidepane run /usr/share/glidepane/examples/hello.gp --seconds 2
+          sudo glidepane run /usr/share/glidepane/examples/hello.gp --rotate 90 --scale fit --seconds 2
+          sudo target/release/examples/apps pump --kms --seconds 2
+          # start at boot: the unit of the guide (and of the Yocto layer)
+          sudo cp yocto/meta-glidepane/recipes-graphics/glidepane/glidepane-demo/glidepane-app.service /etc/systemd/system/
+          sudo cp /usr/share/glidepane/examples/hello.gp /usr/share/glidepane/app.gp
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now glidepane-app
+          sleep 5
+          sudo journalctl -u glidepane-app --no-pager | tail -n 15
+          systemctl is-active glidepane-app
+          test "$(systemctl show -p NRestarts --value glidepane-app)" = 0
+          sudo systemctl disable --now glidepane-app
+          sudo apt-get remove -y -q glidepane
+      - name: Touch and keys through uinput
         run: sudo python3 scripts/touch_test.py --out out/touch.json
-      - name: Board bench script on vkms (phase-3/06)
+      - name: Board bench script on vkms
         run: |
           dev=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import kms_test; print(kms_test.pick_card()[0])")
           sudo python3 scripts/device_bench.py --device "$dev" --runs 3 --frames 120 --out out/device.json
@@ -59,7 +85,7 @@ jobs:
           assert h["gallery"]["peak_rss_mb"] and h["frame_time"]["dashboard"]["render_cpu"], h
           print("device_bench ok", k["first_frame_from_process_start"], k["kitbench"]["interval"])
           X
-      - name: Phase 3 gate (phase-3/07)
+      - name: Phase 3 gate
         run: python3 scripts/gate_phase3.py --out out/gate3.json
       - uses: actions/upload-artifact@v4
         if: always()

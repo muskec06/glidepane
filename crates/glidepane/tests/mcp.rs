@@ -1,4 +1,4 @@
-//! phase-2/07: the `glidepane` command and its MCP server, driven through
+//! The `glidepane` command and its MCP server, driven through
 //! the protocol like an agent would: build a screen in a folder, load it,
 //! fix what `load` and `lint` report, use it, look at it as JSON and PNG.
 

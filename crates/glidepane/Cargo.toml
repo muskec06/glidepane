@@ -18,10 +18,10 @@ glidepane-core.workspace = true
 glidepane-render.workspace = true
 glidepane-layout.workspace = true
 glidepane-lang.workspace = true
-# MCP server and the `glidepane` command (JSON in; phase-2/07)
+# MCP server and the `glidepane` command (JSON in)
 serde_json.workspace = true
 
-# Direct DRM/KMS output on Linux (phase-3/02): `glidepane run`
+# Direct DRM/KMS output on Linux: `glidepane run`
 [target.'cfg(target_os = "linux")'.dependencies]
 drm = "0.14"
 libc = "0.2"

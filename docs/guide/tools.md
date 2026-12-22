@@ -28,31 +28,14 @@ of its file and below it (and the built-in `@kit`).
 sudo glidepane run examples/guide/hello.gp
 ```
 
-draws the screen straight to the display through DRM/KMS (Linux): two
-buffers flipped on vblank, only damaged regions redrawn. Options: `--device
-/dev/dri/cardN`, `--mode WxH` (default: the display's preferred mode),
-`--rotate 0|90|180|270`, `--scale auto|fit|K` (auto: shrink a screen that
-does not fit, else 1; fit: as large as fits; a `size: fill` screen takes the
-display size), `--theme`, `--screen`; Ctrl-C (also on the
-grabbed keyboard), SIGTERM or SIGHUP stops it and gives the display back. It
-needs the DRM master (root, or no compositor running). It draws in XRGB8888,
-or XBGR8888 or RGB565 when the display offers only those.
-Touch screens (devices marked as direct input, not touchpads) and keyboards
-under `/dev/input` are found and read directly (the first finger is the
-pointer; nothing stays hovered after a lift; an unplugged device is dropped);
-`--input /dev/input/eventN` names them, `--touch-rotate` turns a panel
-mounted differently from the display, `--no-input` reads none. Events the
-screen emits print as `{"event":"name"}` lines. Measured on the kernel's
-virtual display (vkms, CI x86_64 and arm64): frame interval p99 16.7–16.8 ms
-at 60 Hz, render p99 0.12 ms for an animated kit screen; touch and keys
-tested through virtual devices (uinput)
+draws the screen straight to the display through DRM/KMS (Linux) and reads
+the touch screen and keyboard. Options, starting at boot and a Yocto image
+are in the [board guide](board.md). Measured on the kernel's virtual display
+(vkms, CI x86_64 and arm64): frame interval p99 16.7–16.8 ms at 60 Hz,
+render p99 0.12 ms for an animated kit screen; touch and keys tested through
+virtual devices (uinput)
 ([results](../../results/2026-12-12-kms-vkms-ci.json)). Real boards: not
 measured.
-
-For a Yocto image, the layer in [`yocto/meta-glidepane`](../../yocto/meta-glidepane/README.md)
-adds the runtime, the Inter fonts and a systemd unit that runs a screen at
-boot: `IMAGE_INSTALL:append = " glidepane-demo"`. CI parses it on scarthgap
-and whinlatter and fetches its sources; a full image build: not measured.
 
 ## Hot reload
 

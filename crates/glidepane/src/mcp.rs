@@ -1,5 +1,5 @@
 //! `glidepane mcp`: a Model Context Protocol server on stdin/stdout
-//! (newline-delimited JSON-RPC 2.0, phase-2/07). One session, one thread:
+//! (newline-delimited JSON-RPC 2.0). One session, one thread:
 //! each request is answered before the next is read. The tools are those of
 //! [`crate::session::Session`].
 

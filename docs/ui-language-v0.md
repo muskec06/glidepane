@@ -1,9 +1,10 @@
-# Glidepane UI language, v0 (design)
+# Glidepane UI language, v0
 
-Status: **design, approved by the user 2026-12-09** (phase-1/01). Nothing
-here is parsed yet; the parser is phase-1/02. File extension: `.gp` (D-019).
+The reference of the language as built: `crates/glidepane-lang` parses and
+checks everything on this page, and its tests load every example here. File
+extension: `.gp`. A gentler start: [getting started](guide/getting-started.md).
 
-v0 is deliberately small (PROJECT.md §10, risk 1). It describes screens
+v0 is deliberately small. It describes screens
 that an app fills with values and that send events back. It is not a
 programming language: no user-defined functions, no loops other than
 `repeat` over a finite list or count, and every expression terminates.
@@ -33,7 +34,7 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
   size of the display with `size: fill` (800 x 480 when there is none; the
   tools take `--display WxH`). Lay such a screen out with `fill` sizes and
   `grow` (examples/guide/fill.gp). The screen is drawn at a scale (`render
-  --scale`, `run --scale`); input stays in screen units (phase-4/01h).
+  --scale`, `run --scale`); input stays in screen units.
 - Inside a block, items are separated by a newline or `;`.
 - `//` starts a comment to the end of the line.
 
@@ -56,8 +57,8 @@ lower-case letter. A component may not use itself, directly or indirectly.
 | `group` | — | yes | `opacity`, `clip`, `rotate`, `scale`, `origin`, `blur` |
 | `rect` | — | yes | `fill`, `radius`, `border`, `shadow` |
 | `text` | the string | no | `color`, `font: size [weight] [family]`, `align`, `wrap`, `lines` |
-| `field` | its text | no | `color`, `font`, `placeholder`, `caret`, `selection`; `on change`, `on submit` (phase-2/02c) |
-| `scroll` | — | yes | `axis` (`vertical`, `horizontal`), `thumb`; `on change` (`event.value`, `event.max`) (phase-2/03c) |
+| `field` | its text | no | `color`, `font`, `placeholder`, `caret`, `selection`; `on change`, `on submit` |
+| `scroll` | — | yes | `axis` (`vertical`, `horizontal`), `thumb`; `on change` (`event.value`, `event.max`) |
 | `path` | — | no | `d` (a path value), `fill`, `stroke` |
 | `image` | a PNG or JPEG file path, or `"@name"` (an app image) | no | `fit` (`contain`, `cover`, `fill`) |
 | `row`, `column` | — | yes | `gap`, `padding`, `align`; children may set `grow` |
@@ -79,7 +80,7 @@ content for the layouts, and the rest of the parent's box for `group` and
 `rect`. `fill` as a width or height means "to the parent's edge".
 `parent.w`, `parent.h` name the parent's size, `w`, `h` the element's own.
 
-**Images** (phase-4/01i). A path is relative to the file the `image` is
+**Images**. A path is relative to the file the `image` is
 written in and must stay inside the allowed folders. `fit: contain` (the
 default) shows all of the picture, centred; `cover` fills the box and
 clips; `fill` stretches. `image "@camera"` shows pixels the app sets with
@@ -110,7 +111,7 @@ property access `a.b`, calls of built-in functions only. Built-ins:
 alpha`, paths `arc(cx, cy, r, from, to) line(p, q) polar(cx, cy, r, angle)
 polyline(points) plot(values, w, h [, min, max]) plot_area(values, w, h [, min, max])
 svg(string)` (`plot`: `min` at the bottom, `max` at the top; 0 and 1 when
-left out; phase-4/01f).
+left out).
 
 **Several values in one property** are written with spaces or commas:
 `border: 1 $line`, `stroke: 16 tone round`, `at: 20, 64`, `padding: 0 20`.
@@ -136,7 +137,7 @@ screen Dashboard {
 - `in` properties are written by the app only; `out` and `prop` by the
   screen's handlers; `out` is readable by the app.
 - A cycle between bindings is a load error with the cycle printed.
-- Hot reload (phase-2/05): `Ui::files_changed` compares the stamps (time,
+- Hot reload: `Ui::files_changed` compares the stamps (time,
   size) of every file read; `Ui::reload` checks the files again and rebuilds
   the UI. It keeps the `in` and `out` values whose type did not change, the
   built screens, the current screen, the theme and the app's callbacks;
@@ -154,31 +155,31 @@ rect { on click: { selected = 2; emit select } }
 - Handlers: `on click`, `on press`, `on release`, `on hover`, `on leave`,
   `on drag` (pointer moves while the element is pressed, also outside its box),
   `on hold` (the element was pressed for its `hold` time, default 600 ms, with
-  the pointer still on it; once per press; phase-4/01j).
+  the pointer still on it; once per press).
 - Statements: `emit name` or `emit name(value)` (the name must be declared
-  with `event`), `name = expr` (an `out` or `prop`), and `key expr`
-  (phase-4/01e), which sends a key to the focused element as `Ui::key` does
+  with `event`), `name = expr` (an `out` or `prop`), and `key expr`,
+  which sends a key to the focused element as `Ui::key` does
   (a character, or a key name below). Keys are delivered in order after the
   handlers of the event have run; a `key` in a handler that runs while
   such keys are delivered is dropped, so keys cannot loop. A property
   named `key` is still assigned with `key = ..`.
 - Inside a handler, `event.x` and `event.y` are the pointer in the element's
   own coordinates; in the handler of a component's event, `event.value` is
-  the emitted value (phase-2/02a).
+  the emitted value.
 - A screen's events go to the app (`{"event": "name"}`). A component's
   events go to `on name` where the component is used, e.g.
   `Toggle { on: pump; on change: pump = event.value }`; unhandled ones are
   dropped.
 - `input: false` keeps an element drawn but out of pointer input (disabled
   controls); `input: true` written out makes an element without handlers
-  take the pointer, so `hovered` and `pressed` work on it (phase-2/03a).
+  take the pointer, so `hovered` and `pressed` work on it.
 - `pressed` and `hovered` are true on the element under the pointer and its
   ancestors up to the nearest component root.
-- Keyboard (phase-2/02b): `focusable: true` lets an element take the focus,
+- Keyboard: `focusable: true` lets an element take the focus,
   by pressing it or with Tab / Shift+Tab (tree order of the shown screen,
   wrapping; hidden and non-focusable elements are skipped). Pressing
   elsewhere clears it, except on an element with `keep_focus: true`
-  (phase-4/01e: the keys of an on-screen keyboard). `focused` is true inside the component (or screen)
+  (the keys of an on-screen keyboard). `focused` is true inside the component (or screen)
   whose element has the focus; `on focus` and `on blur` run when it moves.
   Keys go to the focused element as `on key` with `event.key`: `Enter`,
   `Space`, `Escape`, `Backspace`, `Delete`, `Tab`, `ArrowLeft`,
@@ -186,14 +187,14 @@ rect { on click: { selected = 2; emit select } }
   with `Shift+` (named keys) or `Ctrl+` in front. `Enter` and `Space` also
   click it. The app sends keys with `Ui::key`.
 - `scroll { size: 300, 200; column { ... } }` clips its children and moves
-  them by its offset (phase-2/03c): the wheel scrolls the innermost scroll
+  them by its offset: the wheel scrolls the innermost scroll
   under the pointer (`Ui::wheel`); a press that moves 6 px scrolls instead
   of clicking (not on elements with `on drag`) and keeps its speed after
   release, slowing down (time constant 325 ms); the offset stays between 0
   and the children's extent minus the box. A thin thumb shows while it
   moves. Elements scrolled out of the box take no input. The app's page
   stack uses `Ui::show(name, Transition::Push(ms))` and `Transition::Pop(ms)`.
-- Overlays (phase-2/03b): `layer: overlay` draws an element (and its
+- Overlays: `layer: overlay` draws an element (and its
   children) above the rest of the screen, outside the clips, transforms and
   fades of its parents (their `if` conditions still hold); overlays take the
   pointer before other elements, a later overlay before an earlier one.
@@ -202,7 +203,7 @@ rect { on click: { selected = 2; emit select } }
   covers the screen. `on outside` runs on a press outside the element and
   outside the overlays inside it (close a menu on a click elsewhere).
 - `field value { on change: value = event.value }` is one line of editable
-  text (phase-2/02c). It shows `value`, so the handler must store the new
+  text. It shows `value`, so the handler must store the new
   text. It is focusable unless `focusable: false`; a press places the caret,
   a drag selects. Keys: characters, `Space`, `Backspace`, `Delete`, arrows,
   `Home`, `End` (with `Shift+` to select), `Ctrl+a`, `Ctrl+c`, `Ctrl+x`,
@@ -253,11 +254,11 @@ if open { rect { enter: fade 200ms, slide 0 20 200ms; leave: fade 150ms } }
 ## 8. The reference dashboard in v0
 
 The 800x480 screen of bench/ (Slint: bench/slint-dash/ui/dashboard.slint).
-Its themes (phase-2/04 added tokens and the themes `light` and `contrast`),
+Its themes (tokens and the themes `dark`, `light` and `contrast`),
 `theme.gp`:
 
 ```gp
-// Themes of the kit (phase-2/04). Every theme defines the same tokens; the
+// Themes of the kit. Every theme defines the same tokens; the
 // app picks one at run time (`Ui::set_theme`). Colours: surfaces bg, panel,
 // line; text, dim; accent and on_accent (text and marks on an accent fill);
 // warn, danger; shadow; press (pressed fill under text). Shape: radius (controls), radius_sm (fields, menus),
@@ -506,8 +507,8 @@ a person. What that asks of the design, and where it is met:
 - **One way to say a thing:** no styles or selectors, no inheritance
   chains, no user functions; what you read is what is drawn.
 - **Errors an agent can act on:** file:line:column, a hint, and the same
-  errors as JSON (phase-1/02).
-- **A scene dump (phase-2/06a):** `Ui::dump()` (and `glidepane dump FILE
+  errors as JSON.
+- **A scene dump:** `Ui::dump()` (and `glidepane dump FILE
   [--at MS]`)
   gives the shown screen as JSON: its declarations' values, the theme, and
   the element tree with each element's kind, component and parameters,
@@ -516,7 +517,7 @@ a person. What that asks of the design, and where it is met:
   focusable, focused, hovered, pressed). Elements out of the layout (a
   false `if`, an unused repeat slot) are only counted (`hidden`). Golden
   file: snapshots/dump_controls.json.
-- **Lints (phase-2/06b):** `Ui::lint()` (and `glidepane lint FILE`, exit 1
+- **Lints:** `Ui::lint()` (and `glidepane lint FILE`, exit 1
   when there are any) checks the shown screen as it is now:
   `text-fit` (a text needs more than its box), `contrast` (text against
   what is drawn below it under WCAG 2 AA: 4.5:1, 3:1 for large text;
@@ -527,11 +528,11 @@ a person. What that asks of the design, and where it is met:
   or decoded, or an app image not set yet), `unused` (a component parameter or declaration, or a screen's
   `in` or `prop`, that nothing reads; with `file:line:col`). Every example
   screen is free of lints; the kit screens in every theme.
-- **A closed loop (phase-2/07):** the `glidepane` command (`check`, `lint`,
+- **A closed loop:** the `glidepane` command (`check`, `lint`,
   `dump`, `render`) and an MCP server with the same functions
   ([docs/mcp.md](mcp.md)); guides in [docs/guide](guide/getting-started.md).
-- **A machine-readable schema (planned, phase-1/02):** every element,
-  property, type and default as JSON, generated from the parser's own
+- **A machine-readable schema:** every element, property, type and default
+  as JSON (`glidepane_lang::schema_json()`), generated from the parser's own
   tables, so the documentation and the parser cannot disagree.
-- **A formatter (planned, Phase 2):** one canonical layout of a file, so an
+- **A formatter (planned):** one canonical layout of a file, so an
   agent's edits produce small diffs.

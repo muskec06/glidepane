@@ -1,4 +1,4 @@
-//! GPU renderer on vello_gpu + wgpu 30 (D-008). Draws the whole scene each
+//! GPU renderer on vello_gpu + wgpu 30. Draws the whole scene each
 //! frame into a texture view: an offscreen texture (headless, tests) or a
 //! window surface (the caller's). Same command list as the CPU renderer.
 

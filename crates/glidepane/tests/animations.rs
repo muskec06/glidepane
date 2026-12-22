@@ -1,4 +1,4 @@
-//! phase-1/07: the ten reference animations of bench/animations/glidepane.gp,
+//! The ten reference animations of bench/animations/glidepane.gp,
 //! driven like the harness (step + 1 every 1500 ms, 60 Hz frames). Each one
 //! must change the picture after the first step and match its snapshot
 //! 250 ms into the first step.

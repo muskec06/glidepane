@@ -52,7 +52,7 @@ jobs:
             baseline-ci.json
             shots
   animations:
-    # phase-1/07: the ten reference animations per toolkit on one machine
+    # The ten reference animations per toolkit on one machine
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -78,7 +78,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 \
             --videos videos > animations-ci.json
           python3 -c "import json; d = json.load(open('animations-ci.json')); assert not d['not_built'], d['not_built']; print({t: sum(a['dropped'] for a in s.values()) for t, s in d['summary'].items()})"
-      - name: Phase 1 gate (phase-1/08)
+      - name: Phase 1 gate
         run: python3 scripts/gate_phase1.py --anim animations-ci.json --out gate-phase1.json
       - uses: actions/upload-artifact@v4
         if: always()

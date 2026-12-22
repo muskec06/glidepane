@@ -1,4 +1,4 @@
-// The animation primitives of the language on one screen (phase-1/06a).
+// The animation primitives of the language on one screen.
 // `on` switches every one of them; tests step the clock exactly.
 screen Motion {
   size: 400, 200; fill: #000000

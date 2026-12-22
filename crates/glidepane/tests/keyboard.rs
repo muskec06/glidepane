@@ -1,4 +1,4 @@
-//! phase-4/01e: the on-screen Keyboard and Keypad of crates/glidepane/kit/input.gp
+//! The on-screen Keyboard and Keypad of crates/glidepane/kit/input.gp
 //! typing into text fields (examples/guide/kit-keyboard.gp), the `key`
 //! statement and `keep_focus`.
 

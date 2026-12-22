@@ -1,4 +1,4 @@
-//! Direct DRM/KMS output (phase-3/02): a `.gp` screen on a display without a
+//! Direct DRM/KMS output: a `.gp` screen on a display without a
 //! compositor. Two dumb buffers (XRGB8888, else XBGR8888 or RGB565, whichever
 //! the display offers) are flipped on vblank; the CPU
 //! renderer keeps a full pixmap and only the damaged regions are drawn and
@@ -146,7 +146,7 @@ pub fn grab(dst: &[u8], pitch: usize, w: u32, h: u32, rot: Rotation, at: (u32, u
 }
 
 /// Options of `glidepane run`.
-/// How `run` sizes the screen to the display (phase-4/01h).
+/// How `run` sizes the screen to the display.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Scale {
     /// 1 when the screen fits, else shrunk to fit.
@@ -198,8 +198,7 @@ pub struct Options {
     pub seconds: Option<f64>,
     /// Write what the display shows at the end (the screen area) as PNG.
     pub grab: Option<std::path::PathBuf>,
-    /// Input devices; empty: every touch screen and keyboard found
-    /// (phase-3/03).
+    /// Input devices; empty: every touch screen and keyboard found.
     pub input: Vec<std::path::PathBuf>,
     /// Read no input devices.
     pub no_input: bool,
@@ -710,7 +709,7 @@ mod device {
                     .map_err(|e| format!("mode set: {e}"))?;
                 modeset = false;
                 ran.first_frame_ms = start.elapsed().as_secs_f64() * 1e3;
-                // a line for whoever started us (start-up measurement, phase-3/04)
+                // a line for whoever started us (start-up measurement)
                 say("{\"first_frame\":true}");
             } else if flips {
                 // a late event of an earlier flip, if it came meanwhile

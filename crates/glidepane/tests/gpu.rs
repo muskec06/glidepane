@@ -39,7 +39,7 @@ fn gpu_static_scene_matches_cpu_snapshot() {
     assert_snapshot("scene_static", &draw(&demo::kitchen_sink()), Tolerance::CROSS_RENDERER);
 }
 
-/// phase-1/06a: examples/ui/motion.gp at fixed times, against the CPU snapshots.
+/// Examples/ui/motion.gp at fixed times, against the CPU snapshots.
 #[test]
 fn gpu_motion_primitives_match_cpu_snapshots() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui/motion.gp");
@@ -55,7 +55,7 @@ fn gpu_motion_primitives_match_cpu_snapshots() {
     }
 }
 
-/// phase-1/06b: keyframes, sequence, stagger and shadow/blur on the GPU.
+/// Keyframes, sequence, stagger and shadow/blur on the GPU.
 #[test]
 fn gpu_motion_core_and_effects_match_cpu_snapshots() {
     for t in [0u32, 150, 300] {
@@ -68,7 +68,7 @@ fn gpu_motion_core_and_effects_match_cpu_snapshots() {
     assert_snapshot("effects", &draw(common::effects().scene()), Tolerance::CROSS_RENDERER);
 }
 
-/// phase-1/06c: page transitions on the GPU.
+/// Page transitions on the GPU.
 #[test]
 fn gpu_page_transitions_match_cpu_snapshots() {
     use glidepane::ui::Transition;
@@ -80,7 +80,7 @@ fn gpu_page_transitions_match_cpu_snapshots() {
     assert_snapshot("pages_fade_t100", &draw(ui.scene()), Tolerance::CROSS_RENDERER);
 }
 
-/// phase-1/08: the dashboard written in the UI language, on the GPU.
+/// The dashboard written in the UI language, on the GPU.
 #[test]
 fn gpu_gp_dashboard_matches_cpu_snapshot() {
     let sim = demo::Sim::default();

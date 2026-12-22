@@ -1,4 +1,4 @@
-//! phase-2/05: hot reload. The example files are copied to a temporary
+//! Hot reload. The example files are copied to a temporary
 //! folder, edited, and reloaded; values, screen, theme and callbacks stay,
 //! a broken file keeps the old UI.
 

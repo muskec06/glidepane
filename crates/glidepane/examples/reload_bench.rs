@@ -1,4 +1,4 @@
-//! Hot reload time (phase-2/05), headless:
+//! Hot reload time, headless:
 //!
 //!   reload_bench [N]
 //!

@@ -1,4 +1,4 @@
-//! Hot reload (phase-2/05): the files a `Ui` was loaded from are watched by
+//! Hot reload: the files a `Ui` was loaded from are watched by
 //! their modification time and size (std only, polled by the app); `reload`
 //! checks them again and rebuilds the UI, keeping `in`/`out` values, the
 //! built screens, the current screen, the theme and the app's callbacks. A

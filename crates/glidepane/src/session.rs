@@ -1,5 +1,5 @@
 //! One headless session behind the `glidepane` command and its MCP server
-//! (phase-2/07): load a `.gp` screen, set values, send input, move time,
+//!: load a `.gp` screen, set values, send input, move time,
 //! and get a screenshot, a scene dump or lints back. Files are read only
 //! inside the folders the caller allowed; nothing goes to the network.
 

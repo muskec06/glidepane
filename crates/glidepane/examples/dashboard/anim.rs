@@ -1,4 +1,4 @@
-//! Frame recording for bench/animations (phase-1/07): with `ANIM_SECONDS`
+//! Frame recording for bench/animations: with `ANIM_SECONDS`
 //! set, the window prints every frame it drew and exits. Kept out of gp.rs so
 //! the dashboard's own code stays countable (scripts/count_gp_lines.py).
 

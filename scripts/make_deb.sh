@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds glidepane_<version>_<arch>.deb from an unpacked release archive
-# (phase-4/03). Usage: make_deb.sh ARCHIVE_DIR OUT_DIR
+#. Usage: make_deb.sh ARCHIVE_DIR OUT_DIR
 # The archive's binary and its Inter fonts go to /usr/lib/glidepane (the
 # binary finds fonts/ beside itself, through the /usr/bin symlink too), so the
 # package needs nothing beyond libc: `fonts-inter` is missing on Debian 11 and

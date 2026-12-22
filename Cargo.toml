@@ -30,7 +30,7 @@ codegen-units = 1
 strip = true
 panic = "unwind"
 
-# Compared with `release` by scripts/release_profiles.py (phase-3/04).
+# Compared with `release` by scripts/release_profiles.py.
 [profile.release-s]
 inherits = "release"
 opt-level = "s"

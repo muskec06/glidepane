@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`glidepane run` on a real DRM/KMS device (phase-3/02), e.g. `vkms`.
+"""`glidepane run` on a real DRM/KMS device, e.g. `vkms`.
 
 Checks, each printed as `ok` or `FAIL` (exit 1 if any fails):
 1. A static screen reaches the scanout buffer pixel for pixel: the buffer
@@ -115,7 +115,7 @@ def main():
         check(f"static screen on the display, {deg} degrees", got[:2] == want[:2] and diff == 0,
               f"{diff} differing pixels" if diff else "")
 
-    # phase-4/01h: a screen turned so it does not fit is shrunk (--scale auto);
+    # A screen turned so it does not fit is shrunk (--scale auto);
     # a `size: fill` screen takes the display size
     dw, dh = results.get("display", [1024, 768])
     k = min(dh / 800, dw / 480)

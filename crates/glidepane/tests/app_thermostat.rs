@@ -1,4 +1,4 @@
-//! phase-4/01n: the thermostat example app
+//! The thermostat example app
 //! (examples/apps/thermostat/thermostat.gp with
 //! crates/glidepane/examples/apps/thermostat.rs) driven through its flows.
 

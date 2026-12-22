@@ -14,8 +14,9 @@ run fmt      cargo fmt --all -- --check
 run clippy   cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 run test     cargo test --workspace --locked
 run licences python3 scripts/licences.py
-run python   python3 -m py_compile scripts/licences.py scripts/release_notes.py scripts/readme_numbers.py bench/bench.py spikes/render-spike/measure.py spikes/render-spike/dashboard_measure.py scripts/gate_phase0.py scripts/count_gp_lines.py
+run python   python3 -m py_compile scripts/licences.py scripts/release_notes.py scripts/readme_numbers.py scripts/doc_commands.py bench/bench.py spikes/render-spike/measure.py spikes/render-spike/dashboard_measure.py scripts/gate_phase0.py scripts/count_gp_lines.py
 run readme   python3 scripts/readme_numbers.py
+run docs     python3 scripts/doc_commands.py --run target/debug/glidepane
 run notes    python3 scripts/release_notes.py "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 run shell    bash -c 'bash -n scripts/make_deb.sh && bash -n scripts/cargo_install_test.sh && sh -n scripts/install_test.sh'
 if [ $fail -ne 0 ]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Size and start-up of a `glidepane` binary (phase-3/04).
+"""Size and start-up of a `glidepane` binary.
 
 - process start alone: `glidepane --version`, start to exit;
 - headless: `glidepane render` of the kit gallery to PNG, start to exit;

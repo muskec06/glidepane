@@ -1,5 +1,5 @@
-//! phase-2/08: the docs are checked. Every `gp` and `rust` code block in the
-//! guides and the README is a file (named by `<!-- file: PATH -->` on the line
+//! The docs are checked. Every `gp` and `rust` code block in the
+//! guides and the README (and every `ini` block) is a file (named by `<!-- file: PATH -->` on the line
 //! before it) that equals the block; every guide example loads, has no lints
 //! (except `*-bad.gp`, which must have some) and renders to its snapshot; every
 //! relative link in the docs points to a file that exists.
@@ -62,7 +62,7 @@ fn code_blocks_are_files() {
         for (lang, text, file, line) in blocks(&md) {
             let at = format!("{}:{line}", page.display());
             match lang.as_str() {
-                "gp" | "rust" => {
+                "gp" | "rust" | "ini" => {
                     let file =
                         file.unwrap_or_else(|| panic!("{at}: a {lang} block needs `<!-- file: PATH -->` before it"));
                     let on_disk = std::fs::read_to_string(root().join(&file))

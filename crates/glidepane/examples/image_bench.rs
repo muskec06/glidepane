@@ -1,4 +1,4 @@
-//! Cost of an app image updated every frame (phase-4/01i), headless:
+//! Cost of an app image updated every frame, headless:
 //!
 //!   image_bench [N]
 //!

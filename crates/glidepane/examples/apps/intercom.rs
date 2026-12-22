@@ -1,4 +1,4 @@
-//! The in-flat intercom and home panel (phase-4/01o): a simulated door
+//! The in-flat intercom and home panel: a simulated door
 //! station, door camera, lights and blinds behind
 //! examples/apps/intercom/intercom.gp. The camera plays a recorded clip
 //! (examples/apps/intercom/camera/NNN.jpg, 10 frames a second): the empty

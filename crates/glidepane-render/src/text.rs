@@ -49,7 +49,7 @@ impl Fonts {
     }
 
     /// Inter from `$GLIDEPANE_FONTS`, else `fonts/` next to the program (the
-    /// release archives, phase-3/04), else /usr/share/fonts/opentype/inter.
+    /// release archives), else /usr/share/fonts/opentype/inter.
     pub fn inter() -> Result<Self, String> {
         let beside = std::env::current_exe()
             .ok()

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs the README install commands on a clean Debian/Ubuntu container
-# (phase-4/03). Usage, inside the container: install_test.sh DIR ARCH
+#. Usage, inside the container: install_test.sh DIR ARCH
 # DIR holds glidepane-<version>-linux-ARCH.tar.gz and glidepane_<version>_<debarch>.deb.
 set -eu
 dir=$1 arch=$2

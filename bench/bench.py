@@ -18,7 +18,7 @@ APPS = {
     # cargo build --release -p glidepane --features gpu --example dashboard
     "glidepane-cpu": {"cmd": [GLIDEPANE], "env": {}},
     "glidepane-gpu": {"cmd": [GLIDEPANE, "--gpu"], "env": {}},
-    # The same screen built in Rust (demo.rs) instead of examples/ui/dashboard.gp (phase-1/05).
+    # The same screen built in Rust (demo.rs) instead of examples/ui/dashboard.gp.
     "glidepane-rust-cpu": {"cmd": [GLIDEPANE, "--rust"], "env": {}},
     "glidepane-rust-gpu": {"cmd": [GLIDEPANE, "--rust", "--gpu"], "env": {}},
 }
@@ -143,7 +143,7 @@ def rgb(path):
 
 
 def gp_vs_rust(result):
-    """phase-1/05: the .gp screen against the Rust-built one, as ratios (gp / rust)."""
+    """The .gp screen against the Rust-built one, as ratios (gp / rust)."""
     out = {}
     for kind in ("cpu", "gpu"):
         gp, rust = result.get(f"glidepane-{kind}"), result.get(f"glidepane-rust-{kind}")

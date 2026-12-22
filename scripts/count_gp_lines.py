@@ -2,8 +2,8 @@
 """Counts the lines of the reference dashboard next to the Slint version:
 lines that are not blank and not // comments.
 
-  python3 scripts/count_gp_lines.py [--out results.json]          v0 design in docs (phase-1/01)
-  python3 scripts/count_gp_lines.py --files [--out results.json]  the files that run (phase-1/05)"""
+  python3 scripts/count_gp_lines.py [--out results.json]          v0 design in docs
+  python3 scripts/count_gp_lines.py --files [--out results.json]  the files that run"""
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,7 +59,7 @@ def main():
     slint = count(open(os.path.join(ROOT, "bench/slint-dash/ui/dashboard.slint")).read().splitlines())
     out = {"glidepane_v0": files, "glidepane_v0_total": sum(files.values()), "slint_dashboard_slint": slint,
            "ratio": round(sum(files.values()) / slint, 2),
-           "note": "not blank, not // comment; v0 is not parsed yet (design, phase-1/01)"}
+           "note": "not blank, not // comment; v0 is not parsed yet (design)"}
     print(json.dumps(out))
     if "--out" in sys.argv:
         json.dump(out, open(sys.argv[sys.argv.index("--out") + 1], "w"), indent=1)

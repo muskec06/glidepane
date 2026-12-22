@@ -399,15 +399,15 @@ pub struct Ui {
     clipboard: String,
     /// The screen's size in its own units (the scene is `size * scale` pixels).
     size: (f64, f64),
-    /// Drawing scale (phase-4/01h).
+    /// Drawing scale.
     scale: f64,
     /// The display's size in screen units for `size: fill` (None: 800 x 480).
     display: Option<(f64, f64)>,
     /// The first screen has `size: fill`.
     fills: bool,
-    /// Pictures of `image` elements (phase-4/01i).
+    /// Pictures of `image` elements.
     images: Rc<std::cell::RefCell<images::Images>>,
-    /// Keys sent by `key` statements, delivered after the handler (phase-4/01e).
+    /// Keys sent by `key` statements, delivered after the handler.
     typed: Vec<String>,
     /// True while `typed` is being delivered: `key` in `on key` is dropped.
     typing: bool,
@@ -1774,7 +1774,7 @@ impl Ui {
         ((self.size.0 * k).round().max(1.0) as u32, (self.size.1 * k).round().max(1.0) as u32)
     }
 
-    /// Draws the screen `k` times its size (a larger display; phase-4/01h).
+    /// Draws the screen `k` times its size (a larger display).
     /// Layout, `root.w`, lints and [`Ui::pointer`] stay in screen units.
     /// Refused (false) outside 1/16..16 or past the pixel limit.
     pub fn set_scale(&mut self, k: f64) -> bool {
@@ -1795,7 +1795,7 @@ impl Ui {
     /// Whether the first screen takes the display's size (`size: fill`).
     /// Sets app image `name`: `image "@name"` elements show it, and only
     /// what they cover is redrawn on the next frame. A camera or a video
-    /// decoder in the app calls this per frame (phase-4/01i). False (and
+    /// decoder in the app calls this per frame. False (and
     /// nothing changes) when it is empty, over 16 megapixels or a new name
     /// past [`MAX_APP_IMAGES`].
     pub fn set_image(&mut self, name: &str, image: crate::render::Pixmap) -> bool {
@@ -1916,7 +1916,7 @@ impl Ui {
     /// Calls `f(ui, now_ms)` every `ms` of frame time, from `frame` (the
     /// first time `ms` after the first frame it sees): the app's own work,
     /// such as reading a device or a simulation, with the same timing in a
-    /// window, on DRM/KMS and in tests (phase-4/01k). A frame that comes late
+    /// window, on DRM/KMS and in tests. A frame that comes late
     /// runs it once, not once per missed interval. `ms` is at least 1.
     pub fn every(&mut self, ms: f64, f: impl FnMut(&mut Ui, f64) + 'static) {
         self.timers.push((ms.max(1.0), f64::NAN, Box::new(f)));
@@ -2154,7 +2154,7 @@ impl Ui {
     }
 
     /// Runs `on hold` of the pressed element once it was held for its `hold`
-    /// time (default 600 ms) and the pointer is still on it (phase-4/01j).
+    /// time (default 600 ms) and the pointer is still on it.
     fn hold_check(&mut self) {
         let Some(p) = self.press else { return };
         if self.held || !self.targets[p].handlers.iter().any(|h| h.0 == "hold") {
@@ -2670,7 +2670,7 @@ fn unflatten(template: &Value, nums: &mut impl Iterator<Item = f64>) -> Value {
     }
 }
 
-/// The kit built into the binary (phase-2/08): `use "@kit"` reads all of it,
+/// The kit built into the binary: `use "@kit"` reads all of it,
 /// `use "@kit/input.gp"` one part.
 pub const KIT: &[(&str, &str)] = &[
     ("@kit/all.gp", "use \"theme.gp\"\nuse \"input.gp\"\nuse \"display.gp\"\nuse \"overlay.gp\"\n"),

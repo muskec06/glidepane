@@ -1,4 +1,4 @@
-//! phase-2/01: the kit mock-ups of examples/ui/kit.gp, one snapshot per
+//! The kit mock-ups of examples/ui/kit.gp, one snapshot per
 //! component screen (the reference pictures of docs/kit-v0.md).
 
 use glidepane::demo;

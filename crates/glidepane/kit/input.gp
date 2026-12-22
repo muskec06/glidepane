@@ -1,5 +1,5 @@
-// Glidepane kit v0: input components (phase-2/02a). Needs a theme with the
-// tokens of theme.gp (colours, radius, gap, type, motion; phase-2/04).
+// Glidepane kit v0: input components. Needs a theme with the
+// tokens of theme.gp (colours, radius, gap, type, motion).
 
 // A line icon on a 24 x 24 grid: `name` of a built-in icon (Lucide, see
 // docs/guide/kit.md) or a path `d`.

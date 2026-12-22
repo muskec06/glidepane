@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""phase-1/04b: real pointer input in a window. Run under Xvfb:
+"""Real pointer input in a window. Run under Xvfb:
 
     xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_click_test.py [--bin PATH] [--out FILE]
 

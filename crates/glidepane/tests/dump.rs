@@ -1,4 +1,4 @@
-//! phase-2/06a: scene dump. A golden dump of the Controls screen, and the
+//! Scene dump. A golden dump of the Controls screen, and the
 //! dump following input, theme and `if`.
 
 use glidepane::demo;

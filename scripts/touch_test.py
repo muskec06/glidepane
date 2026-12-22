@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Touch and keys for `glidepane run` on DRM/KMS (phase-3/03), with virtual
+"""Touch and keys for `glidepane run` on DRM/KMS, with virtual
 input devices made through /dev/uinput (a multi-touch screen and a keyboard).
 
 Checks (exit 1 if any fails):

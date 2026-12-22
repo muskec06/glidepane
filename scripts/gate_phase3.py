@@ -9,11 +9,11 @@ Gate (must hold, exit 1 otherwise):
 4. The release binary builds on this machine's architecture (CI: x86_64 and
    arm64) and the Yocto crate list matches Cargo.lock.
 Targets (reported for the user's decision, they do not fail the gate),
-PROJECT.md section 7 and the phase-3 board numbers:
+the project's targets and the board numbers:
 - release binary under 10 MB; first frame under 150 ms (here: process start
   to the first frame on the display);
 - dashboard frame time (kit_bench, damage-only CPU render);
-- board numbers from results/*-device-*.json (phase-3/06), if any.
+- board numbers from results/*-device-*.json, if any.
 2 and 3 need root, /dev/dri (e.g. vkms) and /dev/uinput; run as a user with
 password-less sudo, or as root. Usage:
   python3 scripts/gate_phase3.py [--no-tests] [--out gate.json]
@@ -109,8 +109,8 @@ def main():
                        "first_frame": k.get("first_frame_from_process_start"),
                        "kit_interval": (k.get("kitbench") or {}).get("interval"),
                        "kms_error": k.get("error")})
-    row("target", "board numbers (phase-3/06)", True if boards else None,
-        boards or "not measured: phase-3/06 deferred by the user, no results/*-device-*.json yet")
+    row("target", "board numbers", True if boards else None,
+        boards or "not measured: no results/*-device-*.json yet")
     return finish(rows, hard, args)
 
 

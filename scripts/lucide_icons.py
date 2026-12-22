@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes crates/glidepane-lang/src/icons.rs from Lucide SVG files (phase-4/01j, D-060).
+"""Writes crates/glidepane-lang/src/icons.rs from Lucide SVG files.
 
   npm pack lucide-static && tar xzf lucide-static-*.tgz
   python3 scripts/lucide_icons.py package/
@@ -90,7 +90,7 @@ def main():
         rows.append(f'    ("{n}", "{d}"),')
     out = os.path.join(ROOT, "crates/glidepane-lang/src/icons.rs")
     with open(out, "w") as f:
-        f.write(f"""//! Icons for `icon("name")` (phase-4/01j, D-060): {len(rows)} icons of Lucide
+        f.write(f"""//! Icons for `icon("name")`: {len(rows)} icons of Lucide
 //! {version} (https://lucide.dev), ISC licence, some derived from Feather (MIT);
 //! both licences: crates/glidepane-lang/LICENSE-lucide. Written by
 //! scripts/lucide_icons.py: each icon as one SVG path on a 24 x 24 grid, drawn

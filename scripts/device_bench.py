@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Glidepane numbers on a real board (phase-3/06, [DEVICE]).
+"""Glidepane numbers on a real board ([DEVICE]).
 
 Run from the repository root after
 `cargo build --release --locked -p glidepane --bin glidepane --example kit_bench`:

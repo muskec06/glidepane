@@ -24,7 +24,7 @@ pub struct Tolerance {
 impl Tolerance {
     pub const EXACT: Self = Self { max_channel: 0, noise: 0, max_differing: 0.0 };
     /// For comparing two different renderers (CPU against GPU): edge and glyph
-    /// anti-aliasing may differ freely on up to 3% of the pixels (phase-0/03).
+    /// anti-aliasing may differ freely on up to 3% of the pixels.
     pub const CROSS_RENDERER: Self = Self { max_channel: 255, noise: 8, max_differing: 0.03 };
 }
 

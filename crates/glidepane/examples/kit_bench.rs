@@ -1,6 +1,6 @@
 //! Frame time of a screen with the kit components (examples/ui/kitbench.gp),
 //! next to the Phase 1 dashboard (examples/ui/dashboard.gp with its
-//! simulation), headless, in one process (phase-2/03c):
+//! simulation), headless, in one process:
 //!
 //!   kit_bench --bench N [--gpu]
 //!

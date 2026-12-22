@@ -1,9 +1,13 @@
-# Landscape check (phase-0/01)
+# Landscape check
+
+A research note written before the first line of code; kept as written,
+so its plans ("03 decides") are the plans of then. What was built and
+measured since: the [README](../README.md) and `results/`.
 
 Checked 2026-12-09 against primary sources: vendor documentation, licence
 texts, READMEs and crate sources. Every claim links its source. Where a page
 did not load or nothing was found, the entry says "not verified" or "not found".
-Nothing here was measured; measurements start in phase-0/03.
+Nothing here was measured.
 Machine-readable copy: `results/2026-12-09-landscape.json`.
 
 Pages that did not load: st.com TouchGFX (503), Crank (429/522), the Embedded
@@ -11,7 +15,7 @@ Wizard Raspberry Pi page (404), the Qt for MCUs licensing page (404).
 
 ## 1. Competitors
 
-The five points are from PROJECT.md §3: (a) small and fast on Pi-class boards,
+The five points are the project's goals: (a) small and fast on Pi-class boards,
 (b) Flutter-class motion and effects, (c) GPU and CPU renderers with matching
 output, (d) built-in verification (headless rendering, deterministic time,
 snapshots, scene dump, lints), (e) runtime-loaded UI with hot reload on the device.
@@ -46,10 +50,10 @@ No product meets all five points (STOP condition of this step not met).
 - LVGL has (a) under MIT; its runtime XML engine is not public.
 - Nobody documents a machine-readable scene dump, layout lints, or matching
   GPU/CPU output. These are Glidepane's clearest gaps to fill (points c, d).
-- Licence note for PROJECT.md §12: Glidepane (AGPL + commercial) is in the same
-  model as Slint; the difference must come from (b)–(e), as PROJECT.md says.
+- Licence note: Glidepane (AGPL + commercial) is in the same model as Slint;
+  the difference must come from (b)–(e).
 
-## 2. Candidate crates (PROJECT.md §6)
+## 2. Candidate crates
 
 Versions, licences and release dates: crates.io API, read 2026-12-09
 (`https://crates.io/api/v1/crates/<name>`); all in `results/2026-12-09-landscape.json`.
@@ -79,11 +83,11 @@ GLES 2.0 only ([vc4](https://docs.mesa3d.org/drivers/vc4.html)).
 1. **vello (compute) drops out as the device GPU renderer.** It cannot run on
    GLES boards and upstream calls it experimental. It stays only as an
    optional desktop path, if at all.
-2. **GPU renderer candidates for phase-0/03: femtovg (GLES 2.0+, proven on
+2. **GPU renderer candidates to measure: femtovg (GLES 2.0+, proven on
    KMS by Slint) and vello_gpu (no compute, but young and panics on masks).**
 3. **CPU renderer: vello_cpu**, not tiny-skia (tiny-skia lacks text, blur,
    layers and global alpha). Damage tracking is ours to build (render
-   sub-rectangles). Its arm64 speed is unmeasured: phase-0/03 must measure it.
+   sub-rectangles). Its arm64 speed is unmeasured: it must be measured.
 4. **CPU and GPU from one family (vello_cpu + vello_gpu) shares one scene
    API**, which helps the "two renderers, one result" goal; femtovg would need
    its own adapter. 03 decides by measurement.

@@ -1,4 +1,4 @@
-//! Touch and keys from Linux evdev (phase-3/03), for `glidepane run` on
+//! Touch and keys from Linux evdev, for `glidepane run` on
 //! DRM/KMS where no compositor delivers input.
 //!
 //! `Decoder` turns the raw events of one device (type, code, value) into

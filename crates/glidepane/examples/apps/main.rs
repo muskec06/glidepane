@@ -1,4 +1,4 @@
-//! Example apps (phase-4/01k-01o): realistic screens in examples/apps/ with
+//! Example apps: realistic screens in examples/apps/ with
 //! the app side here. The app's logic lives in `Ui` callbacks (`Ui::on` for
 //! events, `Ui::every` for its own work), so the same code runs in a window,
 //! on a display through DRM/KMS, headless and in tests.

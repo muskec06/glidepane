@@ -1,4 +1,4 @@
-//! phase-0/04 measurement: the dashboard with a moving gauge (new target
+//! Measurement: the dashboard with a moving gauge (new target
 //! every 1.2 s, 1 s ease-in-out tween, like bench/slint-dash), 600 frames at
 //! 60 Hz on the deterministic clock. Prints JSON: frame time with dirty
 //! regions and with full redraws, and the dirty share of the screen.

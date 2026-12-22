@@ -1,11 +1,11 @@
-# phase-0/03: each renderer candidate drawn headless and measured, next to
+# Each renderer candidate drawn headless and measured, next to
 # Slint's software renderer, on x86_64 and arm64 runners (no GPU: Mesa
 # llvmpipe/lavapipe). Results and images are uploaded as artifacts.
 name: render
 on:
   push:
     branches: [main]
-    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/gate_phase2.py", "scripts/window_click_test.py", "scripts/window_input_test.py", "scripts/window_reload_test.py", "bench/animations/**", ".github/workflows/render.yml"]
+    paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/doc_commands.py", "docs/**", "README.md", "scripts/gate_phase2.py", "scripts/window_click_test.py", "scripts/window_input_test.py", "scripts/window_reload_test.py", "bench/animations/**", ".github/workflows/render.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
         run: cd bench/slint-dash && cargo build --release
       - name: Measure
         run: python3 spikes/render-spike/measure.py out out/png --slint bench/slint-dash/target/release/slint-dash
-      - name: Scene gauge (phase-0/04)
+      - name: Scene gauge
         run: |
           cargo build --release --locked -q -p glidepane --example gauge_bench
           d=$(date +%F); a=$(uname -m); cpu=$(lscpu | sed -n 's/^Model name: *//p' | head -1)
@@ -40,33 +40,37 @@ jobs:
           python3 -m json.tool out/$d-scene-gauge-$a.json
       - name: GPU renderer matches CPU snapshots
         run: cargo test --release --locked -q -p glidepane --features gpu --test gpu
-      - name: Dashboard on Glidepane (phase-0/05)
+      - name: Dashboard on Glidepane
         run: python3 spikes/render-spike/dashboard_measure.py out out/png bench/slint-dash/target/release/slint-dash
-      - name: UI language load time (phase-1/02)
+      - name: UI language load time
         run: cargo run --release --locked -q -p glidepane-lang --example gp_check -- --bench 2000 examples/ui/dashboard.gp > out/gp-load.json
       - name: .gp dashboard at run time (damage vs the Rust screen)
         run: cargo run --release --locked -q -p glidepane --example gp_dashboard -- --bench 600 > out/gp-dashboard.json
-      - name: Clicks in a real window under Xvfb (phase-1/04b)
+      - name: Clicks in a real window under Xvfb
         run: |
           cargo build --release --locked -q -p glidepane --example dashboard
           xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_click_test.py --out out/window-click.json
-      - name: Keys, text input and slider drag in a real window under Xvfb (phase-2/02c)
+      - name: Keys, text input and slider drag in a real window under Xvfb
         run: xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_input_test.py --out out/window-input.json
-      - name: Hot reload in a real window under Xvfb, and reload time (phase-2/05)
+      - name: Hot reload in a real window under Xvfb, and reload time
         run: |
           xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_reload_test.py --out out/window-reload.json
           cargo run --release --locked -q -p glidepane --example reload_bench -- 200 > out/reload.json
-      - name: Ten reference animations under Xvfb (phase-1/07)
+      - name: Ten reference animations under Xvfb
         run: xvfb-run -a -s "-screen 0 1024x768x24" python3 bench/animations/run.py --runs 3 --toolkits glidepane --frames out/anim > out/animations.json
-      - name: Kit screen frame time next to the dashboard, CPU and GPU (phase-2/03c)
+      - name: Kit screen frame time next to the dashboard, CPU and GPU
         run: cargo run --release --locked -q -p glidepane --features gpu --example kit_bench -- --bench 600 --gpu > out/kit-bench.json
-      - name: App image updated every frame (phase-4/01i)
+      - name: App image updated every frame
         run: cargo run --release --locked -q -p glidepane --example image_bench -- 600 > out/image-bench.json
-      - name: Layout time (phase-1/03)
+      - name: Layout time
         run: cargo run --release --locked -q -p glidepane --example layout_bench -- 2000 > out/layout.json
-      - name: Phase 0 gate (phase-0/06)
+      - name: Phase 0 gate
         run: python3 scripts/gate_phase0.py --out out/gate-phase0.json
-      - name: Phase 2 gate (phase-2/09)
+      - name: Every command in the docs (scripts/doc_commands.py)
+        run: |
+          cargo build --release --locked -q -p glidepane --bin glidepane
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/doc_commands.py --run target/release/glidepane --all
+      - name: Phase 2 gate
         run: xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/gate_phase2.py --out out/gate-phase2.json
       - uses: actions/upload-artifact@v4
         if: always()

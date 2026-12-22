@@ -1,4 +1,4 @@
-//! phase-2/03c: `scroll` (wheel, drag, momentum, clipping of input) and the
+//! `scroll` (wheel, drag, momentum, clipping of input) and the
 //! page stack transitions, headless.
 
 use glidepane::demo;

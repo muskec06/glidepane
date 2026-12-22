@@ -1,4 +1,4 @@
-//! Pictures for `image` elements (phase-4/01i): PNG and JPEG files inside
+//! Pictures for `image` elements: PNG and JPEG files inside
 //! the allowed folders, and images the app sets by name (`image "@camera"`,
 //! [`Ui::set_image`](super::Ui::set_image)).
 

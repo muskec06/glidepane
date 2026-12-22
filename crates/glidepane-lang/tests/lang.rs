@@ -1,4 +1,4 @@
-//! phase-1/02: the documentation's examples parse, each error kind is
+//! The documentation's examples parse, each error kind is
 //! reported with a position and hint, random input never panics, and the
 //! loader stays inside its folders and limits.
 
@@ -257,7 +257,7 @@ fn loader_stays_inside_allowed_folders() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// Every file in examples/ui checks clean (motion.gp uses `!`, phase-1/06a).
+/// Every file in examples/ui checks clean (motion.gp uses `!`).
 #[test]
 fn every_example_file_checks() {
     for entry in std::fs::read_dir(root().join("examples/ui")).unwrap() {
@@ -272,7 +272,7 @@ fn every_example_file_checks() {
     assert!(check_source("t.gp", "screen S { size: 10, 10\n in on: bool\n if !on { rect { } } }").is_ok());
 }
 
-/// phase-2/02a: component events, `emit name(value)`, `event`, `on drag`, `input`.
+/// Component events, `emit name(value)`, `event`, `on drag`, `input`.
 #[test]
 fn component_events_and_event_values() {
     let ok = "component T(on: bool) rect { event change\n on click: emit change(!on)\n input: true }\n\

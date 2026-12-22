@@ -1,4 +1,4 @@
-// The input components of kit/input.gp working together (phase-2/02a).
+// The input components of kit/input.gp working together.
 use "@kit/theme.gp"
 use "@kit/input.gp"
 
@@ -22,7 +22,7 @@ screen Controls {
   Slider { at: 20, 210; value: feed; label: "Feed rate"; on change: feed = event.value }
 }
 
-// TextField (phase-2/02c): load with screen "Fields".
+// TextField: load with screen "Fields".
 screen Fields {
   size: 400, 280; fill: $bg
   out name: string = ""

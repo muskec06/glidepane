@@ -1,4 +1,4 @@
-// The overlay components of kit/overlay.gp together (phase-2/03b).
+// The overlay components of kit/overlay.gp together.
 use "@kit/theme.gp"
 use "@kit/overlay.gp"
 

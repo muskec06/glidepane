@@ -1,4 +1,4 @@
-//! phase-1/04a: a `.gp` screen at run time: bindings, layout, pointer input.
+//! A `.gp` screen at run time: bindings, layout, pointer input.
 
 use glidepane::core::reactive::Store;
 use glidepane::demo;
@@ -148,7 +148,7 @@ fn gp_dashboard_renders() {
     CpuRenderer::new(Fonts::inter().unwrap(), 0).render(&scene, &mut rust, &[scene.full_rect()]);
     let (d, _) = compare(&pm, &rust).expect("same size");
     eprintln!("gp vs rust dashboard: {:.4} of pixels differ (noise > 2: {:.4})", d.differing_share(), d.share_above(2));
-    // phase-1/05: the .gp screen equals the Rust-built one within the
+    // The .gp screen equals the Rust-built one within the
     // tolerance used between renderers.
     assert!(d.within(Tolerance::CROSS_RENDERER), "gp vs rust: {d:?}");
     assert_snapshot("reference_dashboard", &pm, Tolerance::CROSS_RENDERER);
@@ -171,7 +171,7 @@ fn near(a: [u8; 4], b: [u8; 3], tol: u8) -> bool {
     a.iter().zip(b.iter()).all(|(x, y)| x.abs_diff(*y) <= tol)
 }
 
-/// phase-1/06a: each primitive of motion.gp checked by number and by snapshot.
+/// Each primitive of motion.gp checked by number and by snapshot.
 #[test]
 fn motion_primitives_at_fixed_times() {
     // t = 0: nothing moved yet.

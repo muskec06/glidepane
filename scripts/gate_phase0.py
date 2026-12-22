@@ -4,7 +4,7 @@
 1. The reference dashboard snapshot passes on the CPU and the GPU path
    (runs the two cargo tests; skip with --no-tests).
 2. The results files of steps 05a/05b exist.
-3. Prints the targets of PROJECT.md §7 and the kill criteria of §10 as
+3. Prints the project's targets and kill criteria as
    met / not met with the numbers.
 Exit 0 when 1 and 2 hold and no kill criterion is triggered; the targets are
 reported for the user's decision, they do not fail the gate.

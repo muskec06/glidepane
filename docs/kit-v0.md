@@ -1,10 +1,10 @@
-# Glidepane kit, v0 (design)
+# Glidepane kit, v0: design notes
 
-Status: **approved** (D-030, the user left the choice to Claude). Done:
-input components of 02a in `crates/glidepane/kit/input.gp` (Button, IconButton,
-Toggle, Checkbox, Radio, Slider) with L2 and L8. Event values are one field,
-`event.value`, for every component (the table's `event.on`/`event.index`
-became `event.value`).
+The design the kit was built from: one mock-up per component, and the
+language changes the kit needed (all done). The kit as built, with its
+properties and events, is in the [kit guide](guide/kit.md). Event values are
+one field, `event.value`, for every component (the table's
+`event.on`/`event.index` became `event.value`).
 
 The kit is a set of about 20 components written in the UI language
 (`docs/ui-language-v0.md`), with Rust only where the language cannot reach.
@@ -18,8 +18,7 @@ input, which needs the language changes of §3.
 
 ## 1. Principles
 
-- One look across the kit, from theme tokens (crates/glidepane/kit/theme.gp, done in
-  phase-2/04): colours `$bg $panel $line $text $dim $accent $on_accent $warn
+- One look across the kit, from theme tokens (crates/glidepane/kit/theme.gp): colours `$bg $panel $line $text $dim $accent $on_accent $warn
   $danger $shadow`, radii `$radius $radius_sm $radius_lg`, spacing `$gap
   $pad`, type `$family $text_sm $text_md $text_lg $text_xl`, motion `$fast
   $base $slow`. Three themes: `dark`, `light`, `contrast` (black and white,
@@ -57,26 +56,26 @@ input, which needs the language changes of §3.
 | 19 | ScrollView | kit_scrollviews | `scroll { ... }` with a thin thumb | `offset` (out), `axis` | — | wheel and drag, momentum (spring), thumb fades |
 | 20 | PageStack | kit_pagestacks | `ui.show("Line", Transition::Slide)` plus a back button | screens of the file | back | slide 300 ms, previous page parallax |
 
-## 3. Language changes the kit needs (need your approval)
+## 3. Language changes the kit needed
 
 | # | Change | Needed by | Why it cannot be done today |
 | --- | --- | --- | --- |
-| L1 | (done, phase-2/02b) Focus and keys: `focusable`, read-only `focused`, handlers `on key`, `on focus`, `on blur`; Tab order = tree order; Enter/Space click the focused element | 1–7, 12, 13, 18 | no keyboard in v0 (§12) |
+| L1 | (done) Focus and keys: `focusable`, read-only `focused`, handlers `on key`, `on focus`, `on blur`; Tab order = tree order; Enter/Space click the focused element | 1–7, 12, 13, 18 | no keyboard in v0 (§12) |
 | L2 | Event values in handlers: `event.x`, `event.y` (element coordinates), `event.key`, `event.text`, `event.index`, `event.value`; new handler `on drag` | 3, 6, 7, 11, 12, 18, 19 | handlers can only `emit` and assign constants/bindings |
-| L3 | (done, phase-2/02c, named `field`, `event.value`) `input` element: one line of editable text (caret, selection, copy/paste); `on change` gives `event.text` | 7 | text input is not in v0 |
-| L4 | (done, phase-2/03c; `on change` gives the offset) `scroll` element: clips, wheel and drag, momentum; `offset` readable | 11, 18, 19 | no scrolling in v0 |
-| L5 | (done, phase-2/03b) `layer: overlay`: drawn above everything, outside parent clips; `on outside` (click elsewhere) | 13, 14, 17, 18 | children are clipped and stacked by tree order |
-| L6 | (done, phase-2/03a) `repeat item, i in list` (index with item) and `list[i]` | 11, 12, 18 | mock-ups pass the selected tab twice (name and index) |
-| L7 | (done, phase-2/03a) `delay` on `animate`, `enter`, `leave` (stagger from the language: `enter: fade 200ms delay i * 40ms`); built-in `loop(1200ms)`: 0→1 repeating, for busy indicators | 8, 11, 17 | stagger and loops are Rust API only |
+| L3 | (done, named `field`, `event.value`) `input` element: one line of editable text (caret, selection, copy/paste); `on change` gives `event.text` | 7 | text input is not in v0 |
+| L4 | (done; `on change` gives the offset) `scroll` element: clips, wheel and drag, momentum; `offset` readable | 11, 18, 19 | no scrolling in v0 |
+| L5 | (done) `layer: overlay`: drawn above everything, outside parent clips; `on outside` (click elsewhere) | 13, 14, 17, 18 | children are clipped and stacked by tree order |
+| L6 | (done) `repeat item, i in list` (index with item) and `list[i]` | 11, 12, 18 | mock-ups pass the selected tab twice (name and index) |
+| L7 | (done) `delay` on `animate`, `enter`, `leave` (stagger from the language: `enter: fade 200ms delay i * 40ms`); built-in `loop(1200ms)`: 0→1 repeating, for busy indicators | 8, 11, 17 | stagger and loops are Rust API only |
 | L8 | Components may fire their own events to the user of the component (`event change` in a component, handled as `on change` where it is used) | 3–7, 11–14, 18 | only screens declare events today |
 
 Not proposed: keyframes and sequences in `.gp`. None of the 20 needs them
-(D-025 said: decide from real needs); they stay Rust API.
-Accessibility (`role`, `label` → accesskit) comes with 02/03, without new syntax
+(decided from real needs); they stay Rust API.
+Accessibility (`role`, `label` → accesskit) is planned, without new syntax
 beyond two properties.
 
 Known v0 behaviour kept: `visible: false` keeps its layout space (like CSS
-`visibility: hidden`); a child of a false `if` takes none (checked in 02).
+`visibility: hidden`); a child of a false `if` takes none.
 
 ## 4. Order of work
 

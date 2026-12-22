@@ -1,4 +1,4 @@
-// Themes of the kit (phase-2/04). Every theme defines the same tokens; the
+// Themes of the kit. Every theme defines the same tokens; the
 // app picks one at run time (`Ui::set_theme`). Colours: surfaces bg, panel,
 // line; text, dim; accent and on_accent (text and marks on an accent fill);
 // warn, danger; shadow; press (pressed fill under text). Shape: radius (controls), radius_sm (fields, menus),

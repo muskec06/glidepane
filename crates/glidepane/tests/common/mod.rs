@@ -1,4 +1,4 @@
-//! Scenes shared by the CPU tests and the GPU tests (phase-1/06b).
+//! Scenes shared by the CPU tests and the GPU tests.
 #![allow(dead_code)]
 
 use glidepane::core::Color;

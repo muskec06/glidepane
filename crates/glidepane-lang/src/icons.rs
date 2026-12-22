@@ -1,4 +1,4 @@
-//! Icons for `icon("name")` (phase-4/01j, D-060): 89 icons of Lucide
+//! Icons for `icon("name")`: 89 icons of Lucide
 //! 1.91.0 (https://lucide.dev), ISC licence, some derived from Feather (MIT);
 //! both licences: crates/glidepane-lang/LICENSE-lucide. Written by
 //! scripts/lucide_icons.py: each icon as one SVG path on a 24 x 24 grid, drawn

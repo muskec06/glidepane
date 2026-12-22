@@ -58,8 +58,8 @@ sudo apt install ./glidepane_0.1.0_arm64.deb
 sudo glidepane run /usr/share/glidepane/examples/hello.gp
 ```
 
-Options (display, rotation, scaling, input devices) are in the
-[tools guide](docs/guide/tools.md#on-a-display-without-a-compositor). For a
+The [board guide](docs/guide/board.md) covers rotation, touch, starting at
+boot and [troubleshooting](docs/guide/troubleshooting.md). For a
 Yocto image there is a layer, [`meta-glidepane`](yocto/meta-glidepane/README.md).
 Tested on the kernel's virtual display and virtual input devices; real boards:
 not measured.
@@ -118,7 +118,8 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
 
 Guides: [getting started](docs/guide/getting-started.md) ·
 [kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·
-[tools](docs/guide/tools.md) · [example apps](docs/guide/examples.md) ·
+[tools](docs/guide/tools.md) · [on a board](docs/guide/board.md) ·
+[troubleshooting](docs/guide/troubleshooting.md) · [example apps](docs/guide/examples.md) ·
 [MCP server](docs/mcp.md). Every example in
 them is a file that CI loads, lints and renders.
 
@@ -148,6 +149,8 @@ Not built yet, in no fixed order: measurements on real boards; a commercial
 licence; publishing to crates.io (at the 0.1.0 release); an HMI kit on top of
 Glidepane; translations, multi-line text and accessibility; hardware video
 planes.
+
+Security problems: please report them privately ([SECURITY.md](SECURITY.md)).
 
 ## Licence
 

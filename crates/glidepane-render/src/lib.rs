@@ -1,6 +1,6 @@
 //! Renderer trait, pixel buffers and snapshot testing.
 //!
-//! CPU renderer: vello_cpu (D-008). The GPU renderer (vello_gpu) follows.
+//! CPU renderer: vello_cpu. The GPU renderer (vello_gpu) follows.
 
 use glidepane_core::scene::{IRect, Scene};
 
@@ -60,7 +60,7 @@ impl Pixmap {
 
     /// Decodes a PNG (any colour type and depth) or a JPEG (baseline or
     /// progressive) into RGBA8; refuses more than `max_pixels` before
-    /// allocating (phase-4/01i). The bytes are untrusted.
+    /// allocating. The bytes are untrusted.
     pub fn decode_image(bytes: &[u8], max_pixels: u64) -> Result<Self, String> {
         let check = |w: u64, h: u64| {
             if w == 0 || h == 0 {

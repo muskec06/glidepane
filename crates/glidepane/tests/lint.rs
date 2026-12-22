@@ -1,4 +1,4 @@
-//! phase-2/06b: lints. Each rule has a failing and a passing file in
+//! Lints. Each rule has a failing and a passing file in
 //! tests/lint/; every example screen is free of lints in every theme.
 
 use glidepane::demo;

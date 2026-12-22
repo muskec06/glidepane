@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""phase-2/02c: keyboard, text input and slider drag in a real window. Run under Xvfb:
+"""Keyboard, text input and slider drag in a real window. Run under Xvfb:
 
     xvfb-run -a -s "-screen 0 1024x768x24" python3 scripts/window_input_test.py [--bin PATH] [--out FILE]
 

@@ -1,4 +1,4 @@
-//! phase-4/01j: icons (`icon("name")`, `Icon { name }`), Button with icon,
+//! Icons (`icon("name")`, `Icon { name }`), Button with icon,
 //! danger and large, HoldButton (`hold`, `on hold`), Segmented, TileButton
 //! (examples/guide/kit-buttons.gp).
 

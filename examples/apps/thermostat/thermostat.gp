@@ -1,4 +1,4 @@
-// Example app: a thermostat and home panel (phase-4/01n). `size: fill`: it
+// Example app: a thermostat and home panel. `size: fill`: it
 // takes the display's size (made for 800 x 480 and 1280 x 800). The app side,
 // with a simulated room, weather and week clock, is
 // crates/glidepane/examples/apps/thermostat.rs:

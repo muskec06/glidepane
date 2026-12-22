@@ -1,4 +1,4 @@
-//! The EV charging station (phase-4/01m): a simulated cable, car and power
+//! The EV charging station: a simulated cable, car and power
 //! module behind examples/apps/charger/charger.gp. Time on the station runs
 //! 60 times faster than real time, so a charge takes about a minute. A car
 //! is plugged in 2 s after start and unplugged 20 s after a charge ends.

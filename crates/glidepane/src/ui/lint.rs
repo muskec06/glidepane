@@ -1,4 +1,4 @@
-//! Lints (phase-2/06b): problems a person would see on the screen, found
+//! Lints: problems a person would see on the screen, found
 //! without looking. They check the screen as it is now (call after `frame`);
 //! elements out of the layout (a false `if`) are not checked.
 //!

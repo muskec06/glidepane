@@ -1,4 +1,4 @@
-//! The coffee kiosk (phase-4/01l): a simulated machine behind
+//! The coffee kiosk: a simulated machine behind
 //! examples/apps/kiosk/kiosk.gp. It owns the stock and the water tank, runs a
 //! brew, returns to the menu 8 s after a drink is done and 30 s after the last
 //! touch on a drink's page.

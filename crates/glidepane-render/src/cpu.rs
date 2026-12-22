@@ -1,4 +1,4 @@
-//! CPU renderer on vello_cpu (D-008). Redraws only the damaged regions:
+//! CPU renderer on vello_cpu. Redraws only the damaged regions:
 //! one scene-sized context, each region rasterized at an offset into its
 //! own pixmap and copied into the target.
 

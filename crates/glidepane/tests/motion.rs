@@ -1,4 +1,4 @@
-//! phase-1/06b: keyframes, sequence, stagger (core Animator) and the
+//! Keyframes, sequence, stagger (core Animator) and the
 //! shadow / blur effects, by number and by CPU snapshot (tests/gpu.rs draws
 //! the same on the GPU).
 

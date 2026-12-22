@@ -1,4 +1,4 @@
-// Example app: a coffee kiosk (phase-4/01l), 1024 x 600. The app side, with
+// Example app: a coffee kiosk, 1024 x 600. The app side, with
 // a simulated machine (stock, water tank, brewing), is
 // crates/glidepane/examples/apps/kiosk.rs:
 //   cargo run -p glidepane --example apps -- kiosk

@@ -28,7 +28,7 @@ impl Default for Limits {
 pub struct Loader {
     pub(crate) allowed: Vec<PathBuf>,
     pub limits: Limits,
-    /// Files built into the app, named `@name/file.gp` (phase-2/08: the kit
+    /// Files built into the app, named `@name/file.gp` (the kit
     /// as `@kit`). `use "@kit"` reads `@kit/all.gp`.
     pub(crate) builtin: HashMap<String, String>,
 }
@@ -438,7 +438,7 @@ impl Loader {
                             && let Some(a) = arg
                         {
                             match a.plain_str() {
-                                // `@name`: an image the app sets (phase-4/01i)
+                                // `@name`: an image the app sets
                                 Some(p) if p.starts_with('@') => {}
                                 Some(p) => {
                                     if let Err(e) = self.check_path(p, dir, src, a.span) {

@@ -1,4 +1,4 @@
-//! phase-4/01g: the HMI controls of the kit (examples/guide/kit-hmi.gp):
+//! The HMI controls of the kit (examples/guide/kit-hmi.gp):
 //! Stepper, TimePicker, DatePicker (month ends, leap years), SideNav,
 //! StatusLamp, Spinner, AlarmBanner and AlarmList.
 

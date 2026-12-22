@@ -1,4 +1,4 @@
-// Example app: an EV charging station (phase-4/01m), 480 x 800 portrait.
+// Example app: an EV charging station, 480 x 800 portrait.
 // The app side, with a simulated cable, car and power module, is
 // crates/glidepane/examples/apps/charger.rs:
 //   cargo run -p glidepane --example apps -- charger
