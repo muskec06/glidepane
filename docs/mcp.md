@@ -7,10 +7,11 @@ stderr.
 ## Command
 
 ```
-glidepane check FILE [--screen S] [--theme T] [--at MS] [--display WxH]   load errors and lints; exit 1 if any
+glidepane check FILE [--screen S] [--theme T] [--strings L] [--at MS] [--display WxH]   load errors and lints; exit 1 if any
 glidepane lint FILE [...]                                   lints; exit 1 if any
 glidepane dump FILE [...]                                   scene dump (docs/ui-language-v0.md §13)
 glidepane render FILE --png OUT [...] [--scale K]           PNG at time MS (default 1000)
+glidepane fmt FILE... [--check]                             one layout for .gp files (whitespace only)
 glidepane mcp [--allow-dir DIR]...                          MCP server on stdio
 ```
 

@@ -9,7 +9,7 @@ tests. The screens are in `examples/apps/`, the app side in
 themes and has a test that drives its main flow.
 
 ```bash
-cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger, thermostat, intercom, energy)
+cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger, thermostat, intercom, energy, settings)
 cargo run -p glidepane --example apps -- pump --png pump.png --at 5000
 cargo build --release -p glidepane --example apps
 sudo target/release/examples/apps pump --kms                     # a display, no compositor
@@ -175,3 +175,31 @@ Pictures: [midday](../../snapshots/app_energy_dark.png) ·
 [light theme](../../snapshots/app_energy_light.png) ·
 [contrast](../../snapshots/app_energy_contrast.png) ·
 [evening](../../snapshots/app_energy_evening.png)
+
+## Device settings
+
+`examples/apps/settings/settings.gp`, 800 x 480 ·
+[app side](../../crates/glidepane/examples/apps/settings.rs) ·
+[test](../../crates/glidepane/tests/app_settings.rs)
+
+```bash
+cargo run -p glidepane --example apps -- settings
+```
+
+![Device settings](../../snapshots/app_settings_dark.png)
+
+- Wi-Fi networks with signal and lock; an open one joins at once, a
+  secured one asks for its password.
+- The password goes in with the on-screen `Keyboard` into a `TextField`
+  with `secret: true` (dots, no copy). The app clears it after joining.
+- Power: brightness, screen timeout, Restart and Power off, each behind a
+  `Dialog`.
+- Everything is simulated: the app side changes nothing on the machine.
+  The demo password is `glidepane`.
+
+Pictures: [Wi-Fi](../../snapshots/app_settings_dark.png) ·
+[light theme](../../snapshots/app_settings_light.png) ·
+[contrast](../../snapshots/app_settings_contrast.png) ·
+[password](../../snapshots/app_settings_join.png) ·
+[power](../../snapshots/app_settings_power.png) ·
+[restart dialog](../../snapshots/app_settings_restart.png)
