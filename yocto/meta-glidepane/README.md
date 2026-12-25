@@ -42,12 +42,28 @@ GLIDEPANE_ARCHIVE = "file:///path/to/glidepane-0.1.0-linux-aarch64.tar.gz"
 
 An `https://` URI works too; add `;sha256sum=<sum>` to it.
 
+## Testing an image
+
+`lib/oeqa/runtime/cases/glidepane.py` is a runtime test for `testimage`: the
+boot unit is active, has not restarted and has drawn its first frame. In
+`local.conf`:
+
+```
+IMAGE_CLASSES += "testimage"
+TEST_SUITES = "ping ssh glidepane"
+```
+
+The image needs an SSH server (`EXTRA_IMAGE_FEATURES += "ssh-server-dropbear"`)
+and a display; under QEMU, the kernel's virtual display (`vkms`) does.
+
 ## What is checked
 
 The `yocto` workflow parses the layer on scarthgap and whinlatter (where
-`glidepane` is skipped) and on openembedded-core master, where it also fetches every source (the git tree, all crates, Inter) and checks
-their sums. A full image build is not run in CI; it has not been measured
-on a board yet.
+`glidepane` is skipped) and on openembedded-core master, where it also
+fetches every source (the git tree, all crates, Inter) and checks their
+sums. The `yocto-image` workflow (by hand and weekly) builds
+core-image-minimal with `glidepane-demo` for qemux86-64 on scarthgap, boots
+it in QEMU with vkms and runs the test above. Real boards: not measured.
 
 ## Updating
 

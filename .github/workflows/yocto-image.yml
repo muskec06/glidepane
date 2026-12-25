@@ -1,0 +1,117 @@
+name: yocto-image
+
+# A whole Yocto image with meta-glidepane, built and booted: core-image-minimal
+# plus glidepane-demo for qemux86-64 on scarthgap, with the runtime as a
+# prebuilt archive (glidepane-bin; this job builds it). QEMU boots the image
+# with the kernel's virtual display (vkms, from the CI-only layer
+# yocto/ci-vkms) and testimage checks that the boot unit runs the screen
+# (meta-glidepane/lib/oeqa/runtime/cases/glidepane.py). Hours long: run by
+# hand and once a week, not on every push. Build time, image size and the
+# test result go to the `yocto-image` artifact.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune -af >/dev/null || true
+          df -h /
+      - name: Host tools and KVM
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q chrpath diffstat gawk lz4 zstd cpio file locales fonts-inter
+          sudo locale-gen en_US.UTF-8
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; echo "KVM=kvm" >> "$GITHUB_ENV"; else echo "no /dev/kvm"; fi
+      - name: The runtime as a release archive
+        run: |
+          rustup update stable --no-self-update && rustup default stable
+          cargo build --release --locked -q -p glidepane --bin glidepane
+          d="$RUNNER_TEMP/glidepane-0.1.0-linux-x86_64"
+          mkdir -p "$d/fonts"
+          cp target/release/glidepane LICENSE README.md "$d/"
+          for f in Regular Medium SemiBold Bold; do cp "/usr/share/fonts/opentype/inter/Inter-$f.otf" "$d/fonts/"; done
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/glidepane-0.1.0-linux-x86_64.tar.gz" glidepane-0.1.0-linux-x86_64
+      - name: Clone scarthgap
+        run: git clone -q --depth 1 -b scarthgap https://git.yoctoproject.org/poky "$RUNNER_TEMP/oe"
+      - name: Configure
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          repo="$PWD"
+          cd "$RUNNER_TEMP"
+          . oe/oe-init-build-env build >/dev/null
+          bitbake-layers add-layer "$repo/yocto/meta-glidepane" "$repo/yocto/ci-vkms"
+          cat >> conf/local.conf <<X
+          MACHINE = "qemux86-64"
+          INIT_MANAGER = "systemd"
+          GLIDEPANE_ARCHIVE = "file://$RUNNER_TEMP/glidepane-0.1.0-linux-x86_64.tar.gz"
+          IMAGE_INSTALL:append = " glidepane-demo kernel-module-vkms"
+          KERNEL_MODULE_AUTOLOAD += "vkms"
+          EXTRA_IMAGE_FEATURES += "ssh-server-dropbear"
+          INHERIT += "rm_work buildstats-summary"
+          IMAGE_CLASSES += "testimage"
+          TEST_SUITES = "ping ssh glidepane"
+          TEST_RUNQEMUPARAMS = "slirp nographic ${KVM:-}"
+          TEST_QEMUBOOT_TIMEOUT = "1500"
+          X
+      - name: Build the image
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          mkdir -p out
+          start=$(date +%s)
+          cd "$RUNNER_TEMP"
+          . oe/oe-init-build-env build >/dev/null
+          bitbake core-image-minimal
+          echo "BUILD_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          df -h /
+      - name: Boot it and test the boot unit
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          cd "$RUNNER_TEMP"
+          . oe/oe-init-build-env build >/dev/null
+          bitbake core-image-minimal -c testimage
+      - name: Results
+        if: always()
+        run: |
+          b="$RUNNER_TEMP/build"
+          img=$(ls "$b"/tmp/deploy/images/qemux86-64/core-image-minimal-qemux86-64.rootfs.ext4 2>/dev/null | head -1)
+          bin=$(find "$b"/tmp/work -path '*glidepane-bin*/image/usr/bin/glidepane' 2>/dev/null | head -1)
+          python3 - "$img" "${BUILD_S:-0}" <<'X'
+          import json, os, sys, glob
+          img, build_s = sys.argv[1], int(sys.argv[2])
+          logs = glob.glob(os.path.expandvars("$RUNNER_TEMP/build/tmp/log/oeqa/testresults.json"))
+          res = json.load(open(logs[0])) if logs else {}
+          cases = {k.split(".")[-1]: v.get("status") for r in res.values() for k, v in r.get("result", {}).items()}
+          out = {"workflow": "yocto-image", "release": "scarthgap", "machine": "qemux86-64",
+                 "runner": os.environ.get("RUNNER_OS", "") + " " + os.environ.get("ImageOS", ""),
+                 "build_seconds": build_s, "kvm": bool(os.environ.get("KVM")),
+                 "rootfs_ext4_bytes": os.path.getsize(img) if img and os.path.exists(img) else None,
+                 "tests": cases}
+          os.makedirs("out", exist_ok=True)
+          json.dump(out, open("out/yocto-image.json", "w"), indent=1)
+          print(json.dumps(out, indent=1))
+          X
+          cp -r "$b"/tmp/log/oeqa out/oeqa 2>/dev/null || true
+          cp "$b"/tmp/buildstats/*/build_stats out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yocto-image
+          path: out/
+          if-no-files-found: ignore
