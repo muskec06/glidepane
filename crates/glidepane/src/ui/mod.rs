@@ -294,7 +294,10 @@ struct FieldGeom {
 
 fn field_geom(fonts: &SharedFonts, fb: &FieldBind, r: &dyn Read) -> FieldGeom {
     let f = frame_of(&r.read(fb.frame));
-    let ts = text_style(&fb.props, &Some(fb.text.clone()), r);
+    let mut ts = text_style(&fb.props, &Some(fb.text.clone()), r);
+    if is_secret(&fb.props, r) {
+        ts.text = mask(&ts.text);
+    }
     let n = ts.text.chars().count();
     let clamp = |s: Signal<Value>| (r.read(s).num().max(0.0) as usize).min(n);
     let (caret, anchor) = (clamp(fb.caret), clamp(fb.anchor));
@@ -308,6 +311,15 @@ fn field_geom(fonts: &SharedFonts, fb: &FieldBind, r: &dyn Read) -> FieldGeom {
     // keep the caret inside the box
     let off = (cx - (f.width() - 2.0)).max(0.0);
     FieldGeom { text: ts.text, size: ts.size, weight: ts.weight, cx, ax, off, y: f.y0 + (f.height() - th) / 2.0, th }
+}
+
+/// A `field` with `secret: true` draws a dot for each character.
+fn is_secret(props: &Props, r: &dyn Read) -> bool {
+    props.one("secret", r).is_some_and(|v| v.truthy())
+}
+
+fn mask(text: &str) -> String {
+    "•".repeat(text.chars().count())
 }
 
 fn token(props: &Props, name: &str, r: &dyn Read) -> Option<Color> {
@@ -2301,7 +2313,13 @@ impl Ui {
         let text = eval(&fb.text.0, &fb.text.1, &self.store).text();
         let at = |s: Signal<Value>| self.store.get(s).num().max(0.0) as usize;
         let ts = text_style(&fb.props, &None, &self.store);
-        let stops = self.fonts.borrow_mut().carets(&text, ts.size, ts.weight).into_iter().map(|p| p.0).collect();
+        let secret = is_secret(&fb.props, &self.store);
+        // a secret is never copied out of its field
+        if secret && matches!(key, "Ctrl+c" | "Ctrl+x") {
+            return;
+        }
+        let shown = if secret { mask(&text) } else { text.clone() };
+        let stops = self.fonts.borrow_mut().carets(&shown, ts.size, ts.weight).into_iter().map(|p| p.0).collect();
         let mut e = field::Edit::new(text, at(fb.caret), at(fb.anchor)).with_stops(stops);
         let out = e.key(key, &mut self.clipboard);
         self.store.set(fb.caret, Value::Num(e.caret as f64));

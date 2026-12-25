@@ -148,3 +148,34 @@ screen S {
     ui.key("q");
     assert_eq!(text(ui.get("seen")), "qz");
 }
+
+#[test]
+fn a_secret_field_shows_dots_and_is_not_copied() {
+    let f = write(
+        "secret",
+        "use \"@kit\"\nscreen S {\n  size: 400, 120; fill: $bg\n  out pass: string = \"\"\n  \
+         TextField { at: 20, 20; value: pass; label: \"Password\"; secret: true; on change: pass = event.value }\n}\n",
+    );
+    let mut ui = load_path(&f);
+    click(&mut ui, (120.0, 56.0));
+    for k in ["s", "3", "c", "r", "ö", "t"] {
+        ui.key(k);
+    }
+    ui.frame(0.0);
+    assert_eq!(text(ui.get("pass")), "s3cröt");
+    let d = ui.dump();
+    // drawn and dumped as dots; the value itself stays app data (`get`, `values`)
+    assert!(d.contains("\"text\":\"••••••\"") && !d.contains("\"text\":\"s3cröt\""), "{d}");
+    // the caret moves by character over the dots; copy and cut do nothing
+    ui.key("Home");
+    ui.key("Shift+End");
+    ui.key("Ctrl+c");
+    ui.key("Ctrl+x");
+    assert_eq!(ui.clipboard(), "");
+    assert_eq!(text(ui.get("pass")), "s3cröt");
+    ui.key("End");
+    ui.key("Backspace");
+    ui.frame(0.0);
+    assert_eq!(text(ui.get("pass")), "s3crö");
+    assert!(ui.dump().contains("\"text\":\"•••••\""));
+}

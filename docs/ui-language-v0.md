@@ -58,7 +58,7 @@ lower-case letter. A component may not use itself, directly or indirectly.
 | `group` | — | yes | `opacity`, `clip`, `rotate`, `scale`, `origin`, `blur` |
 | `rect` | — | yes | `fill`, `radius`, `border`, `shadow` |
 | `text` | the string | no | `color`, `font: size [weight] [family]`, `align`, `wrap`, `lines` |
-| `field` | its text | no | `color`, `font`, `placeholder`, `caret`, `selection`; `on change`, `on submit` |
+| `field` | its text | no | `color`, `font`, `placeholder`, `secret` (dots for the characters, no copy or cut; the value itself stays app data), `caret`, `selection`; `on change`, `on submit` |
 | `scroll` | — | yes | `axis` (`vertical`, `horizontal`), `thumb`; `on change` (`event.value`, `event.max`) |
 | `path` | — | no | `d` (a path value), `fill`, `stroke` |
 | `image` | a PNG or JPEG file path, or `"@name"` (an app image) | no | `fit` (`contain`, `cover`, `fill`) |

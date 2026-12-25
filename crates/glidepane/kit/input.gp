@@ -197,7 +197,7 @@ component Slider(value: float, label: string, disabled: bool = false) group {
 
 // One line of text. `on change: x = event.value` on every edit (the field
 // shows `value`, so the handler must store it); `on submit` on Enter.
-component TextField(value: string, label: string = "", placeholder: string = "", error: string = "", disabled: bool = false) group {
+component TextField(value: string, label: string = "", placeholder: string = "", error: string = "", disabled: bool = false, secret: bool = false) group {
   event change
   event submit
   size: 300, 74
@@ -206,7 +206,7 @@ component TextField(value: string, label: string = "", placeholder: string = "",
   rect {
     at: 0, 18; size: parent.w, 38; radius: $radius_sm; fill: disabled ? transparent : $panel; border: (focused ? 2 : 1) tone
     field value {
-      at: 12, 0; size: parent.w - 24, parent.h; placeholder: placeholder; color: disabled ? $dim : $text
+      at: 12, 0; size: parent.w - 24, parent.h; placeholder: placeholder; color: disabled ? $dim : $text; secret: secret
       input: !disabled; focusable: !disabled
       on change: emit change(event.value)
       on submit: emit submit(event.value)

@@ -81,6 +81,7 @@ pub const ELEMENTS: &[(&str, &str, &[Prop])] = &[
             ("color", "brush", "$text", "text color"),
             ("font", "size [weight] [family]", "14 400 $family", "font size, weight and family"),
             ("placeholder", "string", "\"\"", "shown in $dim while the text is empty"),
+            ("secret", "bool", "false", "a dot for each character, and no copy or cut (passwords)"),
             ("caret", "color", "$accent", "caret color"),
             ("selection", "color", "$accent at 35 %", "background of selected text"),
         ],

@@ -51,7 +51,7 @@ screen KitInput {
 | `Checkbox` | `checked`, `label`, `disabled` | `change` (the new state) | [checkboxes](../../snapshots/controls_hover_toggled.png) |
 | `Radio` | `selected`, `label`, `disabled` | `select` | [radios](../../snapshots/controls_rest.png) |
 | `Slider` | `value` (0..1), `label`, `disabled` | `change` (the value; drag, arrows 5 %, Home, End) | [sliders](../../snapshots/controls_slider_pressed.png) |
-| `TextField` | `value`, `label` (""), `placeholder` (""), `error` (""), `disabled` | `change` (the text, on every edit; store it), `submit` (Enter) | [text fields](../../snapshots/fields_typed_error.png) |
+| `TextField` | `value`, `label` (""), `placeholder` (""), `error` (""), `disabled`, `secret` (a password: dots, no copy) | `change` (the text, on every edit; store it), `submit` (Enter) | [text fields](../../snapshots/fields_typed_error.png) |
 | `Tooltip` | `text`, `shown` (put it inside the control; `tip` on IconButton) | — | [tooltips](../../snapshots/overlays_tooltip.png) |
 | `Icon` | `name` (a built-in icon, see Buttons and icons) or `d`, `tone` ($text), `size` (24) | — | — |
 

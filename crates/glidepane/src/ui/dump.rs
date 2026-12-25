@@ -217,7 +217,12 @@ impl Ui {
             }
         }
         if let Some((e, sc)) = &l.arg {
-            let _ = write!(out, ",\"text\":{}", json_str(&eval(e, sc, r).text()));
+            let mut t = eval(e, sc, r).text();
+            // as drawn: a secret field's text is dots
+            if l.el == El::Field && super::is_secret(&l.props, r) {
+                t = super::mask(&t);
+            }
+            let _ = write!(out, ",\"text\":{}", json_str(&t));
         }
         // properties: the last written wins (a caller's over the component's)
         let mut names: Vec<&str> = vec![];
