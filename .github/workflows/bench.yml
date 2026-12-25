@@ -8,6 +8,11 @@ on:
     branches: [main]
     paths: ["bench/**", "scripts/gate_phase1.py", ".github/workflows/bench.yml"]
   workflow_dispatch:
+# a newer push to the same branch replaces a run that is still going
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 env:

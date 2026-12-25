@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", "scripts/gate_phase3.py", "scripts/startup.py", "scripts/yocto_crates.py", "scripts/make_deb.sh", "docs/guide/board.md", "yocto/**", ".github/workflows/kms.yml"]
   workflow_dispatch:
+# a newer push to the same branch replaces a run that is still going
+concurrency:
+  group: kms-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

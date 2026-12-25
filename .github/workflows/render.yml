@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths: ["spikes/**", "crates/**", "examples/**", "scripts/gate_phase0.py", "scripts/doc_commands.py", "docs/**", "README.md", "scripts/gate_phase2.py", "scripts/window_click_test.py", "scripts/window_input_test.py", "scripts/window_reload_test.py", "bench/animations/**", ".github/workflows/render.yml"]
   workflow_dispatch:
+# a newer push to the same branch replaces a run that is still going
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
