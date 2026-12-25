@@ -414,7 +414,10 @@ pub struct Ui {
     /// Button state and position of the last `pointer` call.
     down: bool,
     last_pointer: (f64, f64),
-    events: Vec<String>,
+    /// Emitted events of a screen and their values (`emit name(value)`).
+    events: Vec<(String, Value)>,
+    /// The value of the event whose `on` callbacks run now.
+    event_value: Option<Value>,
     /// `events[..dispatched]` went to the callbacks already.
     dispatched: usize,
     callbacks: HashMap<String, Vec<Callback>>,
@@ -601,6 +604,7 @@ impl Ui {
             typing: false,
             last_pointer: (f64::NAN, f64::NAN),
             events: vec![],
+            event_value: None,
             dispatched: 0,
             callbacks: HashMap::new(),
             timers: vec![],
@@ -1945,8 +1949,25 @@ impl Ui {
 
     /// Events emitted since the last call.
     pub fn take_events(&mut self) -> Vec<String> {
+        self.take_emitted().into_iter().map(|e| e.0).collect()
+    }
+
+    /// Events emitted since the last call, with their values (`emit
+    /// name(value)`; [`Value::None`] for a bare `emit name`).
+    pub fn take_emitted(&mut self) -> Vec<(String, Value)> {
         self.dispatched = 0;
         std::mem::take(&mut self.events)
+    }
+
+    /// In an [`on`](Self::on) callback: the value the event was emitted
+    /// with (`emit name(value)`); None outside a callback.
+    pub fn event_value(&self) -> Option<&Value> {
+        self.event_value.as_ref()
+    }
+
+    /// `v` as JSON, as `dump` and the MCP tools show values.
+    pub fn value_json(&self, v: &Value) -> String {
+        dump::value_json(v, &self.store)
     }
 
     /// The topmost visible element with handlers under (x, y).
@@ -2280,7 +2301,7 @@ impl Ui {
         for s in body {
             match s {
                 Stmt::Emit(n, value) => {
-                    let v = value.as_ref().map(|e| eval(e, sc, &self.store)).unwrap_or_default();
+                    let v: Value = value.as_ref().map(|e| eval(e, sc, &self.store)).unwrap_or_default();
                     match sc.env.relay.get(&n.text).cloned() {
                         // a component's event: run the handlers where it is used
                         Some(hs) => {
@@ -2291,7 +2312,7 @@ impl Ui {
                         }
                         // nobody handles this component's event
                         None if !self.screens.iter().any(|s| Rc::ptr_eq(&s.env, &sc.env)) => {}
-                        None => self.events.push(n.text.clone()),
+                        None => self.events.push((n.text.clone(), v)),
                     }
                 }
                 Stmt::Key(e) => {
@@ -2326,10 +2347,12 @@ impl Ui {
         if self.callbacks.is_empty() {
             return;
         }
-        for e in evs {
+        for (e, v) in evs {
             if let Some(mut cbs) = self.callbacks.remove(&e) {
                 for cb in cbs.iter_mut() {
+                    self.event_value = Some(v.clone());
                     cb(self);
+                    self.event_value = None;
                 }
                 let added = self.callbacks.remove(&e).unwrap_or_default();
                 cbs.extend(added);

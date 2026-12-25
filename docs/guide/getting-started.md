@@ -152,6 +152,9 @@ cargo run -p glidepane --example guide_app -- status.png
 
 It prints `pump: Some(Bool(false))`: the press on the toggle changed `pump`.
 `ui.on("start", |ui| ...)` runs Rust code when the screen does `emit start`.
+For `emit chosen(2)`, `ui.event_value()` in the callback gives the 2. The
+same events reach other languages through `glidepane run --stdin`
+([board guide](board.md#6-drive-it-from-your-program)).
 
 ## Where next
 

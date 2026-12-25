@@ -204,6 +204,9 @@ pub struct Options {
     pub no_input: bool,
     /// How the touch panel is turned against the display, clockwise.
     pub touch_rotation: Rotation,
+    /// Read control lines from stdin ([`crate::control`]); the folders an
+    /// `image` line may read. None: stdin is not read.
+    pub control: Option<Vec<std::path::PathBuf>>,
 }
 
 #[cfg(target_os = "linux")]
@@ -493,8 +496,9 @@ mod device {
             screen: (sw, sh),
         };
         let mut input = Input { devs: inputs, map, actions: 0 };
+        let mut control = opts.control.clone().map(Control::new).transpose()?;
         let restore = Restore { card: &card, crtc: out.crtc, con: out.con.handle(), saved };
-        let result = present_loop(&card, &out, &mut frames, ui, opts, at, fmt, &mut input);
+        let result = present_loop(&card, &out, &mut frames, ui, opts, at, fmt, &mut input, control.as_mut());
         // give the display back as it was
         drop(restore);
         let grab = opts.grab.as_ref().map(|p| -> Result<(), String> {
@@ -564,9 +568,55 @@ mod device {
                     Action::Key(k) => ui.key(&k),
                 }
             }
-            for e in ui.take_events() {
-                say(&format!("{{\"event\":\"{e}\"}}"));
+            emit(ui);
+        }
+    }
+
+    /// Prints the events the screen emitted, one line each.
+    fn emit(ui: &mut Ui) {
+        for (e, v) in ui.take_emitted() {
+            say(&crate::control::event_line(ui, &e, &v));
+        }
+    }
+
+    /// Control lines from stdin (`--stdin`).
+    struct Control {
+        rx: std::sync::mpsc::Receiver<Result<String, String>>,
+        wake: i32,
+        allowed: Vec<std::path::PathBuf>,
+        line: u64,
+    }
+
+    impl Control {
+        fn new(allowed: Vec<std::path::PathBuf>) -> Result<Control, String> {
+            let mut fds = [0i32; 2];
+            if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_NONBLOCK | libc::O_CLOEXEC) } != 0 {
+                return Err(format!("pipe: {}", std::io::Error::last_os_error()));
             }
+            let w = fds[1];
+            let rx = crate::control::read_stdin(move || unsafe {
+                libc::write(w, b"x".as_ptr().cast(), 1);
+            });
+            Ok(Control { rx, wake: fds[0], allowed, line: 0 })
+        }
+
+        /// Applies the lines that came; prints an error line for each that
+        /// failed, and the events.
+        fn apply(&mut self, ui: &mut Ui, now_ms: f64) {
+            let mut b = [0u8; 256];
+            while unsafe { libc::read(self.wake, b.as_mut_ptr().cast(), b.len()) } > 0 {}
+            let mut first = true;
+            while let Ok(item) = self.rx.try_recv() {
+                self.line += 1;
+                if first {
+                    ui.at(now_ms);
+                    first = false;
+                }
+                if let Err(e) = item.and_then(|l| crate::control::apply(ui, &l, &self.allowed)) {
+                    say(&crate::control::error_line(self.line, &e));
+                }
+            }
+            emit(ui);
         }
     }
 
@@ -645,6 +695,7 @@ mod device {
         at: (u32, u32),
         fmt: Format,
         input: &mut Input,
+        mut control: Option<&mut Control>,
     ) -> Result<Ran, String> {
         use std::os::fd::AsRawFd;
         let drm_fd = card.0.as_raw_fd();
@@ -683,8 +734,13 @@ mod device {
             }
             if damage.is_empty() {
                 // nothing moved: wait up to a frame (input wakes us sooner)
-                wait(&input.devs.fds(), 16);
+                let mut fds = input.devs.fds();
+                fds.extend(control.as_ref().map(|c| c.wake));
+                wait(&fds, 16);
                 input.apply(ui, start.elapsed().as_secs_f64() * 1e3);
+                if let Some(c) = control.as_deref_mut() {
+                    c.apply(ui, start.elapsed().as_secs_f64() * 1e3);
+                }
                 let now = start.elapsed().as_secs_f64() * 1e3;
                 damage = ui.frame(now);
                 last_flip = None; // an idle gap is not a frame interval
@@ -766,6 +822,9 @@ mod device {
             ran.front = back;
             back = 1 - back;
             input.apply(ui, start.elapsed().as_secs_f64() * 1e3);
+            if let Some(c) = control.as_deref_mut() {
+                c.apply(ui, start.elapsed().as_secs_f64() * 1e3);
+            }
             damage = ui.frame(start.elapsed().as_secs_f64() * 1e3);
         }
     }

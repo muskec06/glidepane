@@ -98,6 +98,7 @@ fn kms(ui: &mut Ui, args: &[String]) -> Result<(), String> {
         input: vec![],
         no_input: false,
         touch_rotation: Rotation::R0,
+        control: None,
     };
     println!("{}", glidepane::kms::run(ui, &opts)?);
     Ok(())

@@ -41,7 +41,7 @@ fn parse(s: String) -> Json {
 
 /// JSON into a UI value; a `#rrggbb[aa]` string becomes a colour when the
 /// value it replaces is one.
-fn to_value(j: &Json, was: Option<&Value>) -> Value {
+pub(crate) fn to_value(j: &Json, was: Option<&Value>) -> Value {
     match j {
         Json::Null => Value::None,
         Json::Bool(b) => Value::Bool(*b),

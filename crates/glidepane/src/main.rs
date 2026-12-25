@@ -8,7 +8,7 @@
 //!   glidepane mcp [--allow-dir DIR]...                          MCP server on stdio
 //!   glidepane run FILE [--screen S] [--theme T] [--device DEV] [--mode WxH]
 //!                 [--rotate 0|90|180|270] [--scale auto|fit|K] [--frames N] [--seconds S] [--grab OUT]
-//!                 [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]
+//!                 [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270] [--stdin]
 //!                                                               on a display, DRM/KMS (Linux)
 //!
 //! Results are JSON on stdout, logs on stderr. Exit code 1: load errors,
@@ -25,7 +25,7 @@ const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme
        glidepane mcp [--allow-dir DIR]...   (default: the current folder)
        glidepane run FILE [--screen S] [--theme T] [--device /dev/dri/cardN] [--mode WxH]
                      [--rotate 0|90|180|270] [--scale auto|fit|K] [--frames N] [--seconds S] [--grab OUT.png]
-                     [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270]";
+                     [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270] [--stdin]";
 
 /// Why a command stopped: wrong use (exit 2, usage shown) or a failure
 /// while doing it (exit 1).
@@ -143,7 +143,7 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
                 "--input",
                 "--touch-rotate",
             ],
-            &["--no-input"],
+            &["--no-input", "--stdin"],
         )?;
         return run_display(args);
     }
@@ -236,7 +236,7 @@ fn run_display(args: &[String]) -> Result<ExitCode, Fail> {
     };
     let rotation = Rotation::from_degrees(num("--rotate")?.unwrap_or(0.0) as u32)
         .ok_or_else(|| usage("--rotate: 0, 90, 180 or 270"))?;
-    let opts = Options {
+    let mut opts = Options {
         device: val(args, "--device").map(PathBuf::from),
         mode,
         rotation,
@@ -248,11 +248,15 @@ fn run_display(args: &[String]) -> Result<ExitCode, Fail> {
         no_input: args.iter().any(|a| a == "--no-input"),
         touch_rotation: Rotation::from_degrees(num("--touch-rotate")?.unwrap_or(0.0) as u32)
             .ok_or_else(|| usage("--touch-rotate: 0, 90, 180 or 270"))?,
+        control: None,
     };
     let path = Path::new(file);
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let dir = dir.canonicalize().map_err(|e| format!("{file}: {e}"))?;
     let fonts = glidepane::demo::shared_fonts()?;
+    if args.iter().any(|a| a == "--stdin") {
+        opts.control = Some(vec![dir.clone()]);
+    }
     let mut ui = match glidepane::ui::Ui::load_in(path, val(args, "--screen"), fonts, Some(&[dir])) {
         Ok(ui) => ui,
         Err(e) => {

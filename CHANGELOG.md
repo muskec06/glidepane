@@ -17,6 +17,8 @@ First release.
 - One `glidepane` binary: `check`, `lint`, `dump`, `render`, `run` (DRM/KMS with
   evdev touch and keyboard input, no compositor) and an MCP server
   (`glidepane mcp`).
+- `glidepane run --stdin`: any program sets values, shows screens and reads
+  the screen's events (with their values) as JSON lines.
 - Five example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom.
 - Linux archives for x86_64, aarch64 and armv7 (glibc 2.31 or newer).
 - A Yocto layer, `meta-glidepane`.

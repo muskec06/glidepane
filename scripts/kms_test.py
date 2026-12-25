@@ -137,6 +137,20 @@ def main():
         check(name, got[:2] == want[:2] and diff < 0.01 * want[0] * want[1],
               f"{got[:2]} vs {want[:2]}, {diff} differing pixels")
 
+    # --stdin: control lines change the screen; a bad line gives an error line
+    ref = os.path.join(tmp, "status.png")
+    out = os.path.join(tmp, "status-kms.png")
+    subprocess.run([bin_, "render", "examples/guide/status.gp", "--png", ref], cwd=ROOT, check=True, capture_output=True)
+    lines = '{"set": {"temp": 42, "alarms": []}}\n{"oops"\n{"theme": "light"}\n'
+    r = subprocess.run([bin_, "run", "examples/guide/status.gp", "--stdin", "--seconds", "1.5", "--grab", out,
+                        "--device", device, "--no-input"], cwd=ROOT, input=lines, capture_output=True, text=True,
+                       timeout=120)
+    outs = [json.loads(x) for x in r.stdout.splitlines() if x.startswith("{")]
+    errs = [o for o in outs if "error" in o]
+    changed = r.returncode == 0 and png_rgba(out)[2] != png_rgba(ref)[2]
+    check("--stdin lines change the screen; a bad line is reported", changed and len(errs) == 1 and errs[0]["line"] == 2,
+          f"exit {r.returncode}, errors {errs}, {r.stderr.strip()[-300:]}")
+
     r = run(screen, "--mode", "7x7", "--seconds", "0.1")
     check("a missing mode is refused", r.returncode != 0 and "modes:" in r.stderr, r.stderr.strip()[-200:])
 

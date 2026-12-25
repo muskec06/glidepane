@@ -35,6 +35,7 @@ RULES = [
     (r"sudo glidepane run (/usr/share/glidepane/examples|examples/guide)/hello\.gp( --rotate 90 --scale fit)?$", "ci", (".github/workflows/kms.yml", "glidepane run /usr/share/glidepane/examples/hello.gp")),
     (r"sudo cp /usr/share/glidepane/examples/hello\.gp /usr/share/glidepane/app\.gp$", "ci", (".github/workflows/kms.yml", None)),
     (r"sudo systemctl (daemon-reload|enable --now glidepane-app)$", "ci", (".github/workflows/kms.yml", None)),
+    (r"python3 sensors\.py \| sudo glidepane run examples/guide/status\.gp --stdin$", "ci", ("scripts/kms_test.py", '"examples/guide/status.gp", "--stdin"')),
     (r"sudo target/release/examples/apps pump --kms$", "ci", (".github/workflows/kms.yml", "target/release/examples/apps pump --kms")),
     (r"cargo build --release -p glidepane( --example apps)?$", "cargo", None),
     (r"cargo run (--release )?-p glidepane --example (apps|guide_app) -- \S+( --png \S+ --at \d+| --display \d+x\d+)?$", "cargo", None),

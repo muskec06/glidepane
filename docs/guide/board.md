@@ -112,9 +112,45 @@ The layer's README says how to ship your own screen and which recipe to use
 on older releases. CI parses the layer on scarthgap, whinlatter and master
 and fetches its sources; a full image build: not measured.
 
-## 6. The app around it
+## 6. Drive it from your program
 
-A screen alone shows values and emits events. To drive it from your own code
-(sensor values in, button presses out), write the app in Rust with the same
-library: [getting started, the app](getting-started.md#4-the-app). The
+With `--stdin`, a program in any language feeds the screen values while it
+runs: one JSON object per line on stdin. The screen's events come back on
+stdout, one per line, with the value of `emit name(value)`:
+
+```bash
+python3 sensors.py | sudo glidepane run examples/guide/status.gp --stdin
+```
+
+```text
+in:  {"set": {"temp": 21.5, "alarms": ["Door open"]}}
+in:  {"show": "Settings", "transition": "slide", "ms": 300}
+in:  {"theme": "light", "ms": 200}
+in:  {"key": "Enter"}
+in:  {"image": "@camera", "path": "frame.jpg"}
+out: {"event":"start"}
+out: {"event":"chosen","value":2}
+out: {"error":"the screen declares no `tmp`","line":7}
+```
+
+`set` takes the values the screen declares with `in` or `out`; `image`
+reads a PNG or JPEG file inside the screen's folder. A line that cannot be
+applied gives an `error` line with its number and changes nothing more; the
+screen keeps running when stdin ends. To read the events as well as write
+values, start `glidepane run` from your program with both pipes (for
+example `subprocess.Popen` in Python). A Python program that does both:
+
+```text
+import json, subprocess
+p = subprocess.Popen(["glidepane", "run", "status.gp", "--stdin"],
+                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+p.stdin.write(json.dumps({"set": {"temp": 30.0}}) + "\n"); p.stdin.flush()
+for line in p.stdout:
+    print(json.loads(line))
+```
+
+## 7. The app around it
+
+To run the app's logic in the same process instead, write it in Rust with
+the same library: [getting started, the app](getting-started.md#4-the-app). The
 [example apps](examples.md) run on a display with `--kms`.

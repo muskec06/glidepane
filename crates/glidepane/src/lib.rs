@@ -5,6 +5,7 @@ pub use glidepane_core as core;
 pub use glidepane_layout as layout;
 pub use glidepane_render as render;
 
+pub mod control;
 pub mod demo;
 pub mod input;
 pub mod kms;
