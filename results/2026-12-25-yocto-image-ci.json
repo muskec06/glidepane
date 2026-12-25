@@ -1,0 +1,25 @@
+{
+ "step": "phase-4/04f",
+ "date": "2026-12-25",
+ "source": "yocto-image workflow run 51776685732 (commit daf6435, GitHub-hosted x86_64 runner, QEMU with KVM)",
+ "image": "core-image-minimal + glidepane-demo + ssh-server-dropbear",
+ "workflow": "yocto-image",
+ "release": "scarthgap",
+ "machine": "qemux86-64",
+ "runner": "Linux ubuntu24",
+ "build_seconds": 14994,
+ "build_from_scratch": true,
+ "kvm": true,
+ "rootfs_ext4_bytes": 116931584,
+ "tests": {
+  "test_glidepane_app_runs": "PASSED",
+  "test_ping": "PASSED",
+  "test_ssh": "PASSED"
+ },
+ "earlier_run": {
+  "source": "run 51753946054 (commit e460a3d): test_glidepane_app_runs failed, the image had no loader at the binary's path; fixed in daf6435",
+  "build_seconds": 9620,
+  "build_from_scratch": true,
+  "rootfs_ext4_bytes": 116973568
+ }
+}

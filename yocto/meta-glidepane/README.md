@@ -63,7 +63,11 @@ The `yocto` workflow parses the layer on scarthgap and whinlatter (where
 fetches every source (the git tree, all crates, Inter) and checks their
 sums. The `yocto-image` workflow (by hand and weekly) builds
 core-image-minimal with `glidepane-demo` for qemux86-64 on scarthgap, boots
-it in QEMU and runs the test above. Real boards: not measured.
+it in QEMU and runs the test above. Measured on 2026-12-25: the test passed,
+the root filesystem is a 117 MB ext4 image, and two builds from scratch on
+GitHub's x86_64 runners took 2 h 40 min and 4 h 10 min
+([results](../../results/2026-12-25-yocto-image-ci.json)). arm64 images and
+real boards: not measured.
 
 ## Updating
 

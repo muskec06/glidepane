@@ -116,8 +116,9 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   With `--stdin`, a program in any language sets values and reads events
   as JSON lines.
 - A Yocto layer, [`meta-glidepane`](yocto/meta-glidepane/README.md): the
-  runtime, fonts and a boot unit in one `IMAGE_INSTALL` line (parse and
-  fetch checked in CI; image build not measured).
+  runtime, fonts and a boot unit in one `IMAGE_INSTALL` line (an
+  x86_64 scarthgap image is built and booted in QEMU in CI; arm64 images and
+  real boards: not measured).
 
 Editors: syntax highlighting for `.gp` in VS Code (and other editors that
 read TextMate grammars): [editors/vscode](editors/vscode/README.md).

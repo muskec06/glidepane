@@ -110,7 +110,8 @@ IMAGE_INSTALL:append = " glidepane-demo"
 
 The layer's README says how to ship your own screen and which recipe to use
 on older releases. CI parses the layer on scarthgap, whinlatter and master
-and fetches its sources; a full image build: not measured.
+and fetches its sources, and builds an x86_64 image and boots it in QEMU;
+arm64 images: not measured.
 
 ## 6. Drive it from your program
 
