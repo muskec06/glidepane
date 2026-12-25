@@ -169,7 +169,7 @@
    "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
   },
   "function": {
-   "match": "\\b(round|floor|ceil|abs|min|max|clamp|sin|cos|len|find|loop|darker|lighter|mix|alpha|linear|radial|arc|line|polar|polyline|plot|plot_area|svg|icon)\\s*(?=\\()",
+   "match": "\\b(round|floor|ceil|abs|min|max|sum|avg|clamp|sin|cos|len|find|loop|darker|lighter|mix|alpha|linear|radial|arc|line|polar|polyline|plot|plot_area|svg|icon)\\s*(?=\\()",
    "name": "support.function.gp"
   },
   "token": {

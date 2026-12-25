@@ -23,6 +23,7 @@ First release.
   strings; HoldButton held with Enter or Space.
 - Translations: `strings` tables, one per language, switched at run time
   (`Ui::set_strings`, MCP tool `strings`, `{"strings": ...}` on stdin, `--strings`).
+- `min`, `max`, `sum` and `avg` of a list.
 - `glidepane fmt`: one layout for `.gp` files (whitespace only; `--check` for CI).
 - Syntax highlighting for `.gp` files (a TextMate grammar for VS Code).
 - Six example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom, home energy monitor.

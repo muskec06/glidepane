@@ -116,7 +116,7 @@ fn error_kinds() {
     one("screen S { size: 1, 1\n rectangle {} }", Kind::Unknown, "unknown element `rectangle`");
     one("screen S { size: 1, 1\n Tile {} }", Kind::Unknown, "unknown component `Tile`");
     one("screen S { size: 1, 1\n rect { fill: nope } }", Kind::Unknown, "unknown name `nope`");
-    one("screen S { size: 1, 1\n rect { fill: $nope } }", Kind::Unknown, "unknown theme token");
+    one("screen S { size: 1, 1\n rect { fill: $nope } }", Kind::Unknown, "unknown token `$nope`");
     one("screen S { size: 1, 1\n path { d: arcc(1, 2, 3, 0deg, 9deg) } }", Kind::Unknown, "unknown function");
     one("screen S { size: 1, 1\n path { d: arc(1, 2) } }", Kind::Rule, "takes 5 arguments");
     one("screen S { size: 1, 1\n in a: float\n in a: float }", Kind::Duplicate, "declared twice");

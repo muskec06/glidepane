@@ -490,8 +490,20 @@ fn call(f: &str, a: &[Value]) -> Value {
         "floor" => Value::Num(n(0).floor()),
         "ceil" => Value::Num(n(0).ceil()),
         "abs" => Value::Num(n(0).abs()),
-        "min" => Value::Num(a.iter().map(Value::num).fold(f64::INFINITY, f64::min)),
-        "max" => Value::Num(a.iter().map(Value::num).fold(f64::NEG_INFINITY, f64::max)),
+        "min" | "max" | "sum" | "avg" => {
+            // one list argument: its items; otherwise the arguments
+            let v: Vec<f64> = match a {
+                [Value::List(l)] => l.iter().map(Value::num).collect(),
+                _ => a.iter().map(Value::num).collect(),
+            };
+            Value::Num(match (f, v.is_empty()) {
+                (_, true) => 0.0,
+                ("min", _) => v.iter().copied().fold(f64::INFINITY, f64::min),
+                ("max", _) => v.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                ("sum", _) => v.iter().sum(),
+                _ => v.iter().sum::<f64>() / v.len() as f64,
+            })
+        }
         // max/min, not f64::clamp: that panics on NaN bounds
         "clamp" => Value::Num(n(0).max(n(1).min(n(2))).min(n(2).max(n(1)))),
         "sin" => Value::Num(n(0).to_radians().sin()),

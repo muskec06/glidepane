@@ -108,7 +108,8 @@ Text without `color` or a family uses the theme tokens `text` and
 
 **Expressions:** `+ - * / %`, comparison, `&& || !`, `c ? a : b`,
 property access `a.b`, calls of built-in functions only. Built-ins:
-`round floor ceil abs min max clamp sin cos len`, colors `darker lighter mix
+`round floor ceil abs min max clamp sin cos len`, lists `min(list) max(list)
+sum(list) avg(list) find(list, value)`, colors `darker lighter mix
 alpha`, paths `arc(cx, cy, r, from, to) line(p, q) polar(cx, cy, r, angle)
 polyline(points) plot(values, w, h [, min, max]) plot_area(values, w, h [, min, max])
 svg(string)` (`plot`: `min` at the bottom, `max` at the top; 0 and 1 when

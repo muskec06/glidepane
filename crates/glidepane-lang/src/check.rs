@@ -451,8 +451,9 @@ impl Ctx<'_> {
                 if !self.tokens.contains(t) {
                     let hint =
                         suggest(t, self.tokens.iter().map(String::as_str)).map(|s| format!("did you mean `${s}`?"));
-                    let hint = hint.or_else(|| Some("define it in the theme".into()));
-                    found.push((Kind::Unknown, x.span, format!("unknown theme token `${t}`"), hint));
+                    let hint =
+                        hint.or_else(|| Some("define it in the theme, or in every strings table for a text".into()));
+                    found.push((Kind::Unknown, x.span, format!("unknown token `${t}`"), hint));
                 }
             }
             ExprKind::Call(n, args) => match schema::function(&n.text) {
