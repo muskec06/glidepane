@@ -581,6 +581,9 @@ mod device {
         }
     }
 
+    /// Longest time spent on control lines before the next frame.
+    const CONTROL_MS: f64 = 4.0;
+
     /// Control lines from stdin (`--stdin`).
     struct Control {
         rx: std::sync::mpsc::Receiver<Result<String, String>>,
@@ -603,12 +606,17 @@ mod device {
         }
 
         /// Applies the lines that came; prints an error line for each that
-        /// failed, and the events.
+        /// failed, and the events. Stops after [`CONTROL_MS`]: a program that
+        /// writes without a pause must not keep the screen from being drawn
+        /// (the rest waits for the next pass).
         fn apply(&mut self, ui: &mut Ui, now_ms: f64) {
             let mut b = [0u8; 256];
             while unsafe { libc::read(self.wake, b.as_mut_ptr().cast(), b.len()) } > 0 {}
             let mut first = true;
-            while let Ok(item) = self.rx.try_recv() {
+            let t0 = std::time::Instant::now();
+            while t0.elapsed().as_secs_f64() * 1e3 < CONTROL_MS
+                && let Ok(item) = self.rx.try_recv()
+            {
                 self.line += 1;
                 if first {
                     ui.at(now_ms);

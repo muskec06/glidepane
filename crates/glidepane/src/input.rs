@@ -77,6 +77,9 @@ pub struct Decoder {
     /// Last position of each multi-touch slot (the kernel sends a value only
     /// when it changes), or the single-touch position in slot 0.
     slots: Vec<(i32, i32)>,
+    /// Enter or Space held down: its code and name. Its release always comes
+    /// out under that name, also when the device goes away.
+    held: Option<(u16, String)>,
     /// After SYN_DROPPED: skip events up to the next SYN_REPORT.
     dropped: bool,
     touching: bool,
@@ -97,6 +100,7 @@ impl Decoder {
             primary: None,
             shown: 0,
             slots: vec![(0, 0)],
+            held: None,
             dropped: false,
             touching: false,
             was_touching: false,
@@ -174,8 +178,14 @@ impl Decoder {
             (EV_KEY, KEY_LEFTCTRL | KEY_RIGHTCTRL) => self.ctrl = value != 0,
             (EV_KEY, KEY_CAPSLOCK) if value == 1 => self.caps = !self.caps,
             // 1: press, 2: auto-repeat, 0: let go
+            (EV_KEY, c) if value == 0 && self.held.as_ref().is_some_and(|h| h.0 == c) => {
+                return self.held.take().map(|h| Action::KeyUp(h.1)).into_iter().collect();
+            }
             (EV_KEY, c) => {
                 if let Some(k) = key_name(c, self.shift, self.ctrl, self.caps) {
+                    if value == 1 && matches!(k.as_str(), "Enter" | "Space") {
+                        self.held = Some((c, k.clone()));
+                    }
                     return vec![match value {
                         1 => Action::Key(k),
                         0 => Action::KeyUp(k),
@@ -207,11 +217,13 @@ impl Decoder {
     }
 
     /// The report after SYN_DROPPED: what happened in between is unknown, so
-    /// the touch ends without a click (Leave) and modifiers are released.
+    /// the touch ends without a click (Leave), a held Enter or Space is let
+    /// go and modifiers are released.
     /// A finger still down is ignored until it lifts.
     fn resync(&mut self) -> Vec<Action> {
         self.dropped = false;
-        let out = if self.touching || self.was_touching { vec![Action::Leave] } else { vec![] };
+        let mut out = if self.touching || self.was_touching { vec![Action::Leave] } else { vec![] };
+        out.extend(self.held.take().map(|h| Action::KeyUp(h.1)));
         self.touching = false;
         self.was_touching = false;
         self.primary = None;
@@ -648,6 +660,21 @@ mod tests {
         let a = run(&mut d, &[(EV_ABS, ABS_MT_TRACKING_ID, 2), (EV_ABS, ABS_MT_POSITION_X, 100), R]);
         assert_eq!(a, vec![Action::Pointer { x: 0.1, y: 0.0, down: true }]);
         assert_eq!(run(&mut d, &[(EV_KEY, 30, 1)]), vec![Action::Key("a".into())]);
+    }
+
+    #[test]
+    fn a_held_enter_is_always_let_go() {
+        // Shift comes down while Enter is held: the release keeps its name
+        let mut d = Decoder::new(true, AX, AX);
+        let a = run(&mut d, &[(EV_KEY, 28, 1), (EV_KEY, 42, 1), (EV_KEY, 28, 0)]);
+        assert_eq!(a, vec![Action::Key("Enter".into()), Action::KeyUp("Enter".into())]);
+        // unplugged, or the release lost in an overflow
+        let mut d = Decoder::new(true, AX, AX);
+        run(&mut d, &[(EV_KEY, 57, 1)]);
+        assert_eq!(d.gone(), vec![Action::KeyUp("Space".into())]);
+        assert_eq!(d.gone(), vec![]);
+        run(&mut d, &[(EV_KEY, 28, 1)]);
+        assert_eq!(run(&mut d, &[(EV_SYN, SYN_DROPPED, 0), R]), vec![Action::KeyUp("Enter".into())]);
     }
 
     #[test]

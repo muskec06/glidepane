@@ -171,6 +171,8 @@ fn a_secret_field_shows_dots_and_is_not_copied() {
     ui.key("Shift+End");
     ui.key("Ctrl+c");
     ui.key("Ctrl+x");
+    ui.key("Shift+Ctrl+c");
+    ui.key("Shift+Ctrl+x");
     assert_eq!(ui.clipboard(), "");
     assert_eq!(text(ui.get("pass")), "s3cröt");
     ui.key("End");

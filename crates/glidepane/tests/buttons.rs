@@ -107,6 +107,28 @@ fn hold_by_keyboard() {
 }
 
 #[test]
+fn a_keyboard_hold_ends_with_its_key_and_its_focus() {
+    let mut ui = load();
+    ui.frame(100.0);
+    ui.pointer(300.0, 112.0, true);
+    ui.pointer(300.0, 112.0, false);
+    ui.frame(200.0);
+    // Shift came down during the hold: the release still ends it
+    ui.key_down("Enter");
+    ui.frame(500.0);
+    ui.key_up("Shift+Enter");
+    ui.frame(4000.0);
+    assert_eq!(num(&ui, "stops"), 0.0);
+    // the focus moves on during the hold: it does not confirm
+    ui.key_down("Enter");
+    ui.frame(4500.0);
+    ui.key("Tab");
+    ui.frame(8000.0);
+    assert_eq!(num(&ui, "stops"), 0.0);
+    ui.key_up("Enter");
+}
+
+#[test]
 fn segmented_selects_and_icons_draw() {
     let mut ui = load();
     assert_eq!(num(&ui, "mode"), 1.0);

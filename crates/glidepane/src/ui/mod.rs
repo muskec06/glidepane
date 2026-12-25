@@ -313,6 +313,12 @@ fn field_geom(fonts: &SharedFonts, fb: &FieldBind, r: &dyn Read) -> FieldGeom {
     FieldGeom { text: ts.text, size: ts.size, weight: ts.weight, cx, ax, off, y: f.y0 + (f.height() - th) / 2.0, th }
 }
 
+/// Enter or Space, whatever modifiers came down while it was held: letting
+/// go of it must always end the press.
+fn is_press_key(key: &str) -> bool {
+    matches!(key.rsplit('+').next(), Some("Enter" | "Space"))
+}
+
 /// A `field` with `secret: true` draws a dot for each character.
 fn is_secret(props: &Props, r: &dyn Read) -> bool {
     props.one("secret", r).is_some_and(|v| v.truthy())
@@ -2234,7 +2240,7 @@ impl Ui {
     /// The key held down repeats: [`Ui::key`], except while it presses an
     /// element ([`Ui::key_down`]).
     pub fn key_repeat(&mut self, key: &str) {
-        if !(self.key_press && matches!(key, "Enter" | "Space")) {
+        if !(self.key_press && is_press_key(key)) {
             self.key(key);
         }
     }
@@ -2242,7 +2248,7 @@ impl Ui {
     /// A key let go: ends a press of [`Ui::key_down`]. A hold that was not
     /// long enough does nothing.
     pub fn key_up(&mut self, key: &str) {
-        if !(self.key_press && matches!(key, "Enter" | "Space")) {
+        if !(self.key_press && is_press_key(key)) {
             return;
         }
         self.key_press = false;
@@ -2293,7 +2299,12 @@ impl Ui {
         }
         let ms = self.targets[p].hold.as_ref().map_or(600.0, |(e, sc)| eval(e, sc, &self.store).num());
         if self.now - self.press_at >= ms
-            && (self.key_press || self.hit(self.last_pointer.0, self.last_pointer.1) == Some(p))
+            && if self.key_press {
+                // the focus moved on, or the element was disabled: no hold
+                self.focus == Some(p) && self.can_focus(p)
+            } else {
+                self.hit(self.last_pointer.0, self.last_pointer.1) == Some(p)
+            }
         {
             self.held = true;
             self.run(p, "hold", self.last_pointer);
@@ -2315,7 +2326,7 @@ impl Ui {
         let ts = text_style(&fb.props, &None, &self.store);
         let secret = is_secret(&fb.props, &self.store);
         // a secret is never copied out of its field
-        if secret && matches!(key, "Ctrl+c" | "Ctrl+x") {
+        if secret && matches!(key.strip_prefix("Shift+").unwrap_or(key), "Ctrl+c" | "Ctrl+x") {
             return;
         }
         let shown = if secret { mask(&text) } else { text.clone() };

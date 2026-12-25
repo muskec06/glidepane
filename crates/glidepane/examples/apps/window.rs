@@ -125,6 +125,11 @@ impl ApplicationHandler for App {
                 self.input();
             }
             WindowEvent::ModifiersChanged(m) => self.mods = m.state(),
+            // the release of a held key goes to another window
+            WindowEvent::Focused(false) => {
+                self.ui.at(self.now());
+                self.ui.key_up("Enter");
+            }
             WindowEvent::KeyboardInput { event, .. } => {
                 let name = match &event.logical_key {
                     Key::Named(NamedKey::Space) => "Space".to_string(),

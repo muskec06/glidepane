@@ -151,6 +151,19 @@ def main():
     check("--stdin lines change the screen; a bad line is reported", changed and len(errs) == 1 and errs[0]["line"] == 2,
           f"exit {r.returncode}, errors {errs}, {r.stderr.strip()[-300:]}")
 
+    # a program that writes without a pause does not keep frames from being shown
+    feed = subprocess.Popen(["yes", '{"set": {"temp": 1}}\n{"set": {"temp": 2}}'], stdout=subprocess.PIPE)
+    try:
+        r = subprocess.run([bin_, "run", "examples/guide/status.gp", "--stdin", "--seconds", "1.5", "--device", device,
+                            "--no-input"], cwd=ROOT, stdin=feed.stdout, capture_output=True, text=True, timeout=30)
+        frames = json.loads(r.stdout.strip().splitlines()[-1])["frames"] if r.returncode == 0 else 0
+        check("a flood of --stdin lines leaves the screen alive", frames >= 10,
+              f"exit {r.returncode}, {frames} frames in 1.5 s, {r.stderr.strip()[-300:]}")
+    except subprocess.TimeoutExpired:
+        check("a flood of --stdin lines leaves the screen alive", False, "did not stop after --seconds 1.5")
+    finally:
+        feed.kill()
+
     r = run(screen, "--mode", "7x7", "--seconds", "0.1")
     check("a missing mode is refused", r.returncode != 0 and "modes:" in r.stderr, r.stderr.strip()[-200:])
 
