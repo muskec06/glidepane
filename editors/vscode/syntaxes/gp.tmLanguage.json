@@ -1,0 +1,223 @@
+{
+ "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+ "name": "Glidepane",
+ "scopeName": "source.gp",
+ "fileTypes": [
+  "gp"
+ ],
+ "patterns": [
+  {
+   "include": "#comment"
+  },
+  {
+   "include": "#string"
+  },
+  {
+   "include": "#declaration"
+  },
+  {
+   "include": "#handler"
+  },
+  {
+   "include": "#property"
+  },
+  {
+   "include": "#keyword"
+  },
+  {
+   "include": "#element"
+  },
+  {
+   "include": "#component"
+  },
+  {
+   "include": "#function"
+  },
+  {
+   "include": "#token"
+  },
+  {
+   "include": "#color"
+  },
+  {
+   "include": "#number"
+  },
+  {
+   "include": "#constant"
+  },
+  {
+   "include": "#operator"
+  }
+ ],
+ "repository": {
+  "comment": {
+   "patterns": [
+    {
+     "name": "comment.line.double-slash.gp",
+     "match": "//.*$"
+    }
+   ]
+  },
+  "string": {
+   "name": "string.quoted.double.gp",
+   "begin": "\"",
+   "end": "\"",
+   "patterns": [
+    {
+     "name": "constant.character.escape.gp",
+     "match": "\\\\.|\\{\\{|\\}\\}"
+    },
+    {
+     "name": "meta.interpolation.gp",
+     "begin": "\\{",
+     "end": "\\}",
+     "beginCaptures": {
+      "0": {
+       "name": "punctuation.section.interpolation.begin.gp"
+      }
+     },
+     "endCaptures": {
+      "0": {
+       "name": "punctuation.section.interpolation.end.gp"
+      }
+     },
+     "patterns": [
+      {
+       "name": "constant.other.format.gp",
+       "match": ":(?:0\\d+)?(?:\\.\\d+)?(?=\\})"
+      },
+      {
+       "include": "$self"
+      }
+     ]
+    }
+   ]
+  },
+  "declaration": {
+   "patterns": [
+    {
+     "match": "\\b(screen|component|theme)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+     "captures": {
+      "1": {
+       "name": "keyword.declaration.gp"
+      },
+      "2": {
+       "name": "entity.name.type.gp"
+      }
+     }
+    },
+    {
+     "match": "\\b(in|out|prop)\\s+([a-z_][A-Za-z0-9_]*)\\s*(:)\\s*([a-z]+)",
+     "captures": {
+      "1": {
+       "name": "storage.modifier.gp"
+      },
+      "2": {
+       "name": "variable.other.declaration.gp"
+      },
+      "4": {
+       "name": "storage.type.gp"
+      }
+     }
+    },
+    {
+     "match": "\\b(event)\\s+([a-z_][A-Za-z0-9_, ]*)",
+     "captures": {
+      "1": {
+       "name": "keyword.declaration.gp"
+      },
+      "2": {
+       "name": "entity.name.function.event.gp"
+      }
+     }
+    },
+    {
+     "match": "\\b(use)\\b",
+     "name": "keyword.control.import.gp"
+    }
+   ]
+  },
+  "handler": {
+   "match": "\\b(on)\\s+([a-z_][A-Za-z0-9_]*)",
+   "captures": {
+    "1": {
+     "name": "keyword.control.gp"
+    },
+    "2": {
+     "name": "entity.name.function.event.gp"
+    }
+   }
+  },
+  "keyword": {
+   "patterns": [
+    {
+     "name": "keyword.control.gp",
+     "match": "\\b(if|repeat|emit|animate|enter|leave|key)\\b"
+    },
+    {
+     "name": "storage.type.gp",
+     "match": "(?:(?<=:\\s)|(?<=:))(float|int|bool|string|color|brush|angle|duration|path|list)\\b"
+    }
+   ]
+  },
+  "element": {
+   "name": "entity.name.tag.gp",
+   "match": "\\b(group|rect|text|scroll|field|path|image|row|column|grid)\\b(?=\\s*[{\"(a-z]|\\s*$)"
+  },
+  "component": {
+   "name": "entity.name.type.component.gp",
+   "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+  },
+  "function": {
+   "match": "\\b(round|floor|ceil|abs|min|max|clamp|sin|cos|len|find|loop|darker|lighter|mix|alpha|linear|radial|arc|line|polar|polyline|plot|plot_area|svg|icon)\\s*(?=\\()",
+   "name": "support.function.gp"
+  },
+  "token": {
+   "name": "variable.other.constant.theme.gp",
+   "match": "\\$[A-Za-z_][A-Za-z0-9_]*"
+  },
+  "color": {
+   "name": "constant.other.color.gp",
+   "match": "#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\\b"
+  },
+  "number": {
+   "name": "constant.numeric.gp",
+   "match": "\\b\\d+(?:\\.\\d+)?(?:deg|ms|s|%%)?"
+  },
+  "constant": {
+   "patterns": [
+    {
+     "name": "constant.language.gp",
+     "match": "\\b(true|false)\\b"
+    },
+    {
+     "name": "support.constant.gp",
+     "match": "(?<![\\w-])(transparent|ease-in-out|horizontal|ease-out|vertical|overlay|ease-in|contain|bottom|bouncy|center|square|smooth|linear|snappy|start|delay|slide|round|cover|scale|butt|fill|fade|top|end)(?![\\w-])"
+    },
+    {
+     "name": "variable.language.gp",
+     "match": "\\b(parent|root|w|h|pressed|hovered|focused|event)\\b"
+    },
+    {
+     "name": "support.constant.event.gp",
+     "match": "\\b(click|press|release|hold|hover|leave|drag|key|focus|blur|outside)\\b"
+    }
+   ]
+  },
+  "property": {
+   "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(:)(?!:|\\d|\\.\\d)",
+   "captures": {
+    "1": {
+     "name": "variable.other.property.gp"
+    },
+    "2": {
+     "name": "punctuation.separator.key-value.gp"
+    }
+   }
+  },
+  "operator": {
+   "name": "keyword.operator.gp",
+   "match": "==|!=|<=|>=|&&|\\|\\||[-+*/%<>!?=]"
+  }
+ }
+}

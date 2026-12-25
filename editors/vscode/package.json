@@ -1,0 +1,24 @@
+{
+  "name": "glidepane",
+  "displayName": "Glidepane (.gp)",
+  "description": "Syntax highlighting for Glidepane screen files (.gp)",
+  "version": "0.1.0",
+  "publisher": "muskec06",
+  "license": "AGPL-3.0-only",
+  "repository": { "type": "git", "url": "https://github.com/muskec06/glidepane" },
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "glidepane",
+        "aliases": ["Glidepane", "gp"],
+        "extensions": [".gp"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      { "language": "glidepane", "scopeName": "source.gp", "path": "./syntaxes/gp.tmLanguage.json" }
+    ]
+  }
+}

@@ -78,3 +78,15 @@ jobs:
         run: |
           rm -rf ~/.cargo/registry/src/*/glidepane*
           cargo package --locked --workspace --exclude render-spike
+  # the editor grammar, tokenized by the engine VS Code uses, on every .gp file
+  grammar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tokenize every .gp file
+        run: |
+          d=$(mktemp -d)
+          (cd "$d" && npm init -y >/dev/null && npm install -q --no-audit --no-fund vscode-textmate@9 vscode-oniguruma@2)
+          cp editors/vscode/test/tokenize.js "$d/"
+          node "$d/tokenize.js" "$PWD/editors/vscode/syntaxes/gp.tmLanguage.json" $(git ls-files '*.gp' | sed "s|^|$PWD/|")

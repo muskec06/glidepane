@@ -118,6 +118,9 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   runtime, fonts and a boot unit in one `IMAGE_INSTALL` line (parse and
   fetch checked in CI; image build not measured).
 
+Editors: syntax highlighting for `.gp` in VS Code (and other editors that
+read TextMate grammars): [editors/vscode](editors/vscode/README.md).
+
 Guides: [getting started](docs/guide/getting-started.md) ·
 [kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·
 [tools](docs/guide/tools.md) · [on a board](docs/guide/board.md) ·
