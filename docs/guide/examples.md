@@ -9,7 +9,7 @@ tests. The screens are in `examples/apps/`, the app side in
 themes and has a test that drives its main flow.
 
 ```bash
-cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger, thermostat, intercom)
+cargo run -p glidepane --example apps -- pump                    # a window (pump, kiosk, charger, thermostat, intercom, energy)
 cargo run -p glidepane --example apps -- pump --png pump.png --at 5000
 cargo build --release -p glidepane --example apps
 sudo target/release/examples/apps pump --kms                     # a display, no compositor
@@ -147,3 +147,31 @@ Pictures: [ringing](../../snapshots/app_intercom_ringing.png) ·
 [home](../../snapshots/app_intercom_dark.png) ·
 [light theme](../../snapshots/app_intercom_light.png) ·
 [log](../../snapshots/app_intercom_log.png)
+
+## Home energy monitor
+
+`examples/apps/energy/energy.gp`, 800 x 480 ·
+[app side](../../crates/glidepane/examples/apps/energy.rs) ·
+[test](../../crates/glidepane/tests/app_energy.rs)
+
+```bash
+cargo run -p glidepane --example apps -- energy
+```
+
+![The energy monitor](../../snapshots/app_energy_dark.png)
+
+- Solar, home, battery and grid now, each in a tile that lights up while
+  power flows; the battery charge on a `Ring`.
+- Six hours of solar and home power on a `TrendChart`, and today's
+  totals with how much of the home was self-supplied.
+- Battery mode with `Segmented`: Self use covers the home down to 10 %,
+  Backup keeps 80 % for outages and refills it from the grid.
+- A simulated day: the sun from 06:00 to 20:00 with passing clouds, a base
+  load with breakfast, lunch and dinner peaks; an hour in six seconds,
+  starting at 11:00. The test checks that the powers balance at every step.
+  The figures are an example, not a measured house.
+
+Pictures: [midday](../../snapshots/app_energy_dark.png) ·
+[light theme](../../snapshots/app_energy_light.png) ·
+[contrast](../../snapshots/app_energy_contrast.png) ·
+[evening](../../snapshots/app_energy_evening.png)

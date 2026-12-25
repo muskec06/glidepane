@@ -8,7 +8,7 @@
 //!   apps NAME --png OUT [--at MS] [--theme T]      a picture after MS of app time
 //!   apps NAME --kms [--theme T] [--seconds S]      on a display, no compositor (Linux)
 //!
-//! Names: pump, kiosk, charger, thermostat, intercom.
+//! Names: pump, kiosk, charger, thermostat, intercom, energy.
 
 use glidepane::demo::shared_fonts;
 use glidepane::render::{CpuRenderer, Fonts, Pixmap, Renderer};
@@ -16,6 +16,7 @@ use glidepane::ui::Ui;
 use std::path::{Path, PathBuf};
 
 mod charger;
+mod energy;
 mod intercom;
 mod kiosk;
 mod pump;
@@ -34,6 +35,7 @@ fn app(name: &str) -> Option<(PathBuf, Setup)> {
         "charger" => Some((root.join("charger/charger.gp"), charger::setup as Setup)),
         "thermostat" => Some((root.join("thermostat/thermostat.gp"), thermostat::setup as Setup)),
         "intercom" => Some((root.join("intercom/intercom.gp"), intercom::setup as Setup)),
+        "energy" => Some((root.join("energy/energy.gp"), energy::setup as Setup)),
         _ => None,
     }
 }
@@ -46,7 +48,7 @@ fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let name = args.first().map(String::as_str).unwrap_or("");
     let (file, setup) = app(name).ok_or(
-        "usage: apps pump|kiosk|charger|thermostat|intercom [--png OUT [--at MS]] [--kms] [--theme T] [--display WxH]",
+        "usage: apps pump|kiosk|charger|thermostat|intercom|energy [--png OUT [--at MS]] [--kms] [--theme T] [--display WxH]",
     )?;
     let mut ui = Ui::load(&file, None, shared_fonts()?)
         .map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;

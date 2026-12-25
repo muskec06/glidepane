@@ -106,8 +106,8 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   server (`glidepane mcp`) with the same tools.
 - App images: `image "@name"` shows pixels the app sets (camera frames,
   photos); PNG and JPEG files.
-- Five example apps with their app logic in Rust: pump HMI, coffee kiosk, EV
-  charger, thermostat, intercom with home controls
+- Six example apps with their app logic in Rust: pump HMI, coffee kiosk, EV
+  charger, thermostat, intercom with home controls, home energy monitor
   ([guide](docs/guide/examples.md)).
 - `glidepane run FILE`: the screen on a display through DRM/KMS, no
   compositor, with touch screens and keyboards read from evdev (Linux;

@@ -25,6 +25,6 @@ First release.
   (`Ui::set_strings`, MCP tool `strings`, `{"strings": ...}` on stdin, `--strings`).
 - `glidepane fmt`: one layout for `.gp` files (whitespace only; `--check` for CI).
 - Syntax highlighting for `.gp` files (a TextMate grammar for VS Code).
-- Five example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom.
+- Six example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom, home energy monitor.
 - Linux archives for x86_64, aarch64 and armv7 (glibc 2.31 or newer).
 - A Yocto layer, `meta-glidepane`.
