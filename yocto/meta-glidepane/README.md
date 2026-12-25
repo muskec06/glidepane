@@ -54,7 +54,7 @@ TEST_SUITES = "ping ssh glidepane"
 ```
 
 The image needs an SSH server (`EXTRA_IMAGE_FEATURES += "ssh-server-dropbear"`)
-and a display; under QEMU, the kernel's virtual display (`vkms`) does.
+and a display; the one `runqemu` gives a qemux86-64 image does.
 
 ## What is checked
 
@@ -63,7 +63,7 @@ The `yocto` workflow parses the layer on scarthgap and whinlatter (where
 fetches every source (the git tree, all crates, Inter) and checks their
 sums. The `yocto-image` workflow (by hand and weekly) builds
 core-image-minimal with `glidepane-demo` for qemux86-64 on scarthgap, boots
-it in QEMU with vkms and runs the test above. Real boards: not measured.
+it in QEMU and runs the test above. Real boards: not measured.
 
 ## Updating
 

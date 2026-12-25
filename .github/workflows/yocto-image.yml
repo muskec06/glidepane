@@ -3,8 +3,8 @@ name: yocto-image
 # A whole Yocto image with meta-glidepane, built and booted: core-image-minimal
 # plus glidepane-demo for qemux86-64 on scarthgap, with the runtime as a
 # prebuilt archive (glidepane-bin; this job builds it). QEMU boots the image
-# with the kernel's virtual display (vkms, from the CI-only layer
-# yocto/ci-vkms) and testimage checks that the boot unit runs the screen
+# with its own display (bochs-drm) and testimage checks that the boot unit
+# runs the screen
 # (meta-glidepane/lib/oeqa/runtime/cases/glidepane.py). Hours long: run by
 # hand and once a week, not on every push. Build time, image size and the
 # test result go to the `yocto-image` artifact.
@@ -47,6 +47,14 @@ jobs:
           tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/glidepane-0.1.0-linux-x86_64.tar.gz" glidepane-0.1.0-linux-x86_64
       - name: Clone scarthgap
         run: git clone -q --depth 1 -b scarthgap https://git.yoctoproject.org/poky "$RUNNER_TEMP/oe"
+      # what bitbake built before; a run without it takes hours
+      - name: Build state of an earlier run
+        id: sstate
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/build/sstate-cache
+          key: sstate-scarthgap-${{ github.run_id }}
+          restore-keys: sstate-scarthgap-
       - name: Configure
         env:
           LANG: en_US.UTF-8
@@ -54,13 +62,12 @@ jobs:
           repo="$PWD"
           cd "$RUNNER_TEMP"
           . oe/oe-init-build-env build >/dev/null
-          bitbake-layers add-layer "$repo/yocto/meta-glidepane" "$repo/yocto/ci-vkms"
+          bitbake-layers add-layer "$repo/yocto/meta-glidepane"
           cat >> conf/local.conf <<X
           MACHINE = "qemux86-64"
           INIT_MANAGER = "systemd"
           GLIDEPANE_ARCHIVE = "file://$RUNNER_TEMP/glidepane-0.1.0-linux-x86_64.tar.gz"
-          IMAGE_INSTALL:append = " glidepane-demo kernel-module-vkms"
-          KERNEL_MODULE_AUTOLOAD += "vkms"
+          IMAGE_INSTALL:append = " glidepane-demo"
           EXTRA_IMAGE_FEATURES += "ssh-server-dropbear"
           INHERIT += "rm_work buildstats-summary"
           IMAGE_CLASSES += "testimage"
@@ -78,7 +85,14 @@ jobs:
           . oe/oe-init-build-env build >/dev/null
           bitbake core-image-minimal
           echo "BUILD_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          du -sh sstate-cache tmp/deploy
           df -h /
+      # before the test, so that a failing test does not cost the build again
+      - name: Keep the build state
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/build/sstate-cache
+          key: sstate-scarthgap-${{ github.run_id }}
       - name: Boot it and test the boot unit
         env:
           LANG: en_US.UTF-8
@@ -100,7 +114,7 @@ jobs:
           cases = {k.split(".")[-1]: v.get("status") for r in res.values() for k, v in r.get("result", {}).items()}
           out = {"workflow": "yocto-image", "release": "scarthgap", "machine": "qemux86-64",
                  "runner": os.environ.get("RUNNER_OS", "") + " " + os.environ.get("ImageOS", ""),
-                 "build_seconds": build_s, "kvm": bool(os.environ.get("KVM")),
+                 "build_seconds": build_s, "build_from_scratch": not "${{ steps.sstate.outputs.cache-matched-key }}", "kvm": bool(os.environ.get("KVM")),
                  "rootfs_ext4_bytes": os.path.getsize(img) if img and os.path.exists(img) else None,
                  "tests": cases}
           os.makedirs("out", exist_ok=True)

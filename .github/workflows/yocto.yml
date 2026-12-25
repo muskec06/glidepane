@@ -4,8 +4,7 @@ name: yocto
 # and whinlatter (Rust 1.90), where `glidepane` is skipped and `glidepane-bin`
 # is used, and on openembedded-core master (Rust 1.100, builds from source),
 # where every source of the recipes (git, crates, Inter) is fetched and
-# checksummed. A full image build
-# needs hours and more disk than a hosted runner has; it is not run here.
+# checksummed. The yocto-image workflow builds and boots a whole image.
 
 on:
   push:
