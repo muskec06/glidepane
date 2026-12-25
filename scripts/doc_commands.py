@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # (pattern, kind, where): kind "cli" and "cargo" and "window" are run here;
 # "ci" names a file that has to contain `where[1]` (default: the command).
 RULES = [
-    (r"(target/release/)?glidepane (check|lint|dump|render) ", "cli", None),
+    (r"(target/release/)?glidepane (check|lint|dump|render|fmt --check) ", "cli", None),
     (r"(target/release/)?glidepane mcp --allow-dir \S+$", "mcp", None),
     (r"\./glidepane-0\.1\.0-linux-x86_64/glidepane render ", "ci", ("scripts/install_test.sh", "/glidepane render ./glidepane-*-linux-\"$arch\"/examples/hello.gp")),
     (r"(curl -LO https://github\.com/muskec06/glidepane/releases/download/|tar -xzf glidepane-)", "ci", ("scripts/install_test.sh", "tar -xzf")),

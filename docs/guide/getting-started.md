@@ -58,7 +58,19 @@ start:
 
 ![hello.gp](../../snapshots/guide_hello.png)
 
-To open it in a window (Linux X11 or Wayland), with hot reload:
+`glidepane fmt FILE...` lays files out in one
+style (indentation, blank lines, trailing spaces; nothing else changes);
+with `--check` it only lists the files it would change and exits with 1, for
+CI:
+
+```bash
+glidepane fmt --check examples/guide/hello.gp
+```
+
+Editors: `.gp` highlighting for VS Code is in
+[editors/vscode](../../editors/vscode/README.md).
+
+To open hello.gp in a window (Linux X11 or Wayland), with hot reload:
 
 ```bash
 cargo run --release -p glidepane --example dashboard -- --gp examples/guide/hello.gp

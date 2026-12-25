@@ -13,6 +13,7 @@
 pub mod ast;
 pub mod check;
 pub mod error;
+pub mod fmt;
 pub mod icons;
 pub mod lexer;
 pub mod loader;
@@ -20,6 +21,7 @@ pub mod parser;
 pub mod schema;
 
 pub use error::{Error, Kind, Source, Span, errors_json};
+pub use fmt::format_source;
 pub use loader::{Limits, Loader, Node, NodeKind, Program};
 pub use parser::{parse_file, parse_items};
 pub use schema::schema_json;

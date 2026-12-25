@@ -21,6 +21,7 @@ First release.
   the screen's events (with their values) as JSON lines.
 - `Ring`: a ring or dial gauge of any size; `{n:02}` zero-padded numbers in
   strings; HoldButton held with Enter or Space.
+- `glidepane fmt`: one layout for `.gp` files (whitespace only; `--check` for CI).
 - Syntax highlighting for `.gp` files (a TextMate grammar for VS Code).
 - Five example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom.
 - Linux archives for x86_64, aarch64 and armv7 (glibc 2.31 or newer).

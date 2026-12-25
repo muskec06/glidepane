@@ -22,6 +22,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme T] [--at MS] [--display WxH]
        glidepane render FILE --png OUT [--screen S] [--theme T] [--at MS] [--display WxH] [--scale K]
+       glidepane fmt FILE... [--check]   (rewrites the files; --check only lists the ones it would change)
        glidepane mcp [--allow-dir DIR]...   (default: the current folder)
        glidepane run FILE [--screen S] [--theme T] [--device /dev/dri/cardN] [--mode WxH]
                      [--rotate 0|90|180|270] [--scale auto|fit|K] [--frames N] [--seconds S] [--grab OUT.png]
@@ -67,6 +68,36 @@ fn main() -> ExitCode {
 
 /// Checks `args` after the command: at most `files` leading positional
 /// arguments, then only `flags` (with a value) and `switches` (without).
+/// `glidepane fmt`: whitespace only (glidepane_lang::format_source). Prints
+/// `{"files":N,"changed":[..],"errors":[..]}`; exit 1 when --check finds a
+/// file to change or a file does not parse.
+fn fmt(args: &[String]) -> Result<ExitCode, Fail> {
+    let check = args.iter().any(|a| a == "--check");
+    if let Some(a) = args.iter().find(|a| a.starts_with("--") && *a != "--check") {
+        return Err(usage(format!("unknown option `{a}`")));
+    }
+    let files: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
+    if files.is_empty() {
+        return Err(usage("FILE is missing"));
+    }
+    let (mut changed, mut errors) = (vec![], vec![]);
+    for f in &files {
+        let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
+        match glidepane_lang::format_source(f, &text) {
+            Ok(out) if out != text => {
+                if !check {
+                    std::fs::write(f, out).map_err(|e| format!("{f}: {e}"))?;
+                }
+                changed.push(f.to_string());
+            }
+            Ok(_) => {}
+            Err(e) => errors.push(serde_json::from_str::<Value>(&e.to_json()).unwrap_or_default()),
+        }
+    }
+    println!("{}", json!({"files": files.len(), "changed": changed, "errors": errors}));
+    Ok(if !errors.is_empty() || (check && !changed.is_empty()) { ExitCode::from(1) } else { ExitCode::SUCCESS })
+}
+
 fn check_args(args: &[String], files: usize, flags: &[&str], switches: &[&str]) -> Result<(), Fail> {
     let mut i = 0;
     while i < args.len() && i < files && !args[i].starts_with("--") {
@@ -125,6 +156,9 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
     if matches!(cmd, "-V" | "--version") {
         println!("glidepane {}", env!("CARGO_PKG_VERSION"));
         return Ok(ExitCode::SUCCESS);
+    }
+    if cmd == "fmt" {
+        return fmt(rest);
     }
     if cmd == "run" {
         check_args(
