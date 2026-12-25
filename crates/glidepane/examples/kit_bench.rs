@@ -24,7 +24,10 @@ fn stats(v: &mut [f64]) -> String {
 }
 
 fn load(file: &str) -> Result<Ui, String> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui").join(file);
+    // on a board the source tree is not there: the screens of the working folder
+    let local = Path::new("examples/ui");
+    let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ui");
+    let path = if local.is_dir() { local.to_path_buf() } else { built }.join(file);
     Ui::load(&path, None, shared_fonts()?).map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))
 }
 

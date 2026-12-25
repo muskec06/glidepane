@@ -4,7 +4,7 @@ name: kms
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", "scripts/gate_phase3.py", "scripts/startup.py", "scripts/yocto_crates.py", "scripts/make_deb.sh", "docs/guide/board.md", "yocto/**", ".github/workflows/kms.yml"]
+    paths: ["crates/**", "examples/**", "Cargo.lock", "scripts/kms_test.py", "scripts/touch_test.py", "scripts/device_bench.py", "scripts/device_bundle.sh", "scripts/gate_phase3.py", "scripts/startup.py", "scripts/yocto_crates.py", "scripts/make_deb.sh", "docs/guide/board.md", "yocto/**", ".github/workflows/kms.yml"]
   workflow_dispatch:
 # a newer push to the same branch replaces a run that is still going
 concurrency:
@@ -78,6 +78,31 @@ jobs:
           sudo apt-get remove -y -q glidepane
       - name: Touch and keys through uinput
         run: sudo python3 scripts/touch_test.py --out out/touch.json
+      - name: Board bundle, with a desktop to stop and start again
+        run: |
+          # an archive like the release workflow's, and a stand-in display manager
+          mkdir -p out/arc/glidepane-ci/fonts && cp target/release/glidepane target/release/examples/kit_bench out/arc/glidepane-ci/
+          cp /usr/share/fonts/opentype/inter/Inter-{Regular,Medium,SemiBold,Bold}.otf out/arc/glidepane-ci/fonts/
+          tar -C out/arc -czf out/arc/a.tar.gz glidepane-ci
+          scripts/device_bundle.sh out/arc/a.tar.gz out/arc/bench.tar.gz
+          mkdir /tmp/board && tar xzf out/arc/bench.tar.gz -C /tmp/board && rm -r out/arc
+          sudo cp "$(command -v sleep)" /usr/local/bin/weston
+          printf '[Service]\nExecStart=/usr/local/bin/weston infinity\n' | sudo tee /etc/systemd/system/display-manager.service
+          sudo systemctl daemon-reload && sudo systemctl start display-manager
+          first=$(systemctl show -p MainPID --value display-manager)
+          dev=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import kms_test; print(kms_test.pick_card()[0])")
+          sudo systemd-run --wait --pipe -q python3 /tmp/board/glidepane-bench/scripts/device_bench.py --stop-desktop --device "$dev" --runs 3 --frames 60 --out /tmp/board/device.json
+          systemctl is-active display-manager
+          test "$first" != "$(systemctl show -p MainPID --value display-manager)"
+          sudo systemctl stop display-manager
+          python3 - <<'EOF'
+          import json
+          d = json.load(open("/tmp/board/device.json"))
+          assert d["machine"]["compositor_running"] and d["machine"]["displays"], d["machine"]
+          assert d["headless"]["frame_time"]["kit"]["render_cpu"]["p99_ms"] > 0, d["headless"]
+          assert d["kms"]["kitbench"]["frames"] >= 60, d["kms"]
+          print("bundle ok", d["machine"]["displays"])
+          EOF
       - name: Board bench script on vkms
         run: |
           dev=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import kms_test; print(kms_test.pick_card()[0])")
