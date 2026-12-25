@@ -11,8 +11,14 @@ S = "${@d.getVar("UNPACKDIR") or d.getVar("WORKDIR")}/inter-${PV}"
 
 inherit allarch
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+# empty rather than noexec: BitBake releases disagree on its value
+do_configure() {
+    :
+}
+
+do_compile() {
+    :
+}
 
 # where Glidepane looks for Inter by default
 do_install() {

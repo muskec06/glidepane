@@ -14,8 +14,14 @@ inherit allarch systemd
 
 SYSTEMD_SERVICE:${PN} = "glidepane-app.service"
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+# empty rather than noexec: BitBake releases disagree on its value
+do_configure() {
+    :
+}
+
+do_compile() {
+    :
+}
 
 do_install() {
     install -d ${D}${datadir}/glidepane ${D}${systemd_system_unitdir}
