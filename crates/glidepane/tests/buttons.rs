@@ -73,6 +73,40 @@ fn hold_confirms_only_after_its_time() {
 }
 
 #[test]
+fn hold_by_keyboard() {
+    let mut ui = load();
+    let (x, y) = (300.0, 112.0);
+    // focus the Stop button by pressing it briefly (it does not fire)
+    ui.frame(100.0);
+    ui.pointer(x, y, true);
+    ui.pointer(x, y, false);
+    ui.frame(200.0);
+    assert_eq!(num(&ui, "stops"), 0.0);
+    // Enter held 800 ms: nothing; repeats while held change nothing
+    ui.key_down("Enter");
+    ui.frame(500.0);
+    ui.key_repeat("Enter");
+    ui.frame(1000.0);
+    ui.key_up("Enter");
+    ui.frame(3000.0);
+    assert_eq!(num(&ui, "stops"), 0.0);
+    // held 1600 ms: confirmed once
+    ui.key_down("Space");
+    ui.frame(3500.0);
+    ui.key_repeat("Space");
+    ui.frame(4700.0);
+    assert_eq!(num(&ui, "stops"), 1.0);
+    ui.frame(6000.0);
+    ui.key_up("Space");
+    ui.frame(6100.0);
+    assert_eq!(num(&ui, "stops"), 1.0);
+    // a plain key press (no key up) on a hold button does not confirm
+    ui.key("Enter");
+    ui.frame(9000.0);
+    assert_eq!(num(&ui, "stops"), 1.0);
+}
+
+#[test]
 fn segmented_selects_and_icons_draw() {
     let mut ui = load();
     assert_eq!(num(&ui, "mode"), 1.0);

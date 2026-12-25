@@ -10,7 +10,7 @@ First release.
   keyboard focus, text input, scrolling, overlays and themes.
 - Motion in the language: tweens, springs, enter and leave effects, staggers,
   loops, screen transitions and animated theme switches.
-- A kit of 36 components and 89 built-in icons (Lucide, ISC) with three themes
+- A kit of 37 components and 89 built-in icons (Lucide, ISC) with three themes
   (dark, light, contrast), built into the binary as `use "@kit"`.
 - Hot reload in a window, a scene dump and six lints (text fit, WCAG contrast,
   target size, off-screen, image, unused).
@@ -19,6 +19,8 @@ First release.
   (`glidepane mcp`).
 - `glidepane run --stdin`: any program sets values, shows screens and reads
   the screen's events (with their values) as JSON lines.
+- `Ring`: a ring or dial gauge of any size; `{n:02}` zero-padded numbers in
+  strings; HoldButton held with Enter or Space.
 - Five example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom.
 - Linux archives for x86_64, aarch64 and armv7 (glibc 2.31 or newer).
 - A Yocto layer, `meta-glidepane`.

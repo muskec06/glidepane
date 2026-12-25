@@ -565,7 +565,9 @@ mod device {
                     // the keyboard is grabbed, so the console never sees
                     // Ctrl+C: it stops Glidepane here
                     Action::Key(k) if k == "Ctrl+c" => STOP.store(true, Ordering::SeqCst),
-                    Action::Key(k) => ui.key(&k),
+                    Action::Key(k) => ui.key_down(&k),
+                    Action::KeyRepeat(k) => ui.key_repeat(&k),
+                    Action::KeyUp(k) => ui.key_up(&k),
                 }
             }
             emit(ui);

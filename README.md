@@ -94,7 +94,7 @@ target/release/glidepane render examples/guide/hello.gp --png hello.png
   ([reference](docs/ui-language-v0.md)).
 - Motion in the language: tweens, springs, enter and leave effects,
   staggers, loops, screen transitions, animated theme switches.
-- A kit of 36 components (a trend chart, a table, an on-screen keyboard and
+- A kit of 37 components (a trend chart, a table, an on-screen keyboard and
   keypad, time and date pickers, alarms, hold-to-confirm buttons among them)
   and 89 built-in icons (Lucide, ISC) with
   three themes (dark, light, contrast), built

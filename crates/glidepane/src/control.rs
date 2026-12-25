@@ -7,6 +7,7 @@
 //! {"show": "Settings", "transition": "slide", "ms": 300}
 //! {"theme": "light", "ms": 200}
 //! {"key": "Enter"}                            as a keyboard would send it
+//! {"key": "Enter", "state": "down"}           held: "down", later "up"
 //! {"image": "@camera", "path": "frame.jpg"}   a file in the screen's folder
 //! ```
 //!
@@ -65,7 +66,13 @@ pub fn apply(ui: &mut Ui, line: &str, allowed: &[PathBuf]) -> Result<(), String>
             return Err(format!("no theme `{name}`; the files have: {}", ui.themes().join(", ")));
         }
     } else if let Some(v) = o.get("key") {
-        ui.key(v.as_str().ok_or("`key` takes a key name, e.g. \"Enter\"")?);
+        let k = v.as_str().ok_or("`key` takes a key name, e.g. \"Enter\"")?;
+        match o.get("state").and_then(Json::as_str) {
+            None => ui.key(k),
+            Some("down") => ui.key_down(k),
+            Some("up") => ui.key_up(k),
+            Some(other) => return Err(format!("`state` is down or up, not `{other}`")),
+        }
     } else if let Some(v) = o.get("image") {
         let name = v.as_str().ok_or("`image` takes a name, e.g. \"@camera\"")?.trim_start_matches('@');
         let raw = o.get("path").and_then(Json::as_str).ok_or("`image` needs a `path`")?;

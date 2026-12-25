@@ -93,3 +93,24 @@ fn image_lines_read_files_in_the_folder() {
     apply(&mut ui, r#"{"image": "@cam", "path": "f.png"}"#, std::slice::from_ref(&d)).unwrap();
     assert!(ui.lint().iter().all(|l| l.rule != "image"), "the app image is set");
 }
+
+#[test]
+fn zero_padded_numbers() {
+    use glidepane::ui::fmt_padded;
+    assert_eq!(fmt_padded(7.0, None, Some(2)), "07");
+    assert_eq!(fmt_padded(7.6, None, Some(2)), "08");
+    assert_eq!(fmt_padded(123.0, None, Some(2)), "123");
+    assert_eq!(fmt_padded(-3.0, None, Some(3)), "-003");
+    assert_eq!(fmt_padded(-0.4, None, Some(2)), "00");
+    assert_eq!(fmt_padded(4.256, Some(2), Some(3)), "004.26");
+    assert_eq!(fmt_padded(2.5, Some(1), None), "2.5");
+    let d = tmp("pad");
+    std::fs::write(
+        d.join("t.gp"),
+        "screen T {\n  size: 100, 40\n  in h: int = 7\n  in m: int = 5\n  text \"{h:02}:{m:02} {m * 1.5:03.1} {h > 1 ? 1 : 2}\" { at: 0, 0 }\n}\n",
+    )
+    .unwrap();
+    let mut ui = Ui::load(&d.join("t.gp"), None, demo::shared_fonts().unwrap()).unwrap_or_else(|e| panic!("{e:?}"));
+    ui.frame(0.0);
+    assert!(ui.dump().contains("07:05 007.5 1"), "{}", ui.dump());
+}

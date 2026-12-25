@@ -15,6 +15,7 @@ screen KitDisplay {
   Badge { at: 112, 190; text: "!"; tone: $danger }
   Sparkline { at: 20, 236; values: temps; label: "Temperature"; value: "22.8 °C" }
   Gauge { at: 380, 16; value: 0.62; caption: "Load" }
+  Ring { at: 570, 24; value: 0.7; size: 130; thickness: 12; start: 135; sweep: 270; label: "21.5"; caption: "°C" }
   Card { at: 380, 186; size: 320, 100; title: "Maintenance due"; body: "Spindle bearings reach their service interval in 3 days." }
   group {
     at: 380, 296; size: 320, 110

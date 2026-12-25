@@ -125,7 +125,7 @@ impl ApplicationHandler for App {
                 self.input();
             }
             WindowEvent::ModifiersChanged(m) => self.mods = m.state(),
-            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+            WindowEvent::KeyboardInput { event, .. } => {
                 let name = match &event.logical_key {
                     Key::Named(NamedKey::Space) => "Space".to_string(),
                     Key::Named(n) => format!("{n:?}"),
@@ -136,7 +136,12 @@ impl ApplicationHandler for App {
                 let shift = self.mods.shift_key() && matches!(event.logical_key, Key::Named(_));
                 let ctrl = if self.mods.control_key() { "Ctrl+" } else { "" };
                 self.ui.at(self.now());
-                self.ui.key(&format!("{ctrl}{}{name}", if shift { "Shift+" } else { "" }));
+                let key = format!("{ctrl}{}{name}", if shift { "Shift+" } else { "" });
+                match (event.state, event.repeat) {
+                    (ElementState::Released, _) => self.ui.key_up(&key),
+                    (_, true) => self.ui.key_repeat(&key),
+                    _ => self.ui.key_down(&key),
+                }
                 self.input();
             }
             _ => {}

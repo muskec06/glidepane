@@ -133,8 +133,8 @@ impl Session {
             {"name": "pointer", "description": "Move the pointer, pressed or not. Returns the events the screen sent and its values.",
              "inputSchema": obj(json!({"x": n("x"), "y": n("y"), "down": {"type": "boolean", "description": "button held"}}), &["x", "y"])},
             {"name": "click", "description": "Press and release at a point. Returns events and values.", "inputSchema": xy()},
-            {"name": "key", "description": "Send a key to the focused element: Tab, Shift+Tab, Enter, Space, Escape, ArrowLeft/Right/Up/Down, Home, End, Backspace, Delete, a character, Ctrl+A/C/X/V. Returns events and values.",
-             "inputSchema": obj(json!({"key": s("key name")}), &["key"])},
+            {"name": "key", "description": "Send a key to the focused element: Tab, Shift+Tab, Enter, Space, Escape, ArrowLeft/Right/Up/Down, Home, End, Backspace, Delete, a character, Ctrl+A/C/X/V. `state`: \"down\" holds Enter or Space on a hold button until \"up\" (move time with `frame` between them). Returns events and values.",
+             "inputSchema": obj(json!({"key": s("key name"), "state": s("down or up (optional)")}), &["key"])},
             {"name": "frame", "description": "Move the clock to `at` ms (or by `advance` ms) and update the screen: motions run on this clock.",
              "inputSchema": obj(json!({"at": n("absolute time in ms"), "advance": n("ms to add")}), &[])},
             {"name": "screenshot", "description": "The screen as a PNG image at the current time.", "inputSchema": obj(json!({}), &[])},
@@ -317,7 +317,12 @@ impl Session {
             }
             "key" => {
                 let k = text(args, "key")?;
-                self.ui()?.key(k);
+                match args["state"].as_str() {
+                    None => self.ui()?.key(k),
+                    Some("down") => self.ui()?.key_down(k),
+                    Some("up") => self.ui()?.key_up(k),
+                    Some(other) => return Err(format!("`state` is down or up, not `{other}`")),
+                }
                 self.after_input()
             }
             "frame" => {

@@ -345,9 +345,9 @@ component TimePicker(value: int, label: string = "", minute_step: int = 1, disab
     border: (focused ? 2 : 1) (focused ? $accent : $line)
     StepButton { at: 20, 4; w: 64; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled; on tap: emit change(((hh + 1) % 24) * 60 + mm) }
     StepButton { at: parent.w - 84, 4; w: 64; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled; on tap: emit change(up) }
-    text (hh < 10 ? "0{hh}" : "{hh}") { at: 20, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
+    text "{hh:02}" { at: 20, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
     text ":" { at: 84, 38; size: parent.w - 168, 46; align: center center; font: $text_xl 600; color: $dim }
-    text (mm < 10 ? "0{mm}" : "{mm}") { at: parent.w - 84, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
+    text "{mm:02}" { at: parent.w - 84, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
     StepButton { at: 20, 86; w: 64; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled; on tap: emit change(((hh + 23) % 24) * 60 + mm) }
     StepButton { at: parent.w - 84, 86; w: 64; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled; on tap: emit change(down) }
   }
@@ -383,7 +383,7 @@ component DatePicker(value: int, label: string = "", min_year: int = 2000, max_y
       on tap: emit change((m == 12 ? (y + 1 > max_year ? min_year : y + 1) : y) * 10000 + mu * 100 + min(d, mu == 2 && m == 12 ? feb_u : dim_u)) }
     StepButton { at: 180, 4; w: 88; h: 32; d: svg("M6 15 L12 9 L18 15"); disabled: disabled || y >= max_year
       on tap: emit change((y + 1) * 10000 + m * 100 + (m == 2 ? min(d, feb_u) : d)) }
-    text (d < 10 ? "0{d}" : "{d}") { at: 12, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
+    text "{d:02}" { at: 12, 38; size: 64, 46; align: center center; font: $text_xl 600; color: disabled ? $dim : $text }
     text months[m - 1] { at: 88, 38; size: 80, 46; align: center center; font: $text_lg 600; color: disabled ? $dim : $text }
     text "{y}" { at: 180, 38; size: 88, 46; align: center center; font: $text_lg 600; color: disabled ? $dim : $text }
     StepButton { at: 12, 86; w: 64; h: 32; d: svg("M6 9 L12 15 L18 9"); disabled: disabled; on tap: emit change(day_down) }

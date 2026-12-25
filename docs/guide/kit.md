@@ -100,7 +100,7 @@ screen Buttons {
 | Component | Properties (default) | Events | Picture |
 | --- | --- | --- | --- |
 | `Button` | also `icon` (""; a built-in icon before the label), `large` (false; 176 x 64 for gloves and kiosks); `kind` "danger"; `label` may be empty for an icon-only button | `click` | [buttons](../../snapshots/buttons_dark.png) |
-| `HoldButton` | `label`, `icon` (""), `time` (1500ms), `hint` ("Hold"; shown while pressed), `disabled`, `large` | `confirm` (held for `time`; a shorter press, or leaving the button, does nothing) | [buttons](../../snapshots/buttons_light.png) |
+| `HoldButton` | `label`, `icon` (""), `time` (1500ms), `hint` ("Hold"; shown while pressed), `disabled`, `large` | `confirm` (held for `time`, by touch or with Enter or Space held while it has the focus; a shorter press, or leaving the button, does nothing) | [buttons](../../snapshots/buttons_light.png) |
 | `Segmented` | `items` (list of labels), `selected` (0), `icons` ([]), `disabled`, `large` | `select` (the index) | [buttons](../../snapshots/buttons_contrast.png) |
 | `TileButton` | `label`, `icon` (""), `value` (""), `on` (false; drawn active), `disabled` | `click` | [buttons](../../snapshots/buttons_dark.png) |
 | `Icon` | `name` (a built-in icon) or `d` (a path), `tone` ($text), `size` (24) | — | — |
@@ -273,6 +273,7 @@ screen KitDisplay {
   Badge { at: 112, 190; text: "!"; tone: $danger }
   Sparkline { at: 20, 236; values: temps; label: "Temperature"; value: "22.8 °C" }
   Gauge { at: 380, 16; value: 0.62; caption: "Load" }
+  Ring { at: 570, 24; value: 0.7; size: 130; thickness: 12; start: 135; sweep: 270; label: "21.5"; caption: "°C" }
   Card { at: 380, 186; size: 320, 100; title: "Maintenance due"; body: "Spindle bearings reach their service interval in 3 days." }
   group {
     at: 380, 296; size: 320, 110
@@ -287,6 +288,7 @@ screen KitDisplay {
 | --- | --- | --- | --- |
 | `ProgressBar` | `value` (0..1, eases in 300 ms), `label`, `busy` (false: a sweeping band) | — | [progress](../../snapshots/display_progress_t150.png) |
 | `Gauge` | `value` (0..1, 800 ms), `caption`, `unit` ("%"), `warn` (0.7), `danger` (0.85) | — | [gauges](../../snapshots/display_hover_danger.png) |
+| `Ring` | `value` (0..1, 600 ms), `size` (160), `thickness` (12), `start` (-90: 12 o'clock) and `sweep` (360) in degrees, `tone` ($accent), `track` ($line), `label` (middle), `caption` (under it); children are drawn on top | — | [display](../../snapshots/guide_kit_display.png) |
 | `Sparkline` | `values` (a list of floats), `label`, `value` (a string) | — | [charts](../../snapshots/display_rest.png) |
 | `Badge` | `text` (short), `tone` ($accent) | — | [badges](../../snapshots/display_rest.png) |
 | `Card` | `title`, `body`; lifts on hover | — | [cards](../../snapshots/display_hover_danger.png) |

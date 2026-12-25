@@ -716,12 +716,20 @@ impl<'a> Parser<'a> {
                             .hint("write {{ for a literal brace")
                     })?;
                     let mut end = close;
-                    let mut decimals = None;
+                    let (mut decimals, mut pad) = (None, None);
                     let inner = &text[i + 1..close];
-                    if let Some(k) = inner.rfind(":.") {
-                        let digits = &inner[k + 2..];
-                        if !digits.is_empty() && digits.bytes().all(|d| d.is_ascii_digit()) {
-                            decimals = Some(digits.parse::<u8>().unwrap_or(u8::MAX).min(20));
+                    // a format after the last `:`: `.D` decimals, `0N` at least N
+                    // digits before the point (zeros in front), or `0N.D`
+                    if let Some(k) = inner.rfind(':') {
+                        let spec = &inner[k + 1..];
+                        let digits = |t: &str| !t.is_empty() && t.bytes().all(|d| d.is_ascii_digit());
+                        let num = |t: &str| t.parse::<u8>().unwrap_or(u8::MAX).min(20);
+                        let (w, d) = spec.split_once('.').map_or((spec, None), |(w, d)| (w, Some(d)));
+                        let w_ok = w.is_empty() || (w.len() > 1 && w.starts_with('0') && digits(w));
+                        let d_ok = d.is_none_or(digits);
+                        if w_ok && d_ok && !(w.is_empty() && d.is_none()) {
+                            decimals = d.map(num);
+                            pad = (!w.is_empty()).then(|| num(w));
                             end = i + 1 + k;
                         }
                     }
@@ -734,7 +742,7 @@ impl<'a> Parser<'a> {
                     if sub.peek().tok != Tok::Eof {
                         return Err(sub.error("`}`"));
                     }
-                    parts.push(StrPart::Expr { expr, decimals });
+                    parts.push(StrPart::Expr { expr, decimals, pad });
                     i = close + 1;
                 }
                 '}' => {

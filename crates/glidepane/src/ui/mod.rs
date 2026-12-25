@@ -27,7 +27,7 @@ mod value;
 pub use lint::{Lint, lints_json};
 pub use reload::Reloaded;
 use value::Tokens;
-pub use value::{Value, fmt_num};
+pub use value::{Value, fmt_num, fmt_padded};
 
 use crate::core::Color;
 use crate::core::anim::{Animator, Easing as AnimEasing, Spring};
@@ -418,6 +418,8 @@ pub struct Ui {
     events: Vec<(String, Value)>,
     /// The value of the event whose `on` callbacks run now.
     event_value: Option<Value>,
+    /// `press` comes from Enter or Space held down (`key_down`).
+    key_press: bool,
     /// `events[..dispatched]` went to the callbacks already.
     dispatched: usize,
     callbacks: HashMap<String, Vec<Callback>>,
@@ -605,6 +607,7 @@ impl Ui {
             last_pointer: (f64::NAN, f64::NAN),
             events: vec![],
             event_value: None,
+            key_press: false,
             dispatched: 0,
             callbacks: HashMap::new(),
             timers: vec![],
@@ -738,6 +741,7 @@ impl Ui {
         self.current = next;
         self.hover = None;
         self.press = None;
+        self.key_press = false;
         let (old, new) =
             ((self.screens[prev].pos, self.screens[prev].alpha), (self.screens[next].pos, self.screens[next].alpha));
         let now = self.now;
@@ -2066,6 +2070,7 @@ impl Ui {
             }
             (Some(p), false) => {
                 self.press = None;
+                self.key_press = false;
                 self.store.set(self.targets[p].env.pressed, Value::Bool(false));
                 self.run(p, "release", (x, y));
                 if over == Some(p) {
@@ -2144,6 +2149,55 @@ impl Ui {
         self.dispatch();
     }
 
+    /// A key pressed down (a keyboard that reports letting go, see
+    /// [`Ui::key_up`]): Enter or Space on a focused element with `on hold`
+    /// presses it as a finger would, so `pressed` is true and `on hold`
+    /// runs after its `hold` time; any other key is [`Ui::key`].
+    pub fn key_down(&mut self, key: &str) {
+        if matches!(key, "Enter" | "Space") {
+            if self.key_press {
+                return;
+            }
+            let held =
+                self.focus.filter(|&f| self.can_focus(f) && self.targets[f].handlers.iter().any(|h| h.0 == "hold"));
+            if let (Some(f), None) = (held, self.press) {
+                self.prop_pass();
+                self.press = Some(f);
+                self.key_press = true;
+                (self.press_at, self.held) = (self.now, false);
+                self.store.set(self.targets[f].env.pressed, Value::Bool(true));
+                let c = frame_of(self.store.get(self.targets[f].frame)).center();
+                self.run(f, "press", (c.x, c.y));
+                self.dispatch();
+                return;
+            }
+        }
+        self.key(key);
+    }
+
+    /// The key held down repeats: [`Ui::key`], except while it presses an
+    /// element ([`Ui::key_down`]).
+    pub fn key_repeat(&mut self, key: &str) {
+        if !(self.key_press && matches!(key, "Enter" | "Space")) {
+            self.key(key);
+        }
+    }
+
+    /// A key let go: ends a press of [`Ui::key_down`]. A hold that was not
+    /// long enough does nothing.
+    pub fn key_up(&mut self, key: &str) {
+        if !(self.key_press && matches!(key, "Enter" | "Space")) {
+            return;
+        }
+        self.key_press = false;
+        if let Some(p) = self.press.take() {
+            self.store.set(self.targets[p].env.pressed, Value::Bool(false));
+            let c = frame_of(self.store.get(self.targets[p].frame)).center();
+            self.run(p, "release", (c.x, c.y));
+        }
+        self.dispatch();
+    }
+
     /// [`Ui::key`] without dispatching the events (also for `key` statements).
     fn send_key(&mut self, key: &str) {
         if key == "Tab" || key == "Shift+Tab" {
@@ -2182,7 +2236,9 @@ impl Ui {
             return;
         }
         let ms = self.targets[p].hold.as_ref().map_or(600.0, |(e, sc)| eval(e, sc, &self.store).num());
-        if self.now - self.press_at >= ms && self.hit(self.last_pointer.0, self.last_pointer.1) == Some(p) {
+        if self.now - self.press_at >= ms
+            && (self.key_press || self.hit(self.last_pointer.0, self.last_pointer.1) == Some(p))
+        {
             self.held = true;
             self.run(p, "hold", self.last_pointer);
             self.dispatch();

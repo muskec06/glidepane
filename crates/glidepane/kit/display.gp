@@ -31,6 +31,20 @@ component Gauge(value: float, caption: string, unit: string = "%", warn: float =
   text caption { at: 0, 140; w: fill; align: center; color: $dim; font: $text_sm }
 }
 
+// A ring or dial of any size: `value` 0..1 fills `sweep` degrees from
+// `start` (0 = 3 o'clock, -90 = 12 o'clock, clockwise). `label` in the middle,
+// `caption` under it; children are drawn on top (a custom centre).
+component Ring(value: float, size: float = 160, thickness: float = 12, start: float = -90, sweep: float = 360, tone: color = $accent, track: color = $line, label: string = "", caption: string = "") group {
+  size: size, size
+  prop shown: float = clamp(value, 0, 1)
+  animate shown: 600ms ease-out
+  animate tone: 200ms
+  path { d: arc(size / 2, size / 2, (size - thickness) / 2, start * 1deg, (start + sweep) * 1deg); stroke: thickness track round }
+  path { d: arc(size / 2, size / 2, (size - thickness) / 2, start * 1deg, (start + shown * sweep) * 1deg); stroke: thickness tone round; visible: shown > 0.001 }
+  text label { at: 0, size / 2 - size * 0.14; w: size; align: center; font: $family (size * 0.18) 700; color: $text }
+  text caption { at: 0, size / 2 + size * 0.08; w: size; align: center; font: $text_sm; color: $dim }
+}
+
 component Sparkline(values: list<float>, label: string, value: string) rect {
   size: 300, 120; radius: $radius_lg; fill: $panel; border: 1 $line
   text label { at: 14, 12; color: $dim; font: $text_sm 500 }

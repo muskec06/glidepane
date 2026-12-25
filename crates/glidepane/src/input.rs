@@ -37,8 +37,12 @@ pub enum Action {
     Pointer { x: f64, y: f64, down: bool },
     /// The finger lifted: the pointer leaves the screen (no hover on touch).
     Leave,
-    /// A key name for `Ui::key`.
+    /// A key pressed: a key name for `Ui::key_down`.
     Key(String),
+    /// The key held down repeats (`Ui::key_repeat`).
+    KeyRepeat(String),
+    /// The key let go (`Ui::key_up`).
+    KeyUp(String),
 }
 
 /// Range of an absolute axis.
@@ -169,10 +173,14 @@ impl Decoder {
             (EV_KEY, KEY_LEFTSHIFT | KEY_RIGHTSHIFT) => self.shift = value != 0,
             (EV_KEY, KEY_LEFTCTRL | KEY_RIGHTCTRL) => self.ctrl = value != 0,
             (EV_KEY, KEY_CAPSLOCK) if value == 1 => self.caps = !self.caps,
-            // 1: press, 2: auto-repeat
-            (EV_KEY, c) if value != 0 => {
+            // 1: press, 2: auto-repeat, 0: let go
+            (EV_KEY, c) => {
                 if let Some(k) = key_name(c, self.shift, self.ctrl, self.caps) {
-                    return vec![Action::Key(k)];
+                    return vec![match value {
+                        1 => Action::Key(k),
+                        0 => Action::KeyUp(k),
+                        _ => Action::KeyRepeat(k),
+                    }];
                 }
             }
             (EV_SYN, SYN_REPORT) => return self.report(),
@@ -599,10 +607,12 @@ mod tests {
             .into_iter()
             .map(|x| match x {
                 Action::Key(k) => k,
+                Action::KeyRepeat(k) => format!("{k} (repeat)"),
+                Action::KeyUp(k) => format!("{k} (up)"),
                 o => panic!("{o:?}"),
             })
             .collect();
-        assert_eq!(names, ["Tab", "Shift+Tab", "A", "!", "a", "Ctrl+v", "ArrowLeft", "Space"]);
+        assert_eq!(names, ["Tab", "Tab (up)", "Shift+Tab", "A", "!", "a (repeat)", "Ctrl+v", "ArrowLeft", "Space"]);
     }
 
     #[test]

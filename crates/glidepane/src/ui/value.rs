@@ -121,6 +121,22 @@ pub fn fmt_num(v: f64, decimals: Option<u8>) -> String {
     }
 }
 
+/// [`fmt_num`] with at least `pad` digits before the point (zeros in
+/// front, after a minus sign); with `pad` and no `decimals`, no decimals.
+pub fn fmt_padded(v: f64, decimals: Option<u8>, pad: Option<u8>) -> String {
+    let Some(w) = pad else { return fmt_num(v, decimals) };
+    if !v.is_finite() {
+        return fmt_num(v, decimals);
+    }
+    let d = decimals.unwrap_or(0) as usize;
+    let body = format!("{:.*}", d, v.abs());
+    let int_len = body.find('.').unwrap_or(body.len());
+    let zeros = (w as usize).saturating_sub(int_len);
+    // -0.4 rounds to "0": no minus sign then
+    let neg = v < 0.0 && body.bytes().any(|b| b.is_ascii_digit() && b != b'0');
+    format!("{}{}{body}", if neg { "-" } else { "" }, "0".repeat(zeros))
+}
+
 impl From<f64> for Value {
     fn from(v: f64) -> Self {
         Value::Num(v)
@@ -316,8 +332,8 @@ fn eval_expr(e: &Expr, sc: &Scope, r: &dyn Read) -> Value {
                 match p {
                     _ if s.len() > glidepane_lang::parser::MAX_STRING => break,
                     StrPart::Lit(l) => s.push_str(l),
-                    StrPart::Expr { expr, decimals } => match eval(expr, sc, r) {
-                        Value::Num(v) => s.push_str(&fmt_num(v, *decimals)),
+                    StrPart::Expr { expr, decimals, pad } => match eval(expr, sc, r) {
+                        Value::Num(v) => s.push_str(&fmt_padded(v, *decimals, *pad)),
                         v => s.push_str(&v.text()),
                     },
                 }

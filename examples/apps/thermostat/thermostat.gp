@@ -136,7 +136,7 @@ screen Thermostat {
                 on click: period = i
                 Icon { at: 16, 19; name: i == 0 ? "sun" : i == 1 ? "door-closed" : i == 2 ? "house" : "moon"; tone: $dim }
                 text p { at: 52, 20; font: $text_md 600 }
-                text (floor(row[i * 2] / 60) < 10 ? "0" : "") + "{floor(row[i * 2] / 60)}:" + (row[i * 2] % 60 < 10 ? "0" : "") + "{row[i * 2] % 60}" { at: 132, 20; w: 64; font: $text_md 600; color: period == i ? $text : $dim }
+                text "{floor(row[i * 2] / 60):02}:{row[i * 2] % 60:02}" { at: 132, 20; w: 64; font: $text_md 600; color: period == i ? $text : $dim }
                 text "{row[i * 2 + 1]:.1} °C" { at: 196, 20; w: 88; align: end; font: $text_md 600 }
               }
             }

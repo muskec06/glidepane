@@ -179,7 +179,13 @@ pub struct Expr {
 #[derive(Clone, Debug)]
 pub enum StrPart {
     Lit(String),
-    Expr { expr: Expr, decimals: Option<u8> },
+    /// `{expr}`, `{expr:.D}` (D decimals), `{expr:0N}` (at least N digits
+    /// before the point, zeros in front) or `{expr:0N.D}`.
+    Expr {
+        expr: Expr,
+        decimals: Option<u8>,
+        pad: Option<u8>,
+    },
 }
 
 #[derive(Clone, Debug)]

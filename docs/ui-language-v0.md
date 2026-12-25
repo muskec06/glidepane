@@ -96,7 +96,7 @@ Text without `color` or a family uses the theme tokens `text` and
 | --- | --- | --- |
 | `float`, `int` | `12`, `0.5`, `-3` | lengths are logical pixels; no unit |
 | `bool` | `true`, `false` | |
-| `string` | `"Line 3"`, `"{round(shown * 3000)} rpm"` | `{expr}` interpolates; `{expr:.1}` sets decimals; `{{` is a brace |
+| `string` | `"Line 3"`, `"{round(shown * 3000)} rpm"` | `{expr}` interpolates; `{expr:.1}` sets decimals; `{expr:02}` gives at least 2 digits before the point, zeros in front (`07`), `{expr:03.1}` both; `{{` is a brace |
 | `color` | `#2fd6a3`, `#2fd6a355`, `transparent` | |
 | `brush` | a color, `linear(angle, color, color, ...)`, `radial(color, color, ...)` | |
 | `angle` | `135deg` | |
@@ -185,7 +185,10 @@ rect { on click: { selected = 2; emit select } }
   `Space`, `Escape`, `Backspace`, `Delete`, `Tab`, `ArrowLeft`,
   `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`, or the character,
   with `Shift+` (named keys) or `Ctrl+` in front. `Enter` and `Space` also
-  click it. The app sends keys with `Ui::key`.
+  click it. The app sends keys with `Ui::key`. A keyboard that reports
+  letting go calls `Ui::key_down`, `Ui::key_repeat` and `Ui::key_up`
+  instead: Enter or Space held on a focused element with `on hold` presses
+  it like a finger (`pressed` is true, `on hold` runs after its time).
 - `scroll { size: 300, 200; column { ... } }` clips its children and moves
   them by its offset: the wheel scrolls the innermost scroll
   under the pointer (`Ui::wheel`); a press that moves 6 px scrolls instead
