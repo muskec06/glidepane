@@ -146,11 +146,12 @@ impl Ui {
         let mut out = String::new();
         let _ = write!(
             out,
-            "{{\"screen\":{},\"size\":[{},{}],\"theme\":{},\"values\":{{{}}},\"elements\":",
+            "{{\"screen\":{},\"size\":[{},{}],\"theme\":{},\"strings\":{},\"values\":{{{}}},\"elements\":",
             json_str(name),
             self.size.0,
             self.size.1,
             self.theme().map_or("null".into(), json_str),
+            self.strings().map_or("null".into(), json_str),
             values
                 .iter()
                 .map(|(k, s)| format!("{}:{}", json_str(k), value_json(&st.get(**s).clone(), r)))

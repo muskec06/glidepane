@@ -153,8 +153,14 @@ impl<'a> Parser<'a> {
     // ---- file ---------------------------------------------------------
 
     fn file(&mut self) -> Result<File, Error> {
-        let mut f =
-            File { source: self.src.clone(), uses: vec![], themes: vec![], components: vec![], screens: vec![] };
+        let mut f = File {
+            source: self.src.clone(),
+            uses: vec![],
+            themes: vec![],
+            strings: vec![],
+            components: vec![],
+            screens: vec![],
+        };
         loop {
             self.skip_newlines();
             let t = self.peek().clone();
@@ -167,7 +173,8 @@ impl<'a> Parser<'a> {
                         return Err(Error::new(Kind::Syntax, self.src, s.span, "expected a file path in quotes")
                             .hint("use \"theme.gp\""));
                     }
-                    if !(f.themes.is_empty() && f.components.is_empty() && f.screens.is_empty()) {
+                    if !(f.themes.is_empty() && f.strings.is_empty() && f.components.is_empty() && f.screens.is_empty())
+                    {
                         return Err(Error::new(Kind::Syntax, self.src, t.span, "`use` must come before declarations"));
                     }
                     let e = self.string(s.span)?;
@@ -176,9 +183,10 @@ impl<'a> Parser<'a> {
                     })?;
                     f.uses.push(Use { path: path.to_string(), span: s.span });
                 }
-                Tok::Ident(w) if w == "theme" => {
+                Tok::Ident(w) if w == "theme" || w == "strings" => {
+                    let table = w == "strings";
                     self.next();
-                    let name = self.name("a theme name")?;
+                    let name = self.name(if table { "a strings table name (e.g. `en`)" } else { "a theme name" })?;
                     let open = self.expect_punct("{")?;
                     let mut tokens = vec![];
                     loop {
@@ -191,12 +199,26 @@ impl<'a> Parser<'a> {
                         }
                         let n = self.name("a token name")?;
                         self.expect_punct(":")?;
+                        let at = self.peek().span;
                         let values = self.values()?;
+                        if table && !(values.len() == 1 && values[0].plain_str().is_some()) {
+                            return Err(Error::new(
+                                Kind::Syntax,
+                                self.src,
+                                at,
+                                "a strings value is one text in quotes",
+                            )
+                            .hint("e.g. greeting: \"Merhaba\"; put values in with \"{$greeting} {name}\""));
+                        }
                         tokens.push(Property { name: n, values });
                         self.end_of_item()?;
                     }
                     let _ = open;
-                    f.themes.push(Theme { name, tokens });
+                    if table {
+                        f.strings.push(Theme { name, tokens });
+                    } else {
+                        f.themes.push(Theme { name, tokens });
+                    }
                 }
                 Tok::Ident(w) if w == "component" => {
                     self.next();

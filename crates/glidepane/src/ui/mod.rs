@@ -364,6 +364,9 @@ pub struct Ui {
     /// Every theme of the files: name and token values.
     themes: Vec<(String, HashMap<String, Value>)>,
     theme: usize,
+    /// Strings tables (translations) and the active one.
+    strings: Vec<(String, HashMap<String, Value>)>,
+    strings_on: usize,
     theme_anim: Option<ThemeAnim>,
     /// Tokens changed this frame: animated props take their new value at
     /// once (the switch itself is the motion).
@@ -559,8 +562,22 @@ impl Ui {
                 (th.name.text.clone(), vals.collect())
             })
             .collect();
+        let strings: Vec<(String, HashMap<String, Value>)> = files
+            .iter()
+            .flat_map(|f| f.strings.iter())
+            .map(|st| {
+                let vals = st
+                    .tokens
+                    .iter()
+                    .filter_map(|t| Some((t.name.text.clone(), Value::Str(t.values.first()?.plain_str()?.into()))));
+                (st.name.text.clone(), vals.collect())
+            })
+            .collect();
         let mut tokens = HashMap::new();
         for (k, v) in themes.first().map(|t| t.1.clone()).unwrap_or_default() {
+            tokens.insert(k, store.signal(v));
+        }
+        for (k, v) in strings.first().map(|t| t.1.clone()).unwrap_or_default() {
             tokens.insert(k, store.signal(v));
         }
         Ui {
@@ -575,6 +592,8 @@ impl Ui {
             tokens: Rc::new(tokens),
             themes,
             theme: 0,
+            strings,
+            strings_on: 0,
             theme_anim: None,
             theme_frame: false,
             repaint: false,
@@ -1860,6 +1879,31 @@ impl Ui {
         }
         self.theme_anim = (!from.is_empty()).then_some(ThemeAnim { from, start: f64::NAN, ms });
         self.update_background();
+        true
+    }
+
+    /// The names of the strings tables (translations), in file order.
+    pub fn strings_tables(&self) -> Vec<String> {
+        self.strings.iter().map(|t| t.0.clone()).collect()
+    }
+
+    /// The active strings table (None: the files define none).
+    pub fn strings(&self) -> Option<&str> {
+        self.strings.get(self.strings_on).map(|t| t.0.as_str())
+    }
+
+    /// Makes strings table `name` active: every `$key` of it changes at
+    /// once. Returns false for an unknown table.
+    pub fn set_strings(&mut self, name: &str) -> bool {
+        let Some(i) = self.strings.iter().position(|t| t.0 == name) else {
+            return false;
+        };
+        self.strings_on = i;
+        for (k, v) in &self.strings[i].1 {
+            if let Some(&sig) = self.tokens.get(k) {
+                self.store.set(sig, v.clone());
+            }
+        }
         true
     }
 

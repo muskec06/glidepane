@@ -6,6 +6,7 @@
 //! {"set": {"temp": 21.5, "pump": true}}       values the screen declares
 //! {"show": "Settings", "transition": "slide", "ms": 300}
 //! {"theme": "light", "ms": 200}
+//! {"strings": "tr"}
 //! {"key": "Enter"}                            as a keyboard would send it
 //! {"key": "Enter", "state": "down"}           held: "down", later "up"
 //! {"image": "@camera", "path": "frame.jpg"}   a file in the screen's folder
@@ -60,6 +61,11 @@ pub fn apply(ui: &mut Ui, line: &str, allowed: &[PathBuf]) -> Result<(), String>
         if let Some(e) = ui.take_build_error() {
             return Err(format!("screen `{name}` was cut short: {e}"));
         }
+    } else if let Some(v) = o.get("strings") {
+        let name = v.as_str().ok_or("`strings` takes a strings table name")?;
+        if !ui.set_strings(name) {
+            return Err(format!("no strings `{name}`; the files have: {}", ui.strings_tables().join(", ")));
+        }
     } else if let Some(v) = o.get("theme") {
         let name = v.as_str().ok_or("`theme` takes a theme name")?;
         if !ui.set_theme(name, ms) {
@@ -83,7 +89,7 @@ pub fn apply(ui: &mut Ui, line: &str, allowed: &[PathBuf]) -> Result<(), String>
             return Err(format!("image `{name}` refused: at most 64 names"));
         }
     } else {
-        return Err("expected one of set, show, theme, key, image".into());
+        return Err("expected one of set, show, theme, strings, key, image".into());
     }
     Ok(())
 }

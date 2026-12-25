@@ -126,6 +126,7 @@ python3 sensors.py | sudo glidepane run examples/guide/status.gp --stdin
 in:  {"set": {"temp": 21.5, "alarms": ["Door open"]}}
 in:  {"show": "Settings", "transition": "slide", "ms": 300}
 in:  {"theme": "light", "ms": 200}
+in:  {"strings": "tr"}
 in:  {"key": "Enter"}
 in:  {"image": "@camera", "path": "frame.jpg"}
 out: {"event":"start"}

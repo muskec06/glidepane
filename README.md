@@ -123,7 +123,7 @@ read TextMate grammars): [editors/vscode](editors/vscode/README.md).
 
 Guides: [getting started](docs/guide/getting-started.md) ·
 [kit](docs/guide/kit.md) · [motion](docs/guide/motion.md) ·
-[tools](docs/guide/tools.md) · [on a board](docs/guide/board.md) ·
+[tools](docs/guide/tools.md) · [translations](docs/guide/translations.md) · [on a board](docs/guide/board.md) ·
 [troubleshooting](docs/guide/troubleshooting.md) · [example apps](docs/guide/examples.md) ·
 [MCP server](docs/mcp.md). Every example in
 them is a file that CI loads, lints and renders.

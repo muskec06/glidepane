@@ -21,6 +21,8 @@ First release.
   the screen's events (with their values) as JSON lines.
 - `Ring`: a ring or dial gauge of any size; `{n:02}` zero-padded numbers in
   strings; HoldButton held with Enter or Space.
+- Translations: `strings` tables, one per language, switched at run time
+  (`Ui::set_strings`, MCP tool `strings`, `{"strings": ...}` on stdin, `--strings`).
 - `glidepane fmt`: one layout for `.gp` files (whitespace only; `--check` for CI).
 - Syntax highlighting for `.gp` files (a TextMate grammar for VS Code).
 - Five example apps: pump HMI, coffee kiosk, EV charger, thermostat, intercom.

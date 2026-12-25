@@ -98,6 +98,7 @@ fn an_agent_builds_and_checks_a_screen() {
         "click",
         "show",
         "theme",
+        "strings",
         "image",
     ] {
         assert!(names.contains(&t), "{t} in {names:?}");

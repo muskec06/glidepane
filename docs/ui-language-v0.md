@@ -28,7 +28,7 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 }
 ```
 
-- A file holds `use` lines, then any number of `theme`, `component` and
+- A file holds `use` lines, then any number of `theme`, `strings`, `component` and
   `screen` declarations.
 - A screen sets its size in screen units (`size: 800, 480`), or takes the
   size of the display with `size: fill` (800 x 480 when there is none; the
@@ -44,6 +44,7 @@ component Tile(label: string, value: string, unit: string, tone: color = $text) 
 | --- | --- |
 | `use "path.gp"` | Loads another file's declarations. The path is relative to the current file and must stay inside the allowed folders (§9). `use "@kit"` loads the kit built into the app (theme, input, display, overlay; one part: `"@kit/input.gp"`). |
 | `theme name { token: value ... }` | Design tokens: colors, sizes, durations, fonts. Referenced as `$token`, also as an `animate` duration (`animate fill: $fast`), as is a `duration` parameter (`animate p: time linear`). The first theme is active; the app switches with `Ui::set_theme(name, ms)`: colour tokens move linearly in `ms`, other tokens change at once, and animated properties take the new values without their own motion. A tween of 0 ms is no motion. All themes of an app must define the same tokens. |
+| `strings name { key: "text" ... }` | Translations: one table per language, every value one text in quotes (no `{...}`). Referenced as `$key` like a token, also inside a string (`"{$flow}: {f:.1}"`). The first table is active; the app switches with `Ui::set_strings(name)` (MCP tool `strings`, stdin line `{"strings": name}`, `--strings` on the command line), and every `$key` changes at once. All tables define the same keys; a key may not also be a theme token. |
 | `component Name(params) base { ... }` | A reusable element. `base` is one of the elements of §3; the body sets its properties and adds children. Parameters have a type and an optional default. |
 | `screen Name { ... }` | What the app shows. It declares the app interface (§5) and is the root of the tree. |
 
@@ -447,9 +448,10 @@ The same errors are available as JSON for agents (`glidepane check
 ## 11. Grammar (EBNF)
 
 ```ebnf
-file        = { use } { theme | component | screen } ;
+file        = { use } { theme | strings | component | screen } ;
 use         = "use" STRING NL ;
 theme       = "theme" IDENT "{" { token SEP } "}" ;
+strings     = "strings" IDENT "{" { IDENT ":" STRING SEP } "}" ;
 token       = IDENT ":" value ;
 component   = "component" UIDENT "(" [ param { "," param } ] ")" ELEMENT block ;
 param       = IDENT ":" type [ "=" expr ] ;
@@ -495,7 +497,8 @@ SEP         = NL | ";" ;
 User-defined functions; styles or selectors; two-way bindings; list
 operations (filter, map, sort); multi-line text editing; IME composition;
 overscroll bounce; scroll offsets set from the language;
-scrolling; timers in the language; translations; accessibility properties
+scrolling; timers in the language; plural forms and number formats per
+language; accessibility properties
 (Phase 2, with accesskit); custom shaders; 3D; images from URLs; any I/O
 besides reading the files of §9. Each needs its own step and a reason.
 

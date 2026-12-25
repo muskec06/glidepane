@@ -15,6 +15,9 @@ pub struct File {
     pub source: Arc<Source>,
     pub uses: Vec<Use>,
     pub themes: Vec<Theme>,
+    /// `strings` tables (translations): the same shape as a theme, every
+    /// value one text.
+    pub strings: Vec<Theme>,
     pub components: Vec<Component>,
     pub screens: Vec<Screen>,
 }

@@ -96,7 +96,7 @@
   "declaration": {
    "patterns": [
     {
-     "match": "\\b(screen|component|theme)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+     "match": "\\b(screen|component|theme|strings)\\s+([A-Za-z_][A-Za-z0-9_]*)",
      "captures": {
       "1": {
        "name": "keyword.declaration.gp"

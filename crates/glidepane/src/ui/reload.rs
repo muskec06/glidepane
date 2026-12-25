@@ -117,6 +117,9 @@ impl Ui {
         if let Some(t) = self.theme() {
             next.set_theme(t, 0.0);
         }
+        if let Some(t) = self.strings() {
+            next.set_strings(t);
+        }
         // the screens built before, in the same order (the first sets the size)
         let current = self.current_screen().to_string();
         let mut kept = 0;

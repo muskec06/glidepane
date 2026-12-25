@@ -1,12 +1,12 @@
 //! The `glidepane` command. Every command runs the tools of
 //! the library's `session::Session`, as the MCP server does:
 //!
-//!   glidepane check FILE [--screen S] [--theme T] [--at MS] [--display WxH]   load errors and lints
+//!   glidepane check FILE [--screen S] [--theme T] [--strings L] [--at MS] [--display WxH]   load errors and lints
 //!   glidepane lint FILE [...]                                   lints only
 //!   glidepane dump FILE [...]                                   scene dump
 //!   glidepane render FILE --png OUT [...] [--scale K]           PNG at time MS
 //!   glidepane mcp [--allow-dir DIR]...                          MCP server on stdio
-//!   glidepane run FILE [--screen S] [--theme T] [--device DEV] [--mode WxH]
+//!   glidepane run FILE [--screen S] [--theme T] [--strings L] [--device DEV] [--mode WxH]
 //!                 [--rotate 0|90|180|270] [--scale auto|fit|K] [--frames N] [--seconds S] [--grab OUT]
 //!                 [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270] [--stdin]
 //!                                                               on a display, DRM/KMS (Linux)
@@ -20,11 +20,12 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: glidepane check|lint|dump FILE [--screen S] [--theme T] [--at MS] [--display WxH]
-       glidepane render FILE --png OUT [--screen S] [--theme T] [--at MS] [--display WxH] [--scale K]
+const USAGE: &str =
+    "usage: glidepane check|lint|dump FILE [--screen S] [--theme T] [--strings L] [--at MS] [--display WxH]
+       glidepane render FILE --png OUT [--screen S] [--theme T] [--strings L] [--at MS] [--display WxH] [--scale K]
        glidepane fmt FILE... [--check]   (rewrites the files; --check only lists the ones it would change)
        glidepane mcp [--allow-dir DIR]...   (default: the current folder)
-       glidepane run FILE [--screen S] [--theme T] [--device /dev/dri/cardN] [--mode WxH]
+       glidepane run FILE [--screen S] [--theme T] [--strings L] [--device /dev/dri/cardN] [--mode WxH]
                      [--rotate 0|90|180|270] [--scale auto|fit|K] [--frames N] [--seconds S] [--grab OUT.png]
                      [--input /dev/input/eventN]... [--no-input] [--touch-rotate 0|90|180|270] [--stdin]";
 
@@ -167,6 +168,7 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
             &[
                 "--screen",
                 "--theme",
+                "--strings",
                 "--device",
                 "--mode",
                 "--rotate",
@@ -182,9 +184,11 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
         return run_display(args);
     }
     match cmd {
-        "check" | "lint" | "dump" => check_args(rest, 1, &["--screen", "--theme", "--at", "--display"], &[])?,
+        "check" | "lint" | "dump" => {
+            check_args(rest, 1, &["--screen", "--theme", "--strings", "--at", "--display"], &[])?
+        }
         "render" => {
-            check_args(rest, 1, &["--screen", "--theme", "--at", "--png", "--display", "--scale"], &[])?;
+            check_args(rest, 1, &["--screen", "--theme", "--strings", "--at", "--png", "--display", "--scale"], &[])?;
             if val(args, "--png").is_none() {
                 return Err(usage("render needs --png OUT"));
             }
@@ -197,7 +201,7 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let mut s = Session::new(&[dir.to_path_buf()])?;
     let mut load = json!({"path": path.canonicalize().map_err(|e| format!("{file}: {e}"))?.to_string_lossy()});
-    for k in ["screen", "theme"] {
+    for k in ["screen", "theme", "strings"] {
         if let Some(v) = val(args, &format!("--{k}")) {
             load[k] = json!(v);
         }
@@ -302,6 +306,11 @@ fn run_display(args: &[String]) -> Result<ExitCode, Fail> {
         && !ui.set_theme(t, 0.0)
     {
         return Err(Fail::Run(format!("no theme `{t}`; the files define: {}", ui.themes().join(", "))));
+    }
+    if let Some(t) = val(args, "--strings")
+        && !ui.set_strings(t)
+    {
+        return Err(Fail::Run(format!("no strings `{t}`; the files define: {}", ui.strings_tables().join(", "))));
     }
     #[cfg(target_os = "linux")]
     {

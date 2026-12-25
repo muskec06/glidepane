@@ -280,6 +280,7 @@ impl Loader {
             let decl_names = f
                 .themes
                 .iter()
+                .chain(f.strings.iter())
                 .map(|t| &t.name)
                 .chain(f.components.iter().map(|c| &c.name))
                 .chain(f.screens.iter().map(|s| &s.name));
@@ -292,50 +293,25 @@ impl Loader {
                 comps.insert(c.name.text.clone(), (fi, ci));
             }
         }
-        // themes: same tokens everywhere
-        let mut tokens: Option<(Vec<String>, String)> = None;
-        for f in &files {
-            for t in &f.themes {
-                let mut set: Vec<String> = t.tokens.iter().map(|p| p.name.text.clone()).collect();
-                let mut dup = HashSet::new();
-                for p in &t.tokens {
-                    if !dup.insert(&p.name.text) {
-                        errors.push(Error::new(
-                            Kind::Duplicate,
-                            &f.source,
-                            p.name.span,
-                            format!("token `{}` defined twice", p.name.text),
-                        ));
-                    }
-                }
-                set.sort();
-                set.dedup();
-                match &tokens {
-                    None => tokens = Some((set, t.name.text.clone())),
-                    Some((first, first_name)) if *first != set => {
-                        let missing: Vec<&String> = first
-                            .iter()
-                            .filter(|x| !set.contains(x))
-                            .chain(set.iter().filter(|x| !first.contains(x)))
-                            .collect();
-                        errors.push(
-                            Error::new(
-                                Kind::Rule,
-                                &f.source,
-                                t.name.span,
-                                format!("theme `{}` and theme `{first_name}` define different tokens", t.name.text),
-                            )
-                            .hint(format!(
-                                "differs in: {}",
-                                missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
-                            )),
-                        );
-                    }
-                    _ => {}
-                }
-            }
+        // themes: same tokens everywhere; strings tables: same keys everywhere
+        let tokens = same_keys(&files, |f| &f.themes, "theme", "tokens", &mut errors);
+        let keys = same_keys(&files, |f| &f.strings, "strings", "keys", &mut errors);
+        if let Some(k) = keys.iter().find(|k| tokens.contains(k))
+            && let Some((f, p)) = files
+                .iter()
+                .find_map(|f| f.strings.iter().flat_map(|t| &t.tokens).find(|p| &p.name.text == k).map(|p| (f, p)))
+        {
+            errors.push(
+                Error::new(
+                    Kind::Duplicate,
+                    &f.source,
+                    p.name.span,
+                    format!("`${k}` is a theme token and a strings key"),
+                )
+                .hint("give the text another name"),
+            );
         }
-        let tokens = tokens.map(|t| t.0).unwrap_or_default();
+        let tokens: Vec<String> = tokens.into_iter().chain(keys).collect();
         let token_set: HashSet<String> = tokens.iter().cloned().collect();
         let sigs: HashMap<String, ComponentSig> = comps
             .iter()
@@ -693,4 +669,58 @@ impl Expander<'_> {
 /// Depth of an expanded tree (screen = 1).
 pub fn depth(n: &Node) -> usize {
     1 + n.children.iter().map(depth).max().unwrap_or(0)
+}
+
+/// The token names of a kind of table (theme or strings), checked to be the
+/// same in every table of that kind.
+fn same_keys(
+    files: &[File],
+    tables: impl Fn(&File) -> &Vec<crate::ast::Theme>,
+    kind: &str,
+    what: &str,
+    errors: &mut Vec<Error>,
+) -> Vec<String> {
+    let mut tokens: Option<(Vec<String>, String)> = None;
+    for f in files {
+        for t in tables(f) {
+            let mut set: Vec<String> = t.tokens.iter().map(|p| p.name.text.clone()).collect();
+            let mut dup = HashSet::new();
+            for p in &t.tokens {
+                if !dup.insert(&p.name.text) {
+                    errors.push(Error::new(
+                        Kind::Duplicate,
+                        &f.source,
+                        p.name.span,
+                        format!("{} `{}` defined twice", if kind == "theme" { "token" } else { "key" }, p.name.text),
+                    ));
+                }
+            }
+            set.sort();
+            set.dedup();
+            match &tokens {
+                None => tokens = Some((set, t.name.text.clone())),
+                Some((first, first_name)) if *first != set => {
+                    let missing: Vec<&String> = first
+                        .iter()
+                        .filter(|x| !set.contains(x))
+                        .chain(set.iter().filter(|x| !first.contains(x)))
+                        .collect();
+                    errors.push(
+                        Error::new(
+                            Kind::Rule,
+                            &f.source,
+                            t.name.span,
+                            format!("{kind} `{}` and {kind} `{first_name}` define different {what}", t.name.text),
+                        )
+                        .hint(format!(
+                            "differs in: {}",
+                            missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+                        )),
+                    );
+                }
+                _ => {}
+            }
+        }
+    }
+    tokens.map(|t| t.0).unwrap_or_default()
 }

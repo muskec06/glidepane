@@ -117,13 +117,15 @@ impl Session {
         let xy = || obj(json!({"x": n("x in screen pixels"), "y": n("y in screen pixels")}), &["x", "y"]);
         json!([
             {"name": "load", "description": "Load a .gp file (inside the allowed folders) and show a screen, then run it for 1000 ms so enter motions settle. Returns the screens, size, themes and the screen's values, or the load errors (file:line:col, message, hint).",
-             "inputSchema": obj(json!({"path": s("the .gp file; relative to the first allowed folder"), "screen": s("screen name; default the first"), "theme": s("theme name; default the first"),
+             "inputSchema": obj(json!({"path": s("the .gp file; relative to the first allowed folder"), "screen": s("screen name; default the first"), "theme": s("theme name; default the first"), "strings": s("strings table (translation); default the first"),
                  "display": {"type": "array", "items": {"type": "number"}, "description": "[w, h]: the display size a `size: fill` screen takes (default 800 x 480)"},
                  "scale": n("draw the screen this many times its size (screenshots); input stays in screen units; default 1")}), &["path"])},
             {"name": "show", "description": "Show another screen of the loaded files.",
              "inputSchema": obj(json!({"screen": s("screen name"), "transition": s("none (default), fade, slide, push or pop"), "ms": n("transition time, default 300")}), &["screen"])},
             {"name": "theme", "description": "Switch the theme; colours move in `ms` (default 0).",
              "inputSchema": obj(json!({"name": s("theme name"), "ms": n("ms")}), &["name"])},
+            {"name": "strings", "description": "Switch the strings table (translation): every `$key` of it changes at once.",
+             "inputSchema": obj(json!({"name": s("strings table name, e.g. `tr`")}), &["name"])},
             {"name": "set", "description": "Set an `in` or `out` value of the screen (JSON: number, bool, string, list; \"#rrggbb\" for a colour).",
              "inputSchema": obj(json!({"name": s("declared name"), "value": {"description": "the new value"}}), &["name", "value"])},
             {"name": "image", "description": "Set the app image `name` (what `image \"@name\"` shows) from a PNG or JPEG file inside the allowed folders, as an app does with camera or video frames.",
@@ -207,6 +209,11 @@ impl Session {
                 {
                     return Err(format!("no theme `{t}`; the files have: {}", ui.themes().join(", ")));
                 }
+                if let Some(t) = args["strings"].as_str()
+                    && !ui.set_strings(t)
+                {
+                    return Err(format!("no strings `{t}`; the files have: {}", ui.strings_tables().join(", ")));
+                }
                 if !args["display"].is_null() {
                     let d = args["display"]
                         .as_array()
@@ -238,6 +245,8 @@ impl Session {
                     "scale": ui.scale(),
                     "themes": ui.themes(),
                     "theme": ui.theme(),
+                    "strings_tables": ui.strings_tables(),
+                    "strings": ui.strings(),
                     "values": parse(ui.values_json()),
                     "now": self.now,
                 });
@@ -274,6 +283,15 @@ impl Session {
                 }
                 self.step()?;
                 Ok(Output::ok(json!({"theme": t})))
+            }
+            "strings" => {
+                let t = text(args, "name")?;
+                let ui = self.ui()?;
+                if !ui.set_strings(t) {
+                    return Err(format!("no strings `{t}`; the files have: {}", ui.strings_tables().join(", ")));
+                }
+                self.step()?;
+                Ok(Output::ok(json!({"strings": t})))
             }
             "set" => {
                 let n = text(args, "name")?;

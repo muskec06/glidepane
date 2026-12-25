@@ -29,9 +29,10 @@ claude mcp add glidepane -- glidepane mcp --allow-dir /path/to/screens
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `load` | `path` (.gp, relative to the first allowed folder), `screen`, `theme`, `display` ([w, h] for a `size: fill` screen), `scale` | screens, size (screen units), scale, themes, values; or errors with file, line, column, hint |
+| `load` | `path` (.gp, relative to the first allowed folder), `screen`, `theme`, `strings`, `display` ([w, h] for a `size: fill` screen), `scale` | screens, size (screen units), scale, themes, values; or errors with file, line, column, hint |
 | `show` | `screen`, `transition` (none, fade, slide, push, pop), `ms` | values |
 | `theme` | `name`, `ms` | the theme |
+| `strings` | `name` | the strings table (translation) |
 | `set` / `get` | `name`, `value` (JSON; `"#rrggbb"` for a colour) | the value |
 | `pointer` | `x`, `y`, `down` | events sent, values |
 | `click` | `x`, `y` | events sent, values |

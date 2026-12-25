@@ -172,6 +172,7 @@ same events reach other languages through `glidepane run --stdin`
 
 - [The kit](kit.md): every component with its properties and events.
 - [Motion](motion.md): tweens, springs, enter and leave, themes.
+- [Translations](translations.md): one `strings` table per language.
 - [Tools](tools.md): hot reload, scene dump, lints and the MCP server.
 - [On a board](board.md): the screen on a display without a desktop,
   touch, rotation, starting at boot, a Yocto image;
