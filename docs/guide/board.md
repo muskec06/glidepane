@@ -116,11 +116,17 @@ and fetches its sources; a full image build: not measured.
 
 With `--stdin`, a program in any language feeds the screen values while it
 runs: one JSON object per line on stdin. The screen's events come back on
-stdout, one per line, with the value of `emit name(value)`:
+stdout, one per line, with the value of `emit name(value)`. A system
+monitor whose values come from a Python script that reads `/proc` and
+`/sys` once a second (`examples/board/sysmon.py`):
 
 ```bash
-python3 sensors.py | sudo glidepane run examples/guide/status.gp --stdin
+python3 examples/board/sysmon.py | sudo glidepane run examples/board/sysmon.gp --stdin
 ```
+
+![sysmon.gp with sample values](../../snapshots/board_sysmon.png)
+
+The lines a program can send, and what comes back:
 
 ```text
 in:  {"set": {"temp": 21.5, "alarms": ["Door open"]}}

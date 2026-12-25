@@ -57,6 +57,9 @@ jobs:
           sudo glidepane run /usr/share/glidepane/examples/hello.gp --seconds 2
           sudo glidepane run /usr/share/glidepane/examples/hello.gp --rotate 90 --scale fit --seconds 2
           sudo target/release/examples/apps pump --kms --seconds 2
+          # a program feeding a screen over stdin (board guide §6)
+          python3 examples/board/sysmon.py --count 4 --interval 0.5 | sudo glidepane run examples/board/sysmon.gp --stdin --seconds 3 | tee out/sysmon.txt
+          if grep -q '"error"' out/sysmon.txt; then exit 1; fi
           # start at boot: the unit of the guide (and of the Yocto layer)
           sudo cp yocto/meta-glidepane/recipes-graphics/glidepane/glidepane-demo/glidepane-app.service /etc/systemd/system/
           sudo cp /usr/share/glidepane/examples/hello.gp /usr/share/glidepane/app.gp
